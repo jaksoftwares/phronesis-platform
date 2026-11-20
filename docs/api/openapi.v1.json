@@ -1,0 +1,9 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Phronesis Homeschool API",
+    "description": "Errors are RFC 9457 ProblemDetails with a stable `code` and `traceId`. Collections are returned as `{ data, meta: { pagination } }`.",
+    "version": "v1"
+  },
+  "paths": {}
+}

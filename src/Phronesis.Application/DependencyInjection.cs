@@ -1,0 +1,38 @@
+using System.Reflection;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using Phronesis.Application.Abstractions;
+using Phronesis.Application.Behaviours;
+
+namespace Phronesis.Application;
+
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Registers every handler and validator in the given assemblies (defaults to this one)
+    /// and wraps handlers in the standard pipeline.
+    /// </summary>
+    public static IServiceCollection AddApplication(this IServiceCollection services, params Assembly[] assemblies)
+    {
+        var scan = assemblies.Length > 0 ? assemblies : [typeof(DependencyInjection).Assembly];
+
+        services.Scan(s => s.FromAssemblies(scan)
+            .AddClasses(c => c.AssignableTo(typeof(ICommandHandler<,>)), publicOnly: false)
+                .AsImplementedInterfaces().WithScopedLifetime()
+            .AddClasses(c => c.AssignableTo(typeof(IQueryHandler<,>)), publicOnly: false)
+                .AsImplementedInterfaces().WithScopedLifetime());
+
+        services.AddValidatorsFromAssemblies(scan, ServiceLifetime.Scoped, includeInternalTypes: true);
+
+        // Scrutor applies decorators inside-out: the last one registered runs first.
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(AuditCommandDecorator<,>));
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(TransactionCommandDecorator<,>));
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(ValidationCommandDecorator<,>));
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(LoggingCommandDecorator<,>));
+
+        services.TryDecorate(typeof(IQueryHandler<,>), typeof(ValidationQueryDecorator<,>));
+        services.TryDecorate(typeof(IQueryHandler<,>), typeof(LoggingQueryDecorator<,>));
+
+        return services;
+    }
+}

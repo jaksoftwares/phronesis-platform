@@ -1,0 +1,58 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,xml,csproj,props,targets,slnx}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# Layout
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+csharp_new_line_before_open_brace = all
+
+# Language preferences
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_prefer_braces = when_multiline:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+dotnet_style_readonly_field = true:warning
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_qualification_for_property = false:warning
+dotnet_style_qualification_for_method = false:warning
+
+# Naming: private fields are _camelCase
+dotnet_naming_rule.private_fields_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore.style = underscore_camel
+dotnet_naming_rule.private_fields_underscore.severity = warning
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+
+# Analyzer tuning
+# CA1848 (LoggerMessage delegates) is enforced via source-generated [LoggerMessage] where it matters.
+dotnet_diagnostic.CA1848.severity = suggestion
+# ConfigureAwait is unnecessary in ASP.NET Core (no synchronisation context).
+dotnet_diagnostic.CA2007.severity = none
+# Public types in an application (not a library) need not be sealed/internal for analyzer purposes.
+dotnet_diagnostic.CA1515.severity = none
+# Handlers and endpoints are discovered by reflection.
+dotnet_diagnostic.CA1812.severity = none
+# VB keyword clashes ("Shared", "Error") are irrelevant: no VB consumers.
+dotnet_diagnostic.CA1716.severity = none
+# IDE0005 needs GenerateDocumentationFile to run in build; keep as IDE hint.
+dotnet_diagnostic.IDE0005.severity = suggestion
+
+[legacy/**]
+generated_code = true

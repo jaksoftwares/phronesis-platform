@@ -1,5 +1,15 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Phronesis.Shared/Phronesis.Shared.csproj" />
+    <Project Path="src/Phronesis.Domain/Phronesis.Domain.csproj" />
+    <Project Path="src/Phronesis.Application/Phronesis.Application.csproj" />
+    <Project Path="src/Phronesis.Infrastructure/Phronesis.Infrastructure.csproj" />
     <Project Path="src/Phronesis.Api/Phronesis.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Phronesis.Domain.Tests/Phronesis.Domain.Tests.csproj" />
+    <Project Path="tests/Phronesis.Application.Tests/Phronesis.Application.Tests.csproj" />
+    <Project Path="tests/Phronesis.Api.Tests/Phronesis.Api.Tests.csproj" />
+    <Project Path="tests/Phronesis.Architecture.Tests/Phronesis.Architecture.Tests.csproj" />
   </Folder>
 </Solution>

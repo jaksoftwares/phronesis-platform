@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Phronesis.Shared\Phronesis.Shared.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,17 +1,42 @@
-// Phronesis Platform API.
-// Phase 0: the legacy implementation has moved to /legacy (reference only).
-// The API exposes only what is genuinely implemented. The foundation (PostgreSQL,
-// auth, modules, readiness checks) is built in Phase 1 of docs/plan/implementation-plan.md.
+using Phronesis.Api.Authentication;
+using Phronesis.Api.Authorization;
+using Phronesis.Api.Endpoints;
+using Phronesis.Api.Errors;
+using Phronesis.Api.Http;
+using Phronesis.Api.OpenApi;
+using Phronesis.Application;
+using Phronesis.Application.Abstractions;
+using Phronesis.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddApplication()
+    .AddInfrastructure(builder.Configuration)
+    .AddHttpContextAccessor()
+    .AddScoped<ICurrentUser, HttpCurrentUser>()
+    .AddScoped<IRequestContext, HttpRequestContext>()
+    .AddPhronesisProblemDetails()
+    .AddPhronesisAuthentication()
+    .AddPhronesisAuthorization()
+    .AddPhronesisOpenApi()
+    .AddEndpointModules(typeof(Program).Assembly);
 
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
-// Liveness: the process is running and serving requests.
-app.MapHealthChecks("/health/live");
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapHealthChecks("/health/live").AllowAnonymous();
+app.MapPhronesisOpenApi();
+app.MapEndpointModules();
 
 app.Run();
 
+/// <summary>Entry point; partial so integration tests can reference it.</summary>
 public partial class Program;

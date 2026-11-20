@@ -175,13 +175,13 @@ How it is enforced:
 **Goal:** the foundation the specs demanded: anyone can clone, run, test and deploy; the new brand exists as a working design system.
 
 **P1.1 Backend solution and conventions**
-- [ ] P1.1.1 `Phronesis.slnx` lists all projects; `Directory.Build.props` (nullable, warnings as errors, analyzers, deterministic builds); `Directory.Packages.props` (central versions).
-- [ ] P1.1.2 Layer and module folder structure per target architecture §4.1; `.editorconfig`.
-- [ ] P1.1.3 Building blocks: `Entity`, `AggregateRoot`, `ValueObject`, `DomainEvent`, `Result`/error model, `Money`, `IClock`, `ICurrentUser`.
-- [ ] P1.1.4 Command/query handler abstractions + decorators (validation, transaction, audit, logging) registered with Scrutor.
-- [ ] P1.1.5 Error handling: ProblemDetails with stable codes; global exception handler; consistent success envelope helpers.
-- [ ] P1.1.6 API versioning (`/api/v1`), OpenAPI + Scalar, OpenAPI JSON exported in CI to `docs/api/openapi.v1.json`.
-- [ ] P1.1.7 Authorization foundation: **fallback policy = authenticated + explicit policy required**; permission policy provider (no undefined-policy fallthrough); architecture test "every endpoint declares a policy".
+- [x] P1.1.1 `Phronesis.slnx` lists all projects; `Directory.Build.props` (nullable, warnings as errors, analyzers, deterministic builds); `Directory.Packages.props` (central versions).
+- [x] P1.1.2 Layer and module folder structure per target architecture §4.1; `.editorconfig`.
+- [x] P1.1.3 Building blocks: `Entity`, `AggregateRoot`, `ValueObject`, `DomainEvent`, `Result`/error model, `Money`, `IClock`, `ICurrentUser`.
+- [x] P1.1.4 Command/query handler abstractions + decorators (validation, transaction, audit, logging) registered with Scrutor.
+- [x] P1.1.5 Error handling: ProblemDetails with stable codes; global exception handler; consistent success envelope helpers.
+- [x] P1.1.6 API versioning (`/api/v1`), OpenAPI + Scalar, OpenAPI JSON exported in CI to `docs/api/openapi.v1.json`.
+- [x] P1.1.7 Authorization foundation: **fallback policy = authenticated + explicit policy required**; permission policy provider (no undefined-policy fallthrough); architecture test "every endpoint declares a policy".
 
 **P1.2 Data foundation**
 - [ ] P1.2.1 PostgreSQL 17 with Npgsql; snake-case naming; schema-per-module configuration; UUID v7 key generation.

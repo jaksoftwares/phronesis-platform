@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Error codes and contracts shared with clients. No dependencies. -->
+</Project>
