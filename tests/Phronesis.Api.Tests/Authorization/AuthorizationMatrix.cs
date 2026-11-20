@@ -82,6 +82,11 @@ public static class AuthorizationMatrix
         Public("POST", "/api/v1/auth/verify-email", body: new { token = "" }),
         Public("POST", "/api/v1/auth/verify-email/resend", body: new { email = "" }),
 
+        // Passwords
+        Public("POST", "/api/v1/auth/password/forgot", body: new { email = "" }),
+        Public("POST", "/api/v1/auth/password/reset", body: new { token = "", password = "" }),
+        SignedIn("POST", "/api/v1/me/password", body: new { currentPassword = "", newPassword = "" }),
+
         // Legal documents and agreements
         Public("GET", "/api/v1/legal/{kind}", "/api/v1/legal/terms"),
         SignedIn("POST", "/api/v1/me/agreements", body: new { agreements = Array.Empty<object>() }),

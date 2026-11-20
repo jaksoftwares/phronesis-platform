@@ -190,6 +190,27 @@ public sealed class RegistrationTests(IdentityFactory factory) : IClassFixture<I
             .Where(x => x.UserId == user.Id).Select(x => x.Key).ToListAsync(Ct))).ShouldBe(["guardian"]);
     }
 
+    [Fact]
+    public async Task Sign_up_refuses_breached_and_personal_passwords_before_looking_up_the_address()
+    {
+        await PublishBoth();
+        var email = NewEmail();
+        await Register(email);
+        await factory.DispatchOutboxAsync();
+
+        foreach (var address in new[] { email, NewEmail() })
+        {
+            var breached = await Register(address, password: ApiFactory.KnownBreachedPasswords.Breached);
+            breached.StatusCode.ShouldBe(HttpStatusCode.BadRequest, "same answer for registered and new addresses");
+            (await breached.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("errors").GetProperty("password")[0].GetString()
+                .ShouldBe(Phronesis.Application.Identity.PasswordPolicy.BreachedMessage);
+        }
+
+        (await Register(NewEmail(), password: "Wanjiru Kamau")).StatusCode.ShouldBe(HttpStatusCode.BadRequest, "the name is not a password");
+        await factory.DispatchOutboxAsync();
+        factory.Emails.To(email).Count.ShouldBe(1, "a refused attempt sends nothing");
+    }
+
     // ---- no account enumeration ----
 
     [Fact]

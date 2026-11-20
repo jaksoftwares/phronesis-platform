@@ -23,6 +23,17 @@ public static class SecurityEventTypes
     public const string RefreshTokenReused = "auth.refresh_token_reused";
 
     public const string SessionsRevoked = "auth.sessions_revoked";
+
+    public const string PasswordResetRequested = "auth.password_reset_requested";
+
+    /// <summary>Set through an emailed reset link.</summary>
+    public const string PasswordReset = "auth.password_reset";
+
+    /// <summary>Changed while signed in, with the current password.</summary>
+    public const string PasswordChanged = "auth.password_changed";
+
+    /// <summary>A wrong current password when changing it (counts towards lockout).</summary>
+    public const string PasswordChangeFailed = "auth.password_change_failed";
 }
 
 /// <summary>

@@ -16,6 +16,9 @@ public interface ICurrentUser
 {
     Guid? UserId { get; }
 
+    /// <summary>The session behind the caller's access token (null when unauthenticated).</summary>
+    Guid? SessionId { get; }
+
     bool IsAuthenticated { get; }
 
     IReadOnlySet<string> Roles { get; }

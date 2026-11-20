@@ -18,6 +18,7 @@ namespace Phronesis.Infrastructure.Identity;
 internal sealed partial class SuperAdminBootstrap(
     PhronesisDbContext db,
     IPasswordHasher hasher,
+    Application.Identity.PasswordPolicy policy,
     IAuditTrail audit,
     IClock clock,
     ILogger<SuperAdminBootstrap> logger)
@@ -37,9 +38,9 @@ internal sealed partial class SuperAdminBootstrap(
             return 4;
         }
 
-        if (PasswordRules.Check(password) is not null)
+        if (await policy.CheckAsync(password, "password", email, displayName, cancellationToken) is { } weak)
         {
-            LogWeakPassword(logger, PasswordRules.MinLength, PasswordRules.MaxLength);
+            LogWeakPassword(logger, weak.Errors["password"][0]);
             return 5;
         }
 
@@ -76,8 +77,8 @@ internal sealed partial class SuperAdminBootstrap(
     [LoggerMessage(Level = LogLevel.Error, Message = "A Super Admin already exists. Invite further staff from the Staff Console")]
     private static partial void LogAlreadyExists(ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The password on standard input must be {Min} to {Max} characters")]
-    private static partial void LogWeakPassword(ILogger logger, int min, int max);
+    [LoggerMessage(Level = LogLevel.Error, Message = "The password on standard input was refused: {Reason}")]
+    private static partial void LogWeakPassword(ILogger logger, string reason);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Invalid {Fields}")]
     private static partial void LogInvalidDetails(ILogger logger, string fields);

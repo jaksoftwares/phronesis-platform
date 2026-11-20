@@ -81,6 +81,18 @@ public sealed class User : AggregateRoot
         return true;
     }
 
+    /// <summary>Asks for a password-reset link to be emailed. Only active accounts can reset.</summary>
+    public bool RequestPasswordReset(DateTimeOffset at)
+    {
+        if (Status != AccountStatus.Active)
+        {
+            return false;
+        }
+
+        Raise(new PasswordResetRequested(Id, at));
+        return true;
+    }
+
     public void RecordSignIn(DateTimeOffset at)
     {
         if (!CanSignIn)
@@ -172,6 +184,8 @@ public sealed record UserCreated(Guid UserId, DateTimeOffset At) : DomainEvent(A
 public sealed record VerificationEmailRequested(Guid UserId, DateTimeOffset At) : DomainEvent(At);
 
 public sealed record SignUpAttemptedForExistingAccount(Guid UserId, DateTimeOffset At) : DomainEvent(At);
+
+public sealed record PasswordResetRequested(Guid UserId, DateTimeOffset At) : DomainEvent(At);
 
 /// <summary>Leaving <see cref="AccountStatus.Active"/> must end every session (handled by the identity module).</summary>
 public sealed record UserStatusChanged(Guid UserId, AccountStatus From, AccountStatus To, Guid? ChangedBy, DateTimeOffset At) : DomainEvent(At);

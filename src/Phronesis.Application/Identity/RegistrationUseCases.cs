@@ -22,6 +22,10 @@ public interface IWebLinks
 {
     Uri VerifyEmail(string token);
 
+    Uri ResetPassword(string token);
+
+    Uri ForgotPassword();
+
     Uri SignIn();
 }
 
@@ -31,6 +35,11 @@ public interface IIdentityEmails
     Task SendVerificationAsync(EmailRecipient to, Uri link, DateTimeOffset expiresAt, CancellationToken cancellationToken);
 
     Task SendSignUpAttemptAsync(EmailRecipient to, Uri signInLink, CancellationToken cancellationToken);
+
+    Task SendPasswordResetAsync(EmailRecipient to, Uri link, DateTimeOffset expiresAt, CancellationToken cancellationToken);
+
+    /// <param name="resetLink">Where to go if the change wasn't them.</param>
+    Task SendPasswordChangedAsync(EmailRecipient to, DateTimeOffset changedAt, Uri resetLink, CancellationToken cancellationToken);
 }
 
 /// <summary>Grants a catalogued role to a new account (no separation-of-duties rules apply to member roles).</summary>
@@ -87,6 +96,7 @@ public static class RegistrationErrors
 internal sealed class RegisterHandler(
     IIdentityRepository identity,
     IPasswordHasher hasher,
+    PasswordPolicy policy,
     IRoleGranter roles,
     AgreementStatus agreements,
     ILegalDocumentRepository documents,
@@ -100,6 +110,12 @@ internal sealed class RegisterHandler(
         if (!current.Any(d => d.Kind == LegalDocumentKind.Terms) || !current.Any(d => d.Kind == LegalDocumentKind.Privacy))
         {
             return RegistrationErrors.NotOpen;
+        }
+
+        // Checked before looking the address up, so a weak password gets the same answer either way.
+        if (await policy.CheckAsync(command.Password, "password", command.Email, command.DisplayName, cancellationToken) is { } weak)
+        {
+            return weak;
         }
 
         // Hash first, whatever happens next, so both paths take the same time.

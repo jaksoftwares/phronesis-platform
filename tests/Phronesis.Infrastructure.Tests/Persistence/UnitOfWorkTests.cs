@@ -57,6 +57,8 @@ internal sealed class FakeUser(Guid? id) : ICurrentUser
 {
     public Guid? UserId => id;
 
+    public Guid? SessionId => null;
+
     public bool IsAuthenticated => id is not null;
 
     public IReadOnlySet<string> Roles => new HashSet<string>();

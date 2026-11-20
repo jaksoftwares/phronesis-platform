@@ -57,6 +57,13 @@ public static class DependencyInjection
         services.AddScoped<IIdentityEmails, RazorIdentityEmails>();
         services.AddScoped<IVerificationTokenRepository, EfVerificationTokenRepository>();
         services.AddScoped<IRoleGranter, EfRoleGranter>();
+
+        services.AddOptions<BreachedPasswordOptions>().BindConfiguration(BreachedPasswordOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+        services.AddHttpClient<IBreachedPasswords, PwnedPasswordsClient>(PwnedPasswordsClient.HttpClientName, client =>
+        {
+            // The API asks for a User-Agent naming the client; it identifies the software, not any person.
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Phronesis-Homeschool-Platform/1.0");
+        });
         services.AddScoped<Application.Compliance.ILegalDocumentRepository, EfLegalDocumentRepository>();
 
         services.AddReadinessChecks();

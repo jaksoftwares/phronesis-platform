@@ -1,11 +1,11 @@
 {
-  "overallPercent": 14.8,
+  "overallPercent": 15.3,
   "totalWeeks": 44,
   "totals": {
-    "done": 54,
-    "in-progress": 6,
+    "done": 55,
+    "in-progress": 7,
     "blocked": 7,
-    "todo": 93
+    "todo": 91
   },
   "currentPhase": 0,
   "phases": [
@@ -345,13 +345,13 @@
       "title": "Identity, access & staff",
       "weeks": 3.5,
       "counts": {
-        "done": 3,
-        "in-progress": 6,
+        "done": 4,
+        "in-progress": 7,
         "blocked": 0,
-        "todo": 5
+        "todo": 3
       },
       "total": 14,
-      "percent": 21.4,
+      "percent": 28.6,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -368,7 +368,7 @@
         {
           "id": "P2.3",
           "title": "Password reset and change; password policy; breached-password check.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P2.4",
@@ -413,7 +413,7 @@
         {
           "id": "P2.F2",
           "title": "`/account`: profile, password, MFA, sessions, agreements.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P2.F3",

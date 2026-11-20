@@ -58,6 +58,10 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
             services.RemoveAll<ISessionStatusCache>();
             services.AddSingleton<CachedSessionStatus>();
             services.AddSingleton<ISessionStatusCache>(sp => new SyntheticAwareSessionStatus(sp.GetRequiredService<CachedSessionStatus>()));
+
+            // Tests never call the real Have I Been Pwned service.
+            services.RemoveAll<IBreachedPasswords>();
+            services.AddSingleton<IBreachedPasswords, KnownBreachedPasswords>();
         });
     }
 
@@ -136,6 +140,15 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
             SigningCredentials = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256),
         });
+    }
+
+    /// <summary>Stands in for Have I Been Pwned: exactly <see cref="Breached"/> is "known from a breach".</summary>
+    public sealed class KnownBreachedPasswords : IBreachedPasswords
+    {
+        public const string Breached = "breached password 123";
+
+        public Task<bool?> IsBreachedAsync(string password, CancellationToken cancellationToken) =>
+            Task.FromResult<bool?>(password == Breached);
     }
 
     /// <summary>Real session checks, except that sessions named by hand-made test tokens count as active.</summary>

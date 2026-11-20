@@ -5,6 +5,7 @@ namespace Phronesis.Domain.Identity;
 public enum TokenPurpose
 {
     EmailVerification,
+    PasswordReset,
 }
 
 /// <summary>Lifetimes and throttling for emailed links.</summary>
@@ -12,7 +13,10 @@ public static class VerificationPolicy
 {
     public static readonly TimeSpan EmailVerificationLifetime = TimeSpan.FromHours(24);
 
-    /// <summary>A new link is not sent if one went out this recently (stops inbox flooding).</summary>
+    /// <summary>Short: a reset link grants control of the account.</summary>
+    public static readonly TimeSpan PasswordResetLifetime = TimeSpan.FromHours(1);
+
+    /// <summary>A new link of the same kind is not sent if one went out this recently (stops inbox flooding).</summary>
     public static readonly TimeSpan ResendInterval = TimeSpan.FromMinutes(1);
 }
 

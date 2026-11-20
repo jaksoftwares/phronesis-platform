@@ -35,6 +35,10 @@ internal sealed class WebLinks(IOptions<WebOptions> options) : IWebLinks
 {
     public Uri VerifyEmail(string token) => new($"{options.Value.BaseUrl}/verify-email?token={Uri.EscapeDataString(token)}");
 
+    public Uri ResetPassword(string token) => new($"{options.Value.BaseUrl}/reset-password?token={Uri.EscapeDataString(token)}");
+
+    public Uri ForgotPassword() => new($"{options.Value.BaseUrl}/forgot-password");
+
     public Uri SignIn() => new($"{options.Value.BaseUrl}/login");
 }
 
@@ -53,6 +57,28 @@ internal sealed class RazorIdentityEmails(IEmailRenderer renderer, IEmailSender 
             [nameof(SignUpAttemptTemplate.Name)] = to.DisplayName,
             [nameof(SignUpAttemptTemplate.Link)] = signInLink.ToString(),
         }), cancellationToken);
+
+    public async Task SendPasswordResetAsync(EmailRecipient to, Uri link, DateTimeOffset expiresAt, CancellationToken cancellationToken) =>
+        await sender.SendAsync(await renderer.RenderAsync<ResetPasswordTemplate>(to, "Reset your password", new Dictionary<string, object?>
+        {
+            [nameof(ResetPasswordTemplate.Name)] = to.DisplayName,
+            [nameof(ResetPasswordTemplate.Link)] = link.ToString(),
+        }), cancellationToken);
+
+    public async Task SendPasswordChangedAsync(EmailRecipient to, DateTimeOffset changedAt, Uri resetLink, CancellationToken cancellationToken) =>
+        await sender.SendAsync(await renderer.RenderAsync<PasswordChangedTemplate>(to, "Your password was changed", new Dictionary<string, object?>
+        {
+            [nameof(PasswordChangedTemplate.Name)] = to.DisplayName,
+            [nameof(PasswordChangedTemplate.When)] = PasswordEmails.InNairobi(changedAt),
+            [nameof(PasswordChangedTemplate.Link)] = resetLink.ToString(),
+        }), cancellationToken);
+}
+
+internal static class PasswordEmails
+{
+    /// <summary>Times in emails are East Africa Time, the platform's only time zone.</summary>
+    public static string InNairobi(DateTimeOffset at) =>
+        at.ToOffset(TimeSpan.FromHours(3)).ToString("ddd d MMM yyyy, h:mm tt", System.Globalization.CultureInfo.InvariantCulture).Replace("AM", "am", StringComparison.Ordinal).Replace("PM", "pm", StringComparison.Ordinal) + " EAT";
 }
 
 internal sealed class EfVerificationTokenRepository(PhronesisDbContext db) : IVerificationTokenRepository

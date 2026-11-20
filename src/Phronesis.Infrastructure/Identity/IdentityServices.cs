@@ -104,10 +104,10 @@ internal sealed class CachedSessionStatus(IMemoryCache cache, IServiceScopeFacto
 
 internal sealed class EfSessionRevoker(PhronesisDbContext db, ISessionStatusCache cache, IRequestContext request, IClock clock) : ISessionRevoker
 {
-    public async Task<int> EndAllAsync(Guid userId, SessionEndReason reason, CancellationToken cancellationToken)
+    public async Task<int> EndAllAsync(Guid userId, SessionEndReason reason, CancellationToken cancellationToken, Guid? keep = null)
     {
         var now = clock.UtcNow;
-        var active = await db.Set<Session>().Where(s => s.UserId == userId && s.EndedAt == null).ToListAsync(cancellationToken);
+        var active = await db.Set<Session>().Where(s => s.UserId == userId && s.EndedAt == null && s.Id != keep).ToListAsync(cancellationToken);
         var ended = active.Where(s => s.End(reason, now)).ToList();
         if (ended.Count == 0)
         {

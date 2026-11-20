@@ -12,7 +12,7 @@ public static class AuthErrors
 
     public static readonly Error AccountLocked = Error.Forbidden(
         "auth.account_locked",
-        $"Too many incorrect attempts. For your security, signing in is paused for {LockoutPolicy.Duration.TotalMinutes:0} minutes.");
+        $"Too many incorrect attempts. For your security, signing in is paused for {LockoutPolicy.Duration.TotalMinutes:0} minutes. If you have forgotten your password, you can reset it now.");
 
     public static readonly Error EmailNotVerified = Error.Forbidden(
         "auth.email_not_verified",

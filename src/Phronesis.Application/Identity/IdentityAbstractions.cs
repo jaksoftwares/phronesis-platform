@@ -76,8 +76,11 @@ public interface ISessionStatusCache
 
 public interface ISessionRevoker
 {
-    /// <summary>Ends every active session of the user and records a security event. Returns how many ended.</summary>
-    Task<int> EndAllAsync(Guid userId, SessionEndReason reason, CancellationToken cancellationToken);
+    /// <summary>
+    /// Ends every active session of the user (except <paramref name="keep"/>, the caller's own, when given)
+    /// and records a security event. Returns how many ended.
+    /// </summary>
+    Task<int> EndAllAsync(Guid userId, SessionEndReason reason, CancellationToken cancellationToken, Guid? keep = null);
 }
 
 /// <summary>Refresh tokens: 256 random bits, given to the browser once; only their SHA-256 hash is stored.</summary>

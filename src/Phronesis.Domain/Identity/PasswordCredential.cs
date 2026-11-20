@@ -97,6 +97,20 @@ public sealed class PasswordCredential : AggregateRoot
         LastUsedAt = at;
     }
 
+    /// <summary>
+    /// Sets a new password. Clears any lockout (the person proved control of the account by email or by
+    /// the current password) and raises <see cref="PasswordChanged"/> so the holder is told by email.
+    /// </summary>
+    public void Replace(string hash, bool viaReset, DateTimeOffset at)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hash);
+        Hash = hash;
+        ChangedAt = at;
+        FailedAttempts = 0;
+        LockedUntil = null;
+        Raise(new PasswordChanged(UserId, viaReset, at));
+    }
+
     /// <summary>Stores a stronger hash of the same password (the hasher's parameters were raised).</summary>
     public void Rehash(string hash)
     {
@@ -104,3 +118,5 @@ public sealed class PasswordCredential : AggregateRoot
         Hash = hash;
     }
 }
+
+public sealed record PasswordChanged(Guid UserId, bool ViaReset, DateTimeOffset At) : DomainEvent(At);

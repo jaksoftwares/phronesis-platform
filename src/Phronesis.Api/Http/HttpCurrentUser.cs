@@ -18,6 +18,9 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentU
     public Guid? UserId =>
         IsAuthenticated && Guid.TryParse(Principal!.FindFirstValue(ClaimNames.Subject), out var id) ? id : null;
 
+    public Guid? SessionId =>
+        IsAuthenticated && Guid.TryParse(Principal!.FindFirstValue(ClaimNames.Session), out var id) ? id : null;
+
     public IReadOnlySet<string> Roles => ValuesOf(ClaimNames.Role);
 
     public IReadOnlySet<string> Permissions => ValuesOf(ClaimNames.Permission);
