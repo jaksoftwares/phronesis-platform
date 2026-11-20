@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Phronesis.Api.Endpoints;
+using Phronesis.Application.Authorization;
 using Phronesis.Testing;
 
 [assembly: AssemblyFixture(typeof(PostgresFixture))]
@@ -55,9 +56,19 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         return client;
     }
 
-    public static string IssueToken(Guid userId, IEnumerable<string> permissions)
+    /// <summary>A caller holding exactly <paramref name="role"/> as the catalogue defines it.</summary>
+    public HttpClient CreateClientAs(Guid userId, RoleDefinition role)
+    {
+        ArgumentNullException.ThrowIfNull(role);
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", IssueToken(userId, role.Permissions, [role.Key]));
+        return client;
+    }
+
+    public static string IssueToken(Guid userId, IEnumerable<string> permissions, IEnumerable<string>? roles = null)
     {
         var claims = new List<Claim> { new("sub", userId.ToString()) };
+        claims.AddRange((roles ?? []).Select(r => new Claim("role", r)));
         claims.AddRange(permissions.Select(p => new Claim("perm", p)));
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Phronesis.Api.Tests.Infrastructure;
+using Phronesis.Testing;
 
 namespace Phronesis.Api.Tests;
 
@@ -53,7 +54,7 @@ public sealed class ContractTests(ApiFactory factory) : IClassFixture<ApiFactory
 
     /// <summary>
     /// The committed OpenAPI document is the contract the web client is generated from. Run with
-    /// <c>UPDATE_OPENAPI=1</c> to refresh it after an intentional API change, and commit the diff.
+    /// <c>UPDATE_SNAPSHOTS=1</c> to refresh it after an intentional API change, and commit the diff.
     /// </summary>
     [Fact]
     public async Task OpenApi_document_matches_the_committed_contract()
@@ -62,16 +63,19 @@ public sealed class ContractTests(ApiFactory factory) : IClassFixture<ApiFactory
         var json = await factory.CreateClient().GetStringAsync("/openapi/v1.json", ct);
         var actual = JsonNode.Parse(json)!.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).ReplaceLineEndings("\n") + "\n";
 
-        var path = Path.Combine(RepositoryRoot(), "docs", "api", "openapi.v1.json");
-        if (Environment.GetEnvironmentVariable("UPDATE_OPENAPI") == "1")
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            await File.WriteAllTextAsync(path, actual, ct);
-        }
+        var committed = await Snapshots.CommittedAsync("docs/api/openapi.v1.json", actual, ct);
+        committed.ShouldNotBeNull("docs/api/openapi.v1.json is missing; run the tests with UPDATE_SNAPSHOTS=1.");
+        committed.ShouldBe(actual, "The API contract changed. Run the tests with UPDATE_SNAPSHOTS=1 and commit docs/api/openapi.v1.json.");
+    }
 
-        File.Exists(path).ShouldBeTrue("docs/api/openapi.v1.json is missing; run the tests with UPDATE_OPENAPI=1.");
-        (await File.ReadAllTextAsync(path, ct)).ReplaceLineEndings("\n")
-            .ShouldBe(actual, "The API contract changed. Run the tests with UPDATE_OPENAPI=1 and commit docs/api/openapi.v1.json.");
+    /// <summary>The permission matrix document is generated from the role and permission catalogues.</summary>
+    [Fact]
+    public async Task Permission_matrix_document_matches_the_catalogues()
+    {
+        var actual = Phronesis.Application.Authorization.PermissionMatrix.ToMarkdown();
+        var committed = await Snapshots.CommittedAsync("docs/specs/permission-matrix.md", actual, TestContext.Current.CancellationToken);
+        committed.ShouldNotBeNull("docs/specs/permission-matrix.md is missing; run the tests with UPDATE_SNAPSHOTS=1.");
+        committed.ShouldBe(actual, "Roles or permissions changed. Run the tests with UPDATE_SNAPSHOTS=1 and commit docs/specs/permission-matrix.md.");
     }
 
     [Fact]
@@ -79,16 +83,5 @@ public sealed class ContractTests(ApiFactory factory) : IClassFixture<ApiFactory
     {
         using var broken = factory.WithWebHostBuilder(b => b.UseSetting("Auth:Jwt:SigningKey", ""));
         Should.Throw<Microsoft.Extensions.Options.OptionsValidationException>(() => broken.CreateClient());
-    }
-
-    private static string RepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Phronesis.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new InvalidOperationException("Repository root (Phronesis.slnx) not found.");
     }
 }

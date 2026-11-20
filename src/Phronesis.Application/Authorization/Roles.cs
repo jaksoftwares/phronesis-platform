@@ -1,0 +1,112 @@
+using System.Collections.Frozen;
+using Phronesis.Domain.Access;
+
+namespace Phronesis.Application.Authorization;
+
+/// <summary>A system role as defined in code. The seeder makes the database match these exactly.</summary>
+public sealed record RoleDefinition(
+    string Key,
+    string Name,
+    string Description,
+    RoleKind Kind,
+    int? MaxHolders,
+    IReadOnlyList<string> Permissions)
+{
+    public bool RequiresMfa => Kind == RoleKind.Staff;
+}
+
+/// <summary>
+/// The launch role model (decisions §9). Each role's permissions grow as modules ship; a role with no
+/// permissions yet still exists so people can hold it, and self-service endpoints need no permission.
+/// Changing a bundle here changes production access on the next seed, and the permission matrix
+/// snapshot test makes the change visible in review.
+/// </summary>
+public static class Roles
+{
+    public static readonly RoleDefinition SuperAdmin = new(
+        "super_admin",
+        "Super Admin",
+        "Platform owner. Manages administrators, security settings and module releases. At most two people.",
+        RoleKind.Staff,
+        MaxHolders: 2,
+        Authorization.Permissions.All.Order(StringComparer.Ordinal).ToList());
+
+    public static readonly RoleDefinition Admin = new(
+        "admin",
+        "Admin",
+        "Day-to-day operations: users, classes and configuration.",
+        RoleKind.Staff,
+        MaxHolders: null,
+        [Authorization.Permissions.Roles.View]);
+
+    public static readonly RoleDefinition FinanceAdmin = new(
+        "finance_admin",
+        "Finance Admin",
+        "Payments queue, invoices, refunds, reconciliation and teacher earnings.",
+        RoleKind.Staff,
+        MaxHolders: null,
+        []);
+
+    public static readonly RoleDefinition AcademicReviewer = new(
+        "academic_reviewer",
+        "Academic Reviewer",
+        "Reviews teacher applications and learning content.",
+        RoleKind.Staff,
+        MaxHolders: null,
+        []);
+
+    public static readonly RoleDefinition ContentManager = new(
+        "content_manager",
+        "Content Manager",
+        "Curriculum taxonomy, content authoring and the publishing schedule.",
+        RoleKind.Staff,
+        MaxHolders: null,
+        []);
+
+    public static readonly RoleDefinition SupportAgent = new(
+        "support_agent",
+        "Support Agent",
+        "Help-desk tickets and account assistance. No financial or academic decisions.",
+        RoleKind.Staff,
+        MaxHolders: null,
+        []);
+
+    public static readonly RoleDefinition SafeguardingLead = new(
+        "safeguarding_lead",
+        "Safeguarding Lead",
+        "Safeguarding concerns, restrictions and incident handling.",
+        RoleKind.Staff,
+        MaxHolders: null,
+        []);
+
+    public static readonly RoleDefinition Teacher = new(
+        "teacher",
+        "Teacher",
+        "Teacher Arena. Teaching and publishing open only after verification and onboarding.",
+        RoleKind.Member,
+        MaxHolders: null,
+        []);
+
+    public static readonly RoleDefinition Learner = new(
+        "learner",
+        "Learner",
+        "Learner portal.",
+        RoleKind.Member,
+        MaxHolders: null,
+        []);
+
+    public static readonly RoleDefinition Guardian = new(
+        "guardian",
+        "Guardian",
+        "Guardian portal for linked learners only.",
+        RoleKind.Member,
+        MaxHolders: null,
+        []);
+
+    public static readonly IReadOnlyList<RoleDefinition> All =
+        [SuperAdmin, Admin, FinanceAdmin, AcademicReviewer, ContentManager, SupportAgent, SafeguardingLead, Teacher, Learner, Guardian];
+
+    private static readonly FrozenDictionary<string, RoleDefinition> ByKey = All.ToFrozenDictionary(r => r.Key, StringComparer.Ordinal);
+
+    public static RoleDefinition? Find(string key) => ByKey.GetValueOrDefault(key);
+}

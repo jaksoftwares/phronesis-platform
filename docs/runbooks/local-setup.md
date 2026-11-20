@@ -67,10 +67,10 @@ dotnet test --solution Phronesis.slnx
 
 Integration tests start their own throwaway PostgreSQL container (Testcontainers), so Docker must be running. They don't use the dev database.
 
-If you change the API surface on purpose, refresh the committed contract and commit the diff:
+If you change the API surface on purpose, refresh the committed snapshots (API contract and permission matrix) and commit the diff:
 
 ```bash
-UPDATE_OPENAPI=1 dotnet test --solution Phronesis.slnx    # PowerShell: $env:UPDATE_OPENAPI=1; dotnet test --solution Phronesis.slnx
+UPDATE_SNAPSHOTS=1 dotnet test --solution Phronesis.slnx    # PowerShell: $env:UPDATE_SNAPSHOTS=1; dotnet test --solution Phronesis.slnx
 ```
 
 ## 6. Add a migration

@@ -114,6 +114,54 @@
           }
         }
       }
+    },
+    "/api/v1/admin/roles": {
+      "get": {
+        "tags": [
+          "Access"
+        ],
+        "summary": "Every role with its permissions and number of holders",
+        "operationId": "ListRoles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoleResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/permissions": {
+      "get": {
+        "tags": [
+          "Access"
+        ],
+        "summary": "The permission catalogue with the roles that grant each permission",
+        "operationId": "ListPermissions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -209,6 +257,32 @@
           }
         }
       },
+      "PermissionResponse": {
+        "required": [
+          "code",
+          "module",
+          "description",
+          "roles"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -247,6 +321,65 @@
           }
         }
       },
+      "RoleKind": {
+        "enum": [
+          "Staff",
+          "Member"
+        ]
+      },
+      "RoleResponse": {
+        "required": [
+          "key",
+          "name",
+          "description",
+          "kind",
+          "requiresMfa",
+          "maxHolders",
+          "holders",
+          "permissions"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RoleKind"
+          },
+          "requiresMfa": {
+            "type": "boolean"
+          },
+          "maxHolders": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "holders": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SetFeatureFlagRequest": {
         "required": [
           "enabled"
@@ -266,6 +399,9 @@
     },
     {
       "name": "Admin"
+    },
+    {
+      "name": "Access"
     }
   ]
 }

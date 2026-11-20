@@ -2,7 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Access;
 using Phronesis.Application.Features;
+using Phronesis.Infrastructure.Access;
 using Phronesis.Infrastructure.Features;
 using Phronesis.Infrastructure.Persistence.Seeding;
 using Phronesis.Infrastructure.Email;
@@ -37,6 +39,9 @@ public static class DependencyInjection
         services.AddScoped<IFeatureFlagRepository, EfFeatureFlagRepository>();
         services.AddSingleton<IFeatureFlags, CachedFeatureFlags>();
         services.AddScoped<ISeeder, FeatureFlagSeeder>();
+
+        services.AddScoped<IRoleReadRepository, EfRoleReadRepository>();
+        services.AddScoped<ISeeder, AccessCatalogueSeeder>();
 
         services.AddReadinessChecks();
         return services;

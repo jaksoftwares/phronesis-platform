@@ -1,11 +1,11 @@
 {
-  "overallPercent": 12.2,
+  "overallPercent": 13.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 48,
+    "done": 51,
     "in-progress": 2,
     "blocked": 7,
-    "todo": 103
+    "todo": 100
   },
   "currentPhase": 0,
   "phases": [
@@ -129,13 +129,13 @@
       "title": "Platform foundation, DevOps & design system",
       "weeks": 5,
       "counts": {
-        "done": 32,
-        "in-progress": 2,
+        "done": 35,
+        "in-progress": 0,
         "blocked": 4,
-        "todo": 1
+        "todo": 0
       },
       "total": 39,
-      "percent": 82.1,
+      "percent": 89.7,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -237,17 +237,17 @@
         {
           "id": "P1.4.1",
           "title": "Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; test data builders.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P1.4.2",
           "title": "Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-policy rule.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P1.4.3",
           "title": "Authorization matrix test harness (role × endpoint → expected status) ready for every later phase.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.4.4",
@@ -346,14 +346,14 @@
       "weeks": 3.5,
       "counts": {
         "done": 0,
-        "in-progress": 0,
+        "in-progress": 2,
         "blocked": 0,
-        "todo": 14
+        "todo": 12
       },
       "total": 14,
       "percent": 0,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P2.1",
@@ -378,7 +378,7 @@
         {
           "id": "P2.5",
           "title": "Roles and permissions seeded from code (role model in decisions §9); permission matrix document generated from code; role assignment with separation-of-duties rules; changes audited.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P2.6",
@@ -388,7 +388,7 @@
         {
           "id": "P2.7",
           "title": "Account status (pending/active/suspended/deactivated) separate from profile statuses.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P2.8",

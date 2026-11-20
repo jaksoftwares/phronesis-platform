@@ -35,6 +35,7 @@ public sealed class FeatureFlagFactory(PostgresFixture postgres) : ApiFactory(po
     }
 }
 
+[Collection(nameof(SharedDatabase))]
 public sealed class FeatureFlagTests(FeatureFlagFactory factory) : IClassFixture<FeatureFlagFactory>, IAsyncLifetime
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

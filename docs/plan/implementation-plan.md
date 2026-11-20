@@ -200,9 +200,9 @@ How it is enforced:
 - [x] P1.3.5 Options validation at startup (fail fast on missing secrets); `.env.example` complete.
 
 **P1.4 Testing foundation**
-- [ ] P1.4.1 Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; test data builders. <!-- wip -->
-- [ ] P1.4.2 Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-policy rule. <!-- wip -->
-- [ ] P1.4.3 Authorization matrix test harness (role × endpoint → expected status) ready for every later phase.
+- [x] P1.4.1 Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; test data builders.
+- [x] P1.4.2 Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-policy rule.
+- [x] P1.4.3 Authorization matrix test harness (role × endpoint → expected status) ready for every later phase.
 - [x] P1.4.4 Release-hygiene guards in CI (both repos): fail on placeholder copy ("coming soon", "lorem ipsum", "TBD", "under construction"), mock/fixture imports outside test folders, endpoints returning 501, mock providers registered outside Development/Test, dev-only routes in production builds, `console.log` and `alert()` in shipped code.
 - [x] P1.4.5 Server-side feature flags for module release (routes 404 and navigation hidden while off), managed by Super Admin, audited; frontend navigation built only from enabled modules.
 
@@ -238,9 +238,9 @@ How it is enforced:
 - [ ] P2.2 Sessions: rotating hashed refresh tokens, reuse detection, device list, revoke one/all; revoke all on password reset/suspension.
 - [ ] P2.3 Password reset and change; password policy; breached-password check.
 - [ ] P2.4 MFA (TOTP + recovery codes), mandatory for staff roles.
-- [ ] P2.5 Roles and permissions seeded from code (role model in decisions §9); permission matrix document generated from code; role assignment with separation-of-duties rules; changes audited.
+- [ ] P2.5 Roles and permissions seeded from code (role model in decisions §9); permission matrix document generated from code; role assignment with separation-of-duties rules; changes audited. <!-- wip -->
 - [ ] P2.6 Staff: departments, staff profiles, **invitation flow** (email link to set password + MFA — no temporary passwords in responses), suspend/reactivate.
-- [ ] P2.7 Account status (pending/active/suspended/deactivated) separate from profile statuses.
+- [ ] P2.7 Account status (pending/active/suspended/deactivated) separate from profile statuses. <!-- wip -->
 - [ ] P2.8 Agreements framework: versioned legal documents and acceptance records (terms, privacy; teacher agreement later).
 - [ ] P2.9 Security events log (login success/failure, MFA changes, role changes) and audit for all admin actions.
 - [ ] P2.10 Transactional emails: verify email, reset password, staff invitation, security alerts.

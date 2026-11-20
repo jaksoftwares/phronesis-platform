@@ -53,6 +53,35 @@ public class LayerTests
         ShouldPass(handlers.Should().BeSealed().And().NotBePublic());
     }
 
+    /// <summary>
+    /// Module boundaries (target architecture §4.1): a domain module refers to another module's aggregates
+    /// by ID only, never by type, so modules can change independently. <c>Common</c> is shared by all.
+    /// </summary>
+    [Fact]
+    public void Domain_modules_do_not_reference_each_other()
+    {
+        var domain = Load(Domain);
+        var modules = domain.GetTypes()
+            .Select(t => t.Namespace)
+            .OfType<string>()
+            .Where(ns => ns.StartsWith(Domain + ".", StringComparison.Ordinal) && ns != Domain + ".Common")
+            .Select(ns => ns.Split('.')[2])
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        modules.Count.ShouldBeGreaterThan(1, "Expected several domain modules to check.");
+
+        var violations = new List<string>();
+        foreach (var module in modules)
+        {
+            var others = modules.Where(m => m != module).Select(m => $"{Domain}.{m}").ToArray();
+            var result = Types.InAssembly(domain).That().ResideInNamespace($"{Domain}.{module}")
+                .ShouldNot().HaveDependencyOnAny(others).GetResult();
+            violations.AddRange(result.FailingTypeNames ?? []);
+        }
+
+        violations.ShouldBeEmpty();
+    }
+
     [Fact]
     public void Domain_events_are_immutable_records()
     {

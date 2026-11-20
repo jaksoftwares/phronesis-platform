@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Phronesis.Api.Authentication;
 using Phronesis.Api.Authorization;
@@ -37,7 +38,9 @@ builder.Services
     .AddPhronesisAuthentication()
     .AddPhronesisAuthorization()
     .AddPhronesisOpenApi()
-    .AddEndpointModules(typeof(Program).Assembly);
+    .AddEndpointModules(typeof(Program).Assembly)
+    // Enums travel as their names ("Suspended", not 2): readable, and stable if members are reordered.
+    .ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
 

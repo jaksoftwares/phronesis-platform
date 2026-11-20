@@ -1,0 +1,79 @@
+using Phronesis.Application.Authorization;
+
+namespace Phronesis.Api.Tests.Authorization;
+
+/// <summary>Who may call an endpoint.</summary>
+public enum Audience
+{
+    /// <summary>Anyone, signed in or not (health, public catalogue, contract).</summary>
+    Public,
+
+    /// <summary>Any signed-in person, about their own data only.</summary>
+    SignedIn,
+
+    /// <summary>Only holders of the listed roles.</summary>
+    Roles,
+}
+
+/// <summary>
+/// One row of the matrix: an endpoint, a concrete request to make against it, and who must get through.
+/// <see cref="Route"/> is the route template exactly as mapped (used to prove every endpoint has a row);
+/// <see cref="Path"/> is a callable URL for it.
+/// </summary>
+public sealed record EndpointExpectation(
+    string Method,
+    string Route,
+    string Path,
+    Audience Audience,
+    IReadOnlyList<RoleDefinition> AllowedRoles,
+    object? Body = null)
+{
+    public string Key => $"{Method} {Route}";
+
+    public override string ToString() => Key;
+}
+
+/// <summary>
+/// The expected access for every endpoint the API maps. Adding an endpoint without a row here fails
+/// <see cref="AuthorizationMatrixTests.Every_mapped_endpoint_has_exactly_one_row"/>; the other tests then call it
+/// as an anonymous visitor, as a signed-in person with no role, and as a holder of each role, and check
+/// that exactly the expected callers get through (anything but 401/403) and everyone else is refused.
+/// Rows state the intended roles explicitly rather than deriving them from the endpoint's permission,
+/// so a permission granted to the wrong role is caught.
+/// </summary>
+public static class AuthorizationMatrix
+{
+    public static readonly IReadOnlyList<EndpointExpectation> Rows =
+    [
+        // Platform
+        Public(AnyMethod, "/health/live"),
+        Public(AnyMethod, "/health/ready"),
+
+        // API reference (mapped only where Api:ExposeDocs is on; never in Production)
+        Public("GET", "/openapi/{documentName}.json", "/openapi/v1.json"),
+        Public("GET", "/scalar/{documentName?}", "/scalar/v1"),
+        Public("GET", "/scalar/scalar.js"),
+        Public("GET", "/scalar/scalar.aspnetcore.js"),
+        Public("GET", "/scalar/favicon.svg"),
+
+        Public("GET", "/api/v1/features"),
+        Staff(AnyMethod, "/admin/jobs/{**path}", "/admin/jobs", [Roles.SuperAdmin]),
+
+        // Admin: feature flags
+        Staff("GET", "/api/v1/admin/feature-flags/", "/api/v1/admin/feature-flags", [Roles.SuperAdmin]),
+        Staff("PUT", "/api/v1/admin/feature-flags/{key}", "/api/v1/admin/feature-flags/support", [Roles.SuperAdmin], body: new { enabled = true }),
+
+        // Access: roles and permissions
+        Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),
+        Staff("GET", "/api/v1/admin/permissions", "/api/v1/admin/permissions", [Roles.SuperAdmin, Roles.Admin]),
+    ];
+
+    /// <summary>For endpoints mapped without an HTTP method (e.g. the jobs dashboard); called with GET.</summary>
+    public const string AnyMethod = "*";
+
+    private static EndpointExpectation Public(string method, string route, string? path = null) =>
+        new(method, route, path ?? route, Audience.Public, []);
+
+    private static EndpointExpectation Staff(string method, string route, string path, RoleDefinition[] roles, object? body = null) =>
+        new(method, route, path, Audience.Roles, roles, body);
+}

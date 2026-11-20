@@ -1,0 +1,32 @@
+# Permission matrix
+
+> Generated from `Permissions` and `Roles` in `src/Phronesis.Application/Authorization`. Do not edit by hand:
+> change the code, then run the tests with `UPDATE_SNAPSHOTS=1` and commit this file.
+
+Every endpoint requires one permission, or is limited to the signed-in person's own data, or is public.
+Which applies to each endpoint is enforced by the authorization matrix test (`tests/Phronesis.Api.Tests/Authorization`).
+
+## Roles
+
+| Role | Key | Kind | MFA | Holder limit | Purpose |
+|---|---|---|---|---|---|
+| Super Admin | `super_admin` | Staff | Required | 2 | Platform owner. Manages administrators, security settings and module releases. At most two people. |
+| Admin | `admin` | Staff | Required | None | Day-to-day operations: users, classes and configuration. |
+| Finance Admin | `finance_admin` | Staff | Required | None | Payments queue, invoices, refunds, reconciliation and teacher earnings. |
+| Academic Reviewer | `academic_reviewer` | Staff | Required | None | Reviews teacher applications and learning content. |
+| Content Manager | `content_manager` | Staff | Required | None | Curriculum taxonomy, content authoring and the publishing schedule. |
+| Support Agent | `support_agent` | Staff | Required | None | Help-desk tickets and account assistance. No financial or academic decisions. |
+| Safeguarding Lead | `safeguarding_lead` | Staff | Required | None | Safeguarding concerns, restrictions and incident handling. |
+| Teacher | `teacher` | Member | Optional | None | Teacher Arena. Teaching and publishing open only after verification and onboarding. |
+| Learner | `learner` | Member | Optional | None | Learner portal. |
+| Guardian | `guardian` | Member | Optional | None | Guardian portal for linked learners only. |
+
+## Permissions by role
+
+| Permission | Description | Super Admin | Admin | Finance Admin | Academic Reviewer | Content Manager | Support Agent | Safeguarding Lead | Teacher | Learner | Guardian |
+|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | |
+| `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | |
+| `roles.view` | See roles, the permissions each one grants and how many people hold it. | ✓ | ✓ | | | | | | | | |
+
+Roles without permissions yet (Finance Admin, Academic Reviewer, Content Manager, Support Agent, Safeguarding Lead, Teacher, Learner, Guardian) gain them as their modules are built.

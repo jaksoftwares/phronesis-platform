@@ -1,0 +1,175 @@
+using Phronesis.Domain.Common;
+
+namespace Phronesis.Domain.Identity;
+
+/// <summary>
+/// Whether a person may use the platform at all. Kept separate from profile statuses
+/// (teacher verification, subscription) by design (decisions §8).
+/// </summary>
+public enum AccountStatus
+{
+    /// <summary>Created but the email address is not yet confirmed (self sign-up or staff invitation).</summary>
+    PendingVerification,
+
+    Active,
+
+    /// <summary>Temporarily blocked by staff, with a reason. Can be reactivated.</summary>
+    Suspended,
+
+    /// <summary>Closed. Terminal: the email stays reserved and the record is kept for audit.</summary>
+    Deactivated,
+}
+
+/// <summary>A person's account: who they are for sign-in purposes. Credentials and sessions hang off it.</summary>
+public sealed class User : AggregateRoot
+{
+    public const int MaxDisplayNameLength = 100;
+    public const int MaxReasonLength = 500;
+
+    private User()
+    {
+    }
+
+    private User(EmailAddress email, string displayName)
+    {
+        Email = email.Value;
+        NormalizedEmail = email.Normalized;
+        DisplayName = displayName;
+        Status = AccountStatus.PendingVerification;
+    }
+
+    /// <summary>As the person typed it (trimmed), for display and sending.</summary>
+    public string Email { get; private set; } = string.Empty;
+
+    /// <summary>Lower-cased; unique. All look-ups use this.</summary>
+    public string NormalizedEmail { get; private set; } = string.Empty;
+
+    public string DisplayName { get; private set; } = string.Empty;
+
+    public AccountStatus Status { get; private set; }
+
+    public DateTimeOffset? EmailVerifiedAt { get; private set; }
+
+    /// <summary>Why the account was last suspended or deactivated. Shown to staff only.</summary>
+    public string? StatusReason { get; private set; }
+
+    public DateTimeOffset? StatusChangedAt { get; private set; }
+
+    /// <summary>Staff member who last changed the status; null when the person did it themselves.</summary>
+    public Guid? StatusChangedBy { get; private set; }
+
+    /// <summary>Only an active account may sign in or hold a session.</summary>
+    public bool CanSignIn => Status == AccountStatus.Active;
+
+    public static Result<User> Create(string email, string displayName, DateTimeOffset at)
+    {
+        var address = EmailAddress.Create(email);
+        if (address.IsFailure)
+        {
+            return address.Error;
+        }
+
+        var name = displayName?.Trim() ?? string.Empty;
+        if (name.Length == 0 || name.Length > MaxDisplayNameLength)
+        {
+            return UserErrors.InvalidDisplayName;
+        }
+
+        var user = new User(address.Value, name);
+        user.Raise(new UserCreated(user.Id, at));
+        return user;
+    }
+
+    /// <summary>Confirms the email address and activates a pending account.</summary>
+    public Result VerifyEmail(DateTimeOffset at)
+    {
+        if (Status != AccountStatus.PendingVerification)
+        {
+            return Result.Failure(UserErrors.NotPending);
+        }
+
+        EmailVerifiedAt = at;
+        return ChangeStatus(AccountStatus.Active, reason: null, by: null, at);
+    }
+
+    public Result Suspend(string reason, Guid by, DateTimeOffset at)
+    {
+        if (Status != AccountStatus.Active)
+        {
+            return Result.Failure(UserErrors.InvalidTransition(Status, AccountStatus.Suspended));
+        }
+
+        return RequireReason(reason) is { } error
+            ? Result.Failure(error)
+            : ChangeStatus(AccountStatus.Suspended, reason.Trim(), by, at);
+    }
+
+    public Result Reactivate(Guid by, DateTimeOffset at) =>
+        Status == AccountStatus.Suspended
+            ? ChangeStatus(AccountStatus.Active, reason: null, by, at)
+            : Result.Failure(UserErrors.InvalidTransition(Status, AccountStatus.Active));
+
+    /// <param name="by">Staff member, or null when the person closes their own account.</param>
+    public Result Deactivate(string reason, Guid? by, DateTimeOffset at)
+    {
+        if (Status == AccountStatus.Deactivated)
+        {
+            return Result.Failure(UserErrors.InvalidTransition(Status, AccountStatus.Deactivated));
+        }
+
+        return RequireReason(reason) is { } error
+            ? Result.Failure(error)
+            : ChangeStatus(AccountStatus.Deactivated, reason.Trim(), by, at);
+    }
+
+    private static Error? RequireReason(string? reason) =>
+        string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > MaxReasonLength ? UserErrors.ReasonRequired : null;
+
+    private Result ChangeStatus(AccountStatus to, string? reason, Guid? by, DateTimeOffset at)
+    {
+        var from = Status;
+        Status = to;
+        StatusReason = reason;
+        StatusChangedAt = at;
+        StatusChangedBy = by;
+        Raise(new UserStatusChanged(Id, from, to, by, at));
+        return Result.Success();
+    }
+}
+
+public sealed record UserCreated(Guid UserId, DateTimeOffset At) : DomainEvent(At);
+
+/// <summary>Leaving <see cref="AccountStatus.Active"/> must end every session (handled by the identity module).</summary>
+public sealed record UserStatusChanged(Guid UserId, AccountStatus From, AccountStatus To, Guid? ChangedBy, DateTimeOffset At) : DomainEvent(At);
+
+public static class UserErrors
+{
+    public static readonly Error InvalidEmail = new ValidationError(new Dictionary<string, string[]>
+    {
+        ["email"] = ["Enter a valid email address."],
+    });
+
+    public static readonly Error InvalidDisplayName = new ValidationError(new Dictionary<string, string[]>
+    {
+        ["displayName"] = [$"Enter a name of 1 to {User.MaxDisplayNameLength} characters."],
+    });
+
+    public static readonly Error ReasonRequired = new ValidationError(new Dictionary<string, string[]>
+    {
+        ["reason"] = [$"Give a reason of at most {User.MaxReasonLength} characters."],
+    });
+
+    public static readonly Error NotPending = Error.Conflict("identity.account_not_pending", "This account is already verified.");
+
+    public static Error InvalidTransition(AccountStatus from, AccountStatus to) =>
+        Error.Conflict("identity.invalid_status_change", $"An account that is {Describe(from)} cannot become {Describe(to)}.");
+
+    private static string Describe(AccountStatus status) => status switch
+    {
+        AccountStatus.PendingVerification => "awaiting verification",
+        AccountStatus.Active => "active",
+        AccountStatus.Suspended => "suspended",
+        AccountStatus.Deactivated => "deactivated",
+        _ => status.ToString(),
+    };
+}
