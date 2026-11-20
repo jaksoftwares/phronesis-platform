@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Phronesis.Api.Authorization;
 using Phronesis.Api.Endpoints;
 using Phronesis.Api.Errors;
+using Phronesis.Api.Security;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Authorization;
 using Phronesis.Domain.Common;
@@ -38,5 +39,7 @@ internal sealed class TestEndpoints : IEndpointModule
             .AllowAnonymous();
 
         g.MapGet("/no-policy", () => TypedResults.Ok());
+
+        g.MapPost("/login-like", () => TypedResults.NoContent()).AllowAnonymous().RequireRateLimiting(RateLimits.Auth);
     }
 }

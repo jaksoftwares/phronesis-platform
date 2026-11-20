@@ -1,0 +1,31 @@
+# Local development dependencies. The API and web app run on the host (dotnet run / npm run dev).
+#   docker compose -f deploy/docker-compose.dev.yml up -d
+# Ports are offset (5440, 1040, 8040) so they do not clash with other local projects.
+name: phronesis-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: phronesis
+      POSTGRES_USER: phronesis
+      # Local container only; never used outside a developer machine.
+      POSTGRES_PASSWORD: phronesis-dev
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phronesis -d phronesis"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1040:1025" # SMTP
+      - "127.0.0.1:8040:8025" # Web UI: http://localhost:8040
+
+volumes:
+  postgres-data:

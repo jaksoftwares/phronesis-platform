@@ -19,6 +19,7 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
 {
     public const string Issuer = "https://test.phronesis.local";
     public const string Audience = "phronesis-tests";
+    public const string WebOrigin = "https://app.phronesis.test";
     public const string SigningKey = "test-signing-key-that-is-at-least-32-bytes-long";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -33,6 +34,7 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         builder.UseSetting("Email:FromAddress", "noreply@test.phronesis.local");
         builder.UseSetting("Email:SmtpHost", "localhost");
         builder.UseSetting("Jobs:Enabled", "false");
+        builder.UseSetting("Cors:AllowedOrigins:0", WebOrigin);
     }
 
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "phronesis-api-tests-" + Guid.NewGuid().ToString("N"));

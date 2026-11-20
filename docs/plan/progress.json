@@ -1,11 +1,11 @@
 {
-  "overallPercent": 7.2,
+  "overallPercent": 8.4,
   "totalWeeks": 44,
   "totals": {
-    "done": 31,
+    "done": 35,
     "in-progress": 2,
     "blocked": 3,
-    "todo": 124
+    "todo": 120
   },
   "currentPhase": 0,
   "phases": [
@@ -129,13 +129,13 @@
       "title": "Platform foundation, DevOps & design system",
       "weeks": 5,
       "counts": {
-        "done": 15,
+        "done": 19,
         "in-progress": 2,
         "blocked": 0,
-        "todo": 22
+        "todo": 18
       },
       "total": 39,
-      "percent": 38.5,
+      "percent": 48.7,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -212,12 +212,12 @@
         {
           "id": "P1.3.1",
           "title": "Serilog JSON logging with PII/secret redaction (no request bodies); correlation IDs across API and web.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.3.2",
           "title": "OpenTelemetry traces/metrics exporter (configurable endpoint); Sentry-compatible error tracking.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.3.3",
@@ -227,12 +227,12 @@
         {
           "id": "P1.3.4",
           "title": "Rate limiting policies; security headers; strict CORS from configuration.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.3.5",
           "title": "Options validation at startup (fail fast on missing secrets); `.env.example` complete.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.4.1",

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Phronesis.Shared;
@@ -16,7 +15,8 @@ internal static class ProblemDetailsSetup
         services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx =>
         {
             var problem = ctx.ProblemDetails;
-            problem.Extensions["traceId"] = Activity.Current?.TraceId.ToString() ?? ctx.HttpContext.TraceIdentifier;
+            // Same value as the X-Correlation-Id response header, logs and audit entries.
+            problem.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier;
             problem.Extensions.TryAdd("code", DefaultCode(problem.Status ?? ctx.HttpContext.Response.StatusCode));
             problem.Instance ??= ctx.HttpContext.Request.Path;
         });

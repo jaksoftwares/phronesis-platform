@@ -90,3 +90,9 @@ project.lock.json
 
 # User-uploaded files (teacher documents, content media) must never be committed
 **/wwwroot/uploads/
+
+# Local runtime data and secrets
+.data/
+.env
+.env.*
+!.env.example

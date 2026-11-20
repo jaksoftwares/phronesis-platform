@@ -193,11 +193,11 @@ How it is enforced:
 - [x] P1.2.7 Email abstraction with templating (Razor or MJML-based) + Mailpit in development.
 
 **P1.3 Cross-cutting runtime**
-- [ ] P1.3.1 Serilog JSON logging with PII/secret redaction (no request bodies); correlation IDs across API and web.
-- [ ] P1.3.2 OpenTelemetry traces/metrics exporter (configurable endpoint); Sentry-compatible error tracking.
+- [x] P1.3.1 Serilog JSON logging with PII/secret redaction (no request bodies); correlation IDs across API and web.
+- [x] P1.3.2 OpenTelemetry traces/metrics exporter (configurable endpoint); Sentry-compatible error tracking.
 - [x] P1.3.3 Health checks: live/ready (PostgreSQL, storage, Hangfire).
-- [ ] P1.3.4 Rate limiting policies; security headers; strict CORS from configuration.
-- [ ] P1.3.5 Options validation at startup (fail fast on missing secrets); `.env.example` complete.
+- [x] P1.3.4 Rate limiting policies; security headers; strict CORS from configuration.
+- [x] P1.3.5 Options validation at startup (fail fast on missing secrets); `.env.example` complete.
 
 **P1.4 Testing foundation**
 - [ ] P1.4.1 Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; test data builders. <!-- wip -->
