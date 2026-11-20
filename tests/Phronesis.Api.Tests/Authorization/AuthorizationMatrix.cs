@@ -13,6 +13,12 @@ public enum Audience
 
     /// <summary>Only holders of the listed roles.</summary>
     Roles,
+
+    /// <summary>
+    /// Authenticated by the session cookie, not the bearer token (refresh, sign-out): every caller without
+    /// a cookie gets <see cref="EndpointExpectation.WithoutCookie"/>, whatever role they hold.
+    /// </summary>
+    SessionCookie,
 }
 
 /// <summary>
@@ -26,7 +32,8 @@ public sealed record EndpointExpectation(
     string Path,
     Audience Audience,
     IReadOnlyList<RoleDefinition> AllowedRoles,
-    object? Body = null)
+    object? Body = null,
+    System.Net.HttpStatusCode? WithoutCookie = null)
 {
     public string Key => $"{Method} {Route}";
 
@@ -63,6 +70,13 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/admin/feature-flags/", "/api/v1/admin/feature-flags", [Roles.SuperAdmin]),
         Staff("PUT", "/api/v1/admin/feature-flags/{key}", "/api/v1/admin/feature-flags/support", [Roles.SuperAdmin], body: new { enabled = true }),
 
+        // Authentication
+        // An empty form (400): reaching validation proves the endpoint is open. Wrong passwords answer 401 by design.
+        Public("POST", "/api/v1/auth/sign-in", body: new { email = "", password = "" }),
+        Cookie("POST", "/api/v1/auth/refresh", System.Net.HttpStatusCode.Unauthorized),
+        Cookie("POST", "/api/v1/auth/sign-out", System.Net.HttpStatusCode.NoContent),
+        SignedIn("GET", "/api/v1/auth/me"),
+
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),
         Staff("GET", "/api/v1/admin/permissions", "/api/v1/admin/permissions", [Roles.SuperAdmin, Roles.Admin]),
@@ -71,8 +85,14 @@ public static class AuthorizationMatrix
     /// <summary>For endpoints mapped without an HTTP method (e.g. the jobs dashboard); called with GET.</summary>
     public const string AnyMethod = "*";
 
-    private static EndpointExpectation Public(string method, string route, string? path = null) =>
-        new(method, route, path ?? route, Audience.Public, []);
+    private static EndpointExpectation Public(string method, string route, string? path = null, object? body = null) =>
+        new(method, route, path ?? route, Audience.Public, [], body);
+
+    private static EndpointExpectation SignedIn(string method, string route, string? path = null, object? body = null) =>
+        new(method, route, path ?? route, Audience.SignedIn, [], body);
+
+    private static EndpointExpectation Cookie(string method, string route, System.Net.HttpStatusCode withoutCookie) =>
+        new(method, route, route, Audience.SessionCookie, [], WithoutCookie: withoutCookie);
 
     private static EndpointExpectation Staff(string method, string route, string path, RoleDefinition[] roles, object? body = null) =>
         new(method, route, path, Audience.Roles, roles, body);

@@ -49,6 +49,8 @@ internal sealed class FakeRequest : IRequestContext
     public string CorrelationId => "corr-123";
 
     public string? IpAddress => "203.0.113.7";
+
+    public string? UserAgent => "Tests/1.0";
 }
 
 internal sealed class FakeUser(Guid? id) : ICurrentUser

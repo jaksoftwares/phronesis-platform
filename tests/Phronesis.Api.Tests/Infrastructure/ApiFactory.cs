@@ -1,15 +1,24 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Phronesis.Api.Endpoints;
 using Phronesis.Application.Authorization;
+using Phronesis.Application.Identity;
+using Phronesis.Domain.Access;
+using Phronesis.Domain.Identity;
+using Phronesis.Infrastructure.Identity;
+using Phronesis.Infrastructure.Persistence;
 using Phronesis.Testing;
+using Phronesis.Testing.Builders;
 
 [assembly: AssemblyFixture(typeof(PostgresFixture))]
 
@@ -22,6 +31,9 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
     public const string Audience = "phronesis-tests";
     public const string WebOrigin = "https://app.phronesis.test";
     public const string SigningKey = "test-signing-key-that-is-at-least-32-bytes-long";
+
+    /// <summary>Sessions named by hand-made tokens (<see cref="IssueToken"/>), treated as active.</summary>
+    private static readonly ConcurrentDictionary<Guid, byte> SyntheticSessions = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -36,6 +48,16 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         builder.UseSetting("Email:SmtpHost", "localhost");
         builder.UseSetting("Jobs:Enabled", "false");
         builder.UseSetting("Cors:AllowedOrigins:0", WebOrigin);
+        // Every test request comes from one address; the limits themselves are tested with production values.
+        builder.UseSetting("RateLimits:AuthPerMinute", "100000");
+        builder.UseSetting("RateLimits:SessionPerMinute", "100000");
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ISessionStatusCache>();
+            services.AddSingleton<CachedSessionStatus>();
+            services.AddSingleton<ISessionStatusCache>(sp => new SyntheticAwareSessionStatus(sp.GetRequiredService<CachedSessionStatus>()));
+        });
     }
 
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "phronesis-api-tests-" + Guid.NewGuid().ToString("N"));
@@ -49,6 +71,10 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         }
     }
 
+    /// <summary>
+    /// A caller with a hand-made token holding exactly <paramref name="permissions"/> and no stored account.
+    /// For pipeline tests; authorization-matrix and identity tests use real accounts (<see cref="SignInAsAsync"/>).
+    /// </summary>
     public HttpClient CreateClientAs(Guid userId, params string[] permissions)
     {
         var client = CreateClient();
@@ -56,7 +82,7 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         return client;
     }
 
-    /// <summary>A caller holding exactly <paramref name="role"/> as the catalogue defines it.</summary>
+    /// <summary>A hand-made token holding a role's catalogue permissions (no stored account).</summary>
     public HttpClient CreateClientAs(Guid userId, RoleDefinition role)
     {
         ArgumentNullException.ThrowIfNull(role);
@@ -65,9 +91,39 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         return client;
     }
 
+    /// <summary>
+    /// A real, active account holding <paramref name="roles"/> (as stored in the database) with a real session,
+    /// and a client carrying an access token issued exactly as sign-in issues it. Roles must be seeded.
+    /// </summary>
+    public async Task<(HttpClient Client, User User)> SignInAsAsync(params RoleDefinition[] roles)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PhronesisDbContext>();
+        var user = A.User().Build();
+        db.Add(user);
+        foreach (var role in roles)
+        {
+            var stored = await db.Set<Role>().SingleAsync(r => r.Key == role.Key);
+            db.Add(RoleAssignment.Create(user.Id, stored, null, DateTimeOffset.UtcNow));
+        }
+
+        var session = Session.Start(user.Id, RefreshTokens.Hash(RefreshTokens.Generate()), DateTimeOffset.UtcNow, "Tests", null);
+        db.Add(session);
+        await db.SaveChangesAsync();
+
+        var grants = await scope.ServiceProvider.GetRequiredService<IAccessGrantsReader>().ForUserAsync(user.Id, CancellationToken.None);
+        var token = scope.ServiceProvider.GetRequiredService<IAccessTokenIssuer>().Issue(user.Id, session.Id, grants);
+
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.Value);
+        return (client, user);
+    }
+
     public static string IssueToken(Guid userId, IEnumerable<string> permissions, IEnumerable<string>? roles = null)
     {
-        var claims = new List<Claim> { new("sub", userId.ToString()) };
+        var sessionId = Guid.CreateVersion7();
+        SyntheticSessions[sessionId] = 0;
+        var claims = new List<Claim> { new("sub", userId.ToString()), new("sid", sessionId.ToString()) };
         claims.AddRange((roles ?? []).Select(r => new Claim("role", r)));
         claims.AddRange(permissions.Select(p => new Claim("perm", p)));
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
@@ -80,6 +136,15 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256),
         });
     }
+
+    /// <summary>Real session checks, except that sessions named by hand-made test tokens count as active.</summary>
+    private sealed class SyntheticAwareSessionStatus(ISessionStatusCache real) : ISessionStatusCache
+    {
+        public Task<bool> IsActiveAsync(Guid sessionId, CancellationToken cancellationToken) =>
+            SyntheticSessions.ContainsKey(sessionId) ? Task.FromResult(true) : real.IsActiveAsync(sessionId, cancellationToken);
+
+        public void Forget(Guid sessionId) => real.Forget(sessionId);
+    }
 }
 
 /// <summary>The API plus test-only endpoints, for exercising the HTTP pipeline end to end.</summary>
@@ -88,6 +153,9 @@ public sealed class ApiWithTestEndpointsFactory(PostgresFixture postgres) : ApiF
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        // Production limits, so the rate-limit tests see real behaviour.
+        builder.UseSetting("RateLimits:AuthPerMinute", "10");
+        builder.UseSetting("RateLimits:SessionPerMinute", "30");
         builder.ConfigureTestServices(s => s.AddSingleton<IEndpointModule, TestEndpoints>());
     }
 }

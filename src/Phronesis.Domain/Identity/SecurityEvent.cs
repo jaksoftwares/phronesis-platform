@@ -1,0 +1,73 @@
+using Phronesis.Domain.Common;
+
+namespace Phronesis.Domain.Identity;
+
+/// <summary>Stable codes for security events. Never rename one that has shipped (reports and alerts use them).</summary>
+public static class SecurityEventTypes
+{
+    public const string SignInSucceeded = "auth.sign_in_succeeded";
+
+    /// <summary>Wrong password, or no such account (the user ID is then empty).</summary>
+    public const string SignInFailed = "auth.sign_in_failed";
+
+    /// <summary>The password was right but the account may not sign in (pending, suspended, deactivated).</summary>
+    public const string SignInRefused = "auth.sign_in_refused";
+
+    public const string AccountLocked = "auth.account_locked";
+
+    /// <summary>An attempt while locked; the password is not checked.</summary>
+    public const string SignInWhileLocked = "auth.sign_in_while_locked";
+
+    public const string SignedOut = "auth.signed_out";
+
+    public const string RefreshTokenReused = "auth.refresh_token_reused";
+
+    public const string SessionsRevoked = "auth.sessions_revoked";
+}
+
+/// <summary>
+/// An append-only record of something security-relevant about an account (decisions P2.9). Distinct from the
+/// audit trail, which records staff actions on data: these are the account holder's own sign-in activity.
+/// Never holds passwords, tokens or the email address typed.
+/// </summary>
+public sealed class SecurityEvent : Entity
+{
+    public const int MaxDetailLength = 200;
+
+    private SecurityEvent()
+    {
+    }
+
+    private SecurityEvent(string type, Guid? userId, Guid? sessionId, DateTimeOffset at, string? ipAddress, string? userAgent, string? detail)
+    {
+        Type = type;
+        UserId = userId;
+        SessionId = sessionId;
+        OccurredAt = at;
+        IpAddress = ipAddress is { Length: > 45 } ? ipAddress[..45] : ipAddress;
+        UserAgent = userAgent is { Length: > SessionPolicy.MaxUserAgentLength } ? userAgent[..SessionPolicy.MaxUserAgentLength] : userAgent;
+        Detail = detail is { Length: > MaxDetailLength } ? detail[..MaxDetailLength] : detail;
+    }
+
+    public string Type { get; private set; } = string.Empty;
+
+    public Guid? UserId { get; private set; }
+
+    public Guid? SessionId { get; private set; }
+
+    public DateTimeOffset OccurredAt { get; private set; }
+
+    public string? IpAddress { get; private set; }
+
+    public string? UserAgent { get; private set; }
+
+    /// <summary>A short machine-readable qualifier, e.g. the refusal code or <c>unknown_account</c>.</summary>
+    public string? Detail { get; private set; }
+
+    public static SecurityEvent Create(
+        string type, Guid? userId, DateTimeOffset at, string? ipAddress, string? userAgent, Guid? sessionId = null, string? detail = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+        return new SecurityEvent(type, userId, sessionId, at, ipAddress, userAgent, detail);
+    }
+}

@@ -14,7 +14,9 @@ namespace Phronesis.Api.Tests.Authorization;
 
 /// <summary>
 /// Role × endpoint → expected outcome, for every endpoint (plan P1.4.3; Phase 2 exit: 100 % coverage).
-/// All modules are released for these tests so feature gates never hide an authorization mistake.
+/// Callers are real accounts with real sessions and tokens issued as sign-in issues them, so the roles'
+/// permissions come from the database exactly as in production. All modules are released for these tests
+/// so feature gates never hide an authorization mistake.
 /// </summary>
 [Collection(nameof(SharedDatabase))]
 public sealed class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLifetime
@@ -84,7 +86,11 @@ public sealed class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture
         ArgumentNullException.ThrowIfNull(row);
         var status = await Call(factory.CreateClient(), row);
 
-        if (row.Audience == Audience.Public)
+        if (row.Audience == Audience.SessionCookie)
+        {
+            status.ShouldBe(row.WithoutCookie!.Value, row.Key);
+        }
+        else if (row.Audience == Audience.Public)
         {
             status.ShouldNotBeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden], row.Key);
         }
@@ -99,9 +105,14 @@ public sealed class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture
     public async Task Signed_in_people_without_a_role_reach_public_and_own_data_endpoints_only(EndpointExpectation row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        var status = await Call(factory.CreateClientAs(Guid.CreateVersion7()), row);
+        var (client, _) = await factory.SignInAsAsync();
+        var status = await Call(client, row);
 
-        if (row.Audience is Audience.Public or Audience.SignedIn)
+        if (row.Audience == Audience.SessionCookie)
+        {
+            status.ShouldBe(row.WithoutCookie!.Value, row.Key);
+        }
+        else if (row.Audience is Audience.Public or Audience.SignedIn)
         {
             status.ShouldNotBeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden], row.Key);
         }
@@ -117,7 +128,14 @@ public sealed class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture
     {
         ArgumentNullException.ThrowIfNull(row);
         var role = Roles.Find(roleKey)!;
-        var status = await Call(factory.CreateClientAs(Guid.CreateVersion7(), role), row);
+        var (client, _) = await factory.SignInAsAsync(role);
+        var status = await Call(client, row);
+
+        if (row.Audience == Audience.SessionCookie)
+        {
+            status.ShouldBe(row.WithoutCookie!.Value, $"{role.Key} → {row.Key}");
+            return;
+        }
 
         var allowed = row.Audience is Audience.Public or Audience.SignedIn || row.AllowedRoles.Contains(role);
         if (allowed)
@@ -134,6 +152,8 @@ public sealed class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture
     {
         var method = row.Method == AuthorizationMatrix.AnyMethod ? HttpMethod.Get : new HttpMethod(row.Method);
         using var request = new HttpRequestMessage(method, row.Path);
+        // As the web app's browser requests do; cookie endpoints refuse requests from anywhere else.
+        request.Headers.Add("Origin", ApiFactory.WebOrigin);
         if (row.Body is not null)
         {
             request.Content = JsonContent.Create(row.Body);

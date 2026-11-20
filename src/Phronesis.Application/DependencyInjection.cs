@@ -25,6 +25,10 @@ public static class DependencyInjection
                 .AsImplementedInterfaces().WithScopedLifetime());
 
         services.AddValidatorsFromAssemblies(scan, ServiceLifetime.Scoped, includeInternalTypes: true);
+        if (scan.Contains(typeof(DependencyInjection).Assembly))
+        {
+            services.AddScoped<Identity.SessionIssuer>();
+        }
 
         // Scrutor applies decorators inside-out: the last one registered runs first.
         services.TryDecorate(typeof(ICommandHandler<,>), typeof(AuditCommandDecorator<,>));

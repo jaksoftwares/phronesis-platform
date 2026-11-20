@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Phronesis.Infrastructure.Identity;
 using Phronesis.Infrastructure.Persistence;
 using Phronesis.Infrastructure.Persistence.Seeding;
 
@@ -13,7 +14,7 @@ namespace Phronesis.Infrastructure.Cli;
 /// </summary>
 public static partial class MaintenanceCommands
 {
-    public static readonly IReadOnlySet<string> Names = new HashSet<string>(StringComparer.Ordinal) { "migrate", "seed" };
+    public static readonly IReadOnlySet<string> Names = new HashSet<string>(StringComparer.Ordinal) { "migrate", "seed", "create-super-admin" };
 
     public static bool IsCommand(string[] args) => args is [var first, ..] && Names.Contains(first);
 
@@ -40,6 +41,16 @@ public static partial class MaintenanceCommands
                 LogSeeded(logger, count);
                 return 0;
 
+            case "create-super-admin" when args.Length == 3:
+                // Password from standard input only: never an argument (visible in `ps` and shell history).
+                var password = await Console.In.ReadLineAsync(cancellationToken);
+                return await scope.ServiceProvider.GetRequiredService<SuperAdminBootstrap>()
+                    .RunAsync(args[1], args[2], password, cancellationToken);
+
+            case "create-super-admin":
+                LogUsage(logger);
+                return 2;
+
             default:
                 LogUnknown(logger, args[0]);
                 return 2;
@@ -54,6 +65,9 @@ public static partial class MaintenanceCommands
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Ran {Count} seeder(s)")]
     private static partial void LogSeeded(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Usage: create-super-admin <email> \"<display name>\" (password on standard input)")]
+    private static partial void LogUsage(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unknown command {Command}")]
     private static partial void LogUnknown(ILogger logger, string command);

@@ -8,6 +8,7 @@ namespace Phronesis.Api.Authorization;
 public static class ClaimNames
 {
     public const string Subject = "sub";
+    public const string Session = "sid";
     public const string Role = "role";
     public const string Permission = "perm";
 }

@@ -47,7 +47,13 @@ Every deploy runs [`deploy/scripts/deploy.sh`](../../deploy/scripts/deploy.sh) o
    scripts/deploy.sh production web v0.1.0
    ```
    Start staging only after production, because it joins production's networks and PostgreSQL.
-7. **Backups.** Create `backup.env` (see the header of [`backup.sh`](../../deploy/scripts/backup.sh)), then run `systemctl start phronesis-backup.service` once and check it succeeded. Then do the first restore drill ([backup-restore.md](backup-restore.md)).
+   Each API deploy runs `migrate` and then `seed` (roles, permissions and module flags follow the code).
+6. **First Super Admin (once per environment).** Run on the server. The password is read from standard input, so it never appears in shell history or the process list. Type it, then press Enter and Ctrl-D:
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production --env-file state/production.tags run --rm --no-deps -T api create-super-admin owner@<domain> "Owner Name"
+   ```
+   It refuses to run once any Super Admin exists; further staff are invited from the Staff Console. Use a different person or address on staging.
+8. **Backups.** Create `backup.env` (see the header of [`backup.sh`](../../deploy/scripts/backup.sh)), then run `systemctl start phronesis-backup.service` once and check it succeeded. Then do the first restore drill ([backup-restore.md](backup-restore.md)).
 
 ## Manual deploy
 

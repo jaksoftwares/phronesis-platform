@@ -40,11 +40,28 @@ public sealed class NetworkSettings
     public string[] TrustedProxies { get; init; } = [];
 }
 
+/// <summary>Limits for the sign-in endpoints (<c>RateLimits</c>). Defaults suit production.</summary>
+public sealed class RateLimitSettings
+{
+    public const string Section = "RateLimits";
+
+    /// <summary>Sign-in, registration, password reset and verification requests per minute per IP.</summary>
+    [Range(1, 100_000)]
+    public int AuthPerMinute { get; init; } = 10;
+
+    /// <summary>Session refreshes and sign-outs per minute per IP (several tabs refresh on load).</summary>
+    [Range(1, 100_000)]
+    public int SessionPerMinute { get; init; } = 30;
+}
+
 /// <summary>Named rate-limit policies. Endpoints opt in with <c>.RequireRateLimiting(RateLimits.Auth)</c>.</summary>
 public static class RateLimits
 {
     /// <summary>Login, register, password reset, verification resend: per IP.</summary>
     public const string Auth = "auth";
+
+    /// <summary>Session refresh and sign-out: per IP.</summary>
+    public const string Session = "session";
 
     /// <summary>Manual payment submissions: per user.</summary>
     public const string Payments = "payments";
@@ -92,6 +109,9 @@ internal static class EdgeSecurity
             }
         });
 
+        services.AddOptions<RateLimitSettings>().BindConfiguration(RateLimitSettings.Section).ValidateDataAnnotations().ValidateOnStart();
+        var limits = configuration.GetSection(RateLimitSettings.Section).Get<RateLimitSettings>() ?? new RateLimitSettings();
+
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -122,7 +142,8 @@ internal static class EdgeSecurity
                     Window = TimeSpan.FromMinutes(1),
                 }));
 
-            o.AddPolicy(RateLimits.Auth, ctx => Fixed(ClientIp(ctx), 10, TimeSpan.FromMinutes(1)));
+            o.AddPolicy(RateLimits.Auth, ctx => Fixed(ClientIp(ctx), limits.AuthPerMinute, TimeSpan.FromMinutes(1)));
+            o.AddPolicy(RateLimits.Session, ctx => Fixed(ClientIp(ctx), limits.SessionPerMinute, TimeSpan.FromMinutes(1)));
             o.AddPolicy(RateLimits.Search, ctx => Fixed(ClientIp(ctx), 60, TimeSpan.FromMinutes(1)));
             o.AddPolicy(RateLimits.Payments, ctx => Fixed(UserOrIp(ctx), 5, TimeSpan.FromMinutes(10)));
             o.AddPolicy(RateLimits.Uploads, ctx => Fixed(UserOrIp(ctx), 30, TimeSpan.FromMinutes(10)));

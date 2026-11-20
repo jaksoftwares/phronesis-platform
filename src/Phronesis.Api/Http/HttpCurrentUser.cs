@@ -36,4 +36,6 @@ internal sealed class HttpRequestContext(IHttpContextAccessor accessor) : IReque
     public string CorrelationId => accessor.HttpContext?.TraceIdentifier ?? "none";
 
     public string? IpAddress => accessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+
+    public string? UserAgent => accessor.HttpContext?.Request.Headers.UserAgent.ToString() is { Length: > 0 } ua ? ua : null;
 }

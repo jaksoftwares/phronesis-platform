@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Access;
 using Phronesis.Application.Features;
+using Phronesis.Application.Identity;
 using Phronesis.Infrastructure.Access;
+using Phronesis.Infrastructure.Identity;
 using Phronesis.Infrastructure.Features;
 using Phronesis.Infrastructure.Persistence.Seeding;
 using Phronesis.Infrastructure.Email;
@@ -42,6 +44,13 @@ public static class DependencyInjection
 
         services.AddScoped<IRoleReadRepository, EfRoleReadRepository>();
         services.AddScoped<ISeeder, AccessCatalogueSeeder>();
+
+        services.AddScoped<IIdentityRepository, EfIdentityRepository>();
+        services.AddScoped<IAccessGrantsReader, EfAccessGrantsReader>();
+        services.AddScoped<ISessionRevoker, EfSessionRevoker>();
+        services.AddSingleton<ISessionStatusCache, CachedSessionStatus>();
+        services.AddSingleton<Application.Identity.IPasswordHasher, AspNetPasswordHasher>();
+        services.AddScoped<SuperAdminBootstrap>();
 
         services.AddReadinessChecks();
         return services;

@@ -43,6 +43,14 @@ dotnet run --project src/Phronesis.Api -- seed      # reference data, plus demo 
 
 The API never migrates itself on start; `migrate` is always an explicit step, locally and on servers.
 
+Create a local Super Admin to sign in with (once). The password comes from standard input, never an argument:
+
+```bash
+read -rs PW && echo "$PW" | dotnet run --project src/Phronesis.Api -- create-super-admin you@phronesis.local "Your Name"; unset PW
+```
+
+Then run the web app (`phronesis-web`, `npm run dev`) and sign in at http://localhost:3000/login.
+
 ## 4. Run the API
 
 ```bash

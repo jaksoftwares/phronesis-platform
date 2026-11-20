@@ -52,4 +52,7 @@ public interface IRequestContext
     string CorrelationId { get; }
 
     string? IpAddress { get; }
+
+    /// <summary>The caller's browser description (User-Agent), for the device list and security events.</summary>
+    string? UserAgent { get; }
 }

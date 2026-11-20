@@ -1,0 +1,73 @@
+using Phronesis.Application.Abstractions;
+using Phronesis.Application.Authorization;
+using Phronesis.Domain.Access;
+using Phronesis.Domain.Common;
+
+namespace Phronesis.Application.Identity;
+
+/// <summary>Web surfaces (target architecture §1.2). The web app shows only those listed for the person.</summary>
+public static class Surfaces
+{
+    public const string Learn = "learn";
+    public const string Family = "family";
+    public const string Teach = "teach";
+    public const string Staff = "staff";
+
+    /// <summary>Every signed-in person has an account area.</summary>
+    public const string Account = "account";
+
+    public static IReadOnlyList<string> For(IEnumerable<string> roleKeys)
+    {
+        var roles = roleKeys.Select(Roles.Find).OfType<RoleDefinition>().ToList();
+        var surfaces = new List<string>();
+        if (roles.Exists(r => r.Kind == RoleKind.Staff))
+        {
+            surfaces.Add(Staff);
+        }
+
+        if (roles.Contains(Roles.Teacher))
+        {
+            surfaces.Add(Teach);
+        }
+
+        if (roles.Contains(Roles.Learner))
+        {
+            surfaces.Add(Learn);
+        }
+
+        if (roles.Contains(Roles.Guardian))
+        {
+            surfaces.Add(Family);
+        }
+
+        surfaces.Add(Account);
+        return surfaces;
+    }
+}
+
+public sealed record CurrentUserResponse(Guid Id, string DisplayName, string Email);
+
+public sealed record MeResponse(CurrentUserResponse User, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions, IReadOnlyList<string> Surfaces);
+
+/// <summary>Who is signed in, with roles and permissions read fresh from the database (not from the token).</summary>
+public sealed record GetMe : IQuery<MeResponse>;
+
+internal sealed class GetMeHandler(ICurrentUser current, IIdentityRepository identity, IAccessGrantsReader grants)
+    : IQueryHandler<GetMe, MeResponse>
+{
+    public async Task<Result<MeResponse>> Handle(GetMe query, CancellationToken cancellationToken)
+    {
+        var user = await identity.FindUserAsync(current.RequiredUserId, cancellationToken);
+        if (user is not { CanSignIn: true })
+        {
+            return AuthErrors.SessionEnded;
+        }
+
+        var access = await grants.ForUserAsync(user.Id, cancellationToken);
+        return new MeResponse(
+            new CurrentUserResponse(user.Id, user.DisplayName, user.Email),
+            access.Roles,
+            access.Permissions,
+            Surfaces.For(access.Roles));
+    }
+}

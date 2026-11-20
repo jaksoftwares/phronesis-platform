@@ -58,6 +58,8 @@ fi
 if [[ "$component" == api ]]; then
   # Forward-only migrations, reviewed in the PR. The app never migrates itself on start.
   compose run --rm --no-deps api migrate
+  # Reference data (roles, permissions, module flags) follows the code. Idempotent; demo data never runs in Production.
+  compose run --rm --no-deps api seed
 fi
 
 compose up -d --no-deps "$component"

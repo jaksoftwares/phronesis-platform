@@ -58,8 +58,20 @@ public sealed class User : AggregateRoot
     /// <summary>Staff member who last changed the status; null when the person did it themselves.</summary>
     public Guid? StatusChangedBy { get; private set; }
 
+    public DateTimeOffset? LastSignInAt { get; private set; }
+
     /// <summary>Only an active account may sign in or hold a session.</summary>
     public bool CanSignIn => Status == AccountStatus.Active;
+
+    public void RecordSignIn(DateTimeOffset at)
+    {
+        if (!CanSignIn)
+        {
+            throw new InvalidOperationException("Only an active account can sign in.");
+        }
+
+        LastSignInAt = at;
+    }
 
     public static Result<User> Create(string email, string displayName, DateTimeOffset at)
     {

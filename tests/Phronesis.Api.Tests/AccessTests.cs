@@ -25,7 +25,7 @@ public sealed class AccessTests(ApiFactory factory) : IClassFixture<ApiFactory>,
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PhronesisDbContext>();
         await db.Database.ExecuteSqlRawAsync(
-            "DELETE FROM access.user_roles; DELETE FROM identity.users; DELETE FROM access.role_permissions; DELETE FROM access.roles; DELETE FROM access.permissions; DELETE FROM audit.entries;", Ct);
+            "DELETE FROM access.user_roles; DELETE FROM identity.session_retired_tokens; DELETE FROM identity.sessions; DELETE FROM identity.password_credentials; DELETE FROM identity.security_events; DELETE FROM identity.users; DELETE FROM access.role_permissions; DELETE FROM access.roles; DELETE FROM access.permissions; DELETE FROM audit.entries;", Ct);
         await Seed();
     }
 
