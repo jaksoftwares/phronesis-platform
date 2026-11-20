@@ -28,6 +28,7 @@ public sealed class ConfigurationTests
     private static readonly (string, string)[] SafeProduction =
     [
         ("Cors:AllowedOrigins:0", "https://phronesishomeschool.com"),
+        ("Web:BaseUrl", "https://phronesishomeschool.com"),
         ("Network:TrustedProxies:0", "172.18.0.0/16"),
     ];
 
@@ -46,6 +47,7 @@ public sealed class ConfigurationTests
         ex.Message.ShouldContain("LogSensitiveData");
         ex.Message.ShouldContain("HTTPS");
         ex.Message.ShouldContain("TrustedProxies");
+        ex.Message.ShouldContain("Web:BaseUrl");
     }
 
     [Fact]

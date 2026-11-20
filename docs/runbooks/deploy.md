@@ -31,7 +31,7 @@ Every deploy runs [`deploy/scripts/deploy.sh`](../../deploy/scripts/deploy.sh) o
    chmod 600 .env.* api.*.env
    ```
    Fill them in (`openssl rand -base64 32` for passwords, `openssl rand -base64 48` for signing keys; **use different keys for staging and production**). In `api.staging.env`, set:
-   - `Cors__AllowedOrigins__0=https://staging.<domain>`
+   - `Web__BaseUrl=https://staging.<domain>` and `Cors__AllowedOrigins__0=https://staging.<domain>`
    - `Auth__Jwt__Issuer=https://api.staging.<domain>`
    - `Api__ExposeDocs=true` (optional)
 4. **Registry login.** Create a GitHub fine-grained token with `read:packages`, then run `docker login ghcr.io -u <github-user>`.

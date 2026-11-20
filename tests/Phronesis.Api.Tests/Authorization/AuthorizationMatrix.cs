@@ -77,6 +77,17 @@ public static class AuthorizationMatrix
         Cookie("POST", "/api/v1/auth/sign-out", System.Net.HttpStatusCode.NoContent),
         SignedIn("GET", "/api/v1/auth/me"),
 
+        // Registration and email verification (empty forms: reaching validation proves the endpoint is open)
+        Public("POST", "/api/v1/auth/register", body: new { }),
+        Public("POST", "/api/v1/auth/verify-email", body: new { token = "" }),
+        Public("POST", "/api/v1/auth/verify-email/resend", body: new { email = "" }),
+
+        // Legal documents and agreements
+        Public("GET", "/api/v1/legal/{kind}", "/api/v1/legal/terms"),
+        SignedIn("POST", "/api/v1/me/agreements", body: new { agreements = Array.Empty<object>() }),
+        Staff("GET", "/api/v1/admin/legal-documents/", "/api/v1/admin/legal-documents", [Roles.SuperAdmin]),
+        Staff("POST", "/api/v1/admin/legal-documents/", "/api/v1/admin/legal-documents", [Roles.SuperAdmin], body: new { kind = "Terms", title = "", body = "" }),
+
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),
         Staff("GET", "/api/v1/admin/permissions", "/api/v1/admin/permissions", [Roles.SuperAdmin, Roles.Admin]),

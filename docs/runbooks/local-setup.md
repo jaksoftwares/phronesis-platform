@@ -51,6 +51,13 @@ read -rs PW && echo "$PW" | dotnet run --project src/Phronesis.Api -- create-sup
 
 Then run the web app (`phronesis-web`, `npm run dev`) and sign in at http://localhost:3000/login.
 
+Sign-up (`/register`) stays hidden until two things are true, locally as on servers:
+
+1. The terms of use and the privacy notice are published (`POST /api/v1/admin/legal-documents` as Super Admin; use sample text locally, never real legal text you haven't been given).
+2. The `registration` module is released (`PUT /api/v1/admin/feature-flags/registration` with `{ "enabled": true }`).
+
+Confirmation emails land in Mailpit at http://localhost:8040.
+
 ## 4. Run the API
 
 ```bash

@@ -52,6 +52,13 @@ public static class DependencyInjection
         services.AddSingleton<Application.Identity.IPasswordHasher, AspNetPasswordHasher>();
         services.AddScoped<SuperAdminBootstrap>();
 
+        services.AddOptions<WebOptions>().BindConfiguration(WebOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<IWebLinks, WebLinks>();
+        services.AddScoped<IIdentityEmails, RazorIdentityEmails>();
+        services.AddScoped<IVerificationTokenRepository, EfVerificationTokenRepository>();
+        services.AddScoped<IRoleGranter, EfRoleGranter>();
+        services.AddScoped<Application.Compliance.ILegalDocumentRepository, EfLegalDocumentRepository>();
+
         services.AddReadinessChecks();
         return services;
     }

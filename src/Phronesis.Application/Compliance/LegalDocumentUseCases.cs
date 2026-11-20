@@ -1,0 +1,195 @@
+using FluentValidation;
+using Phronesis.Application.Abstractions;
+using Phronesis.Domain.Common;
+using Phronesis.Domain.Compliance;
+
+namespace Phronesis.Application.Compliance;
+
+public interface ILegalDocumentRepository
+{
+    Task<LegalDocument?> CurrentAsync(LegalDocumentKind kind, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<LegalDocument>> CurrentOfEachKindAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<LegalDocument>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>IDs of the documents (exact versions) the person has accepted.</summary>
+    Task<IReadOnlySet<Guid>> AcceptedDocumentIdsAsync(Guid userId, CancellationToken cancellationToken);
+
+    void Add(LegalDocument document);
+
+    void Add(AgreementAcceptance acceptance);
+}
+
+/// <summary>URL slugs for document kinds: <c>terms</c>, <c>privacy</c>.</summary>
+public static class LegalDocumentSlugs
+{
+    public static string Of(LegalDocumentKind kind) => kind switch
+    {
+        LegalDocumentKind.Terms => "terms",
+        LegalDocumentKind.Privacy => "privacy",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    };
+
+    public static LegalDocumentKind? Parse(string? slug) => slug switch
+    {
+        "terms" => LegalDocumentKind.Terms,
+        "privacy" => LegalDocumentKind.Privacy,
+        _ => null,
+    };
+}
+
+public sealed record LegalDocumentResponse(
+    LegalDocumentKind Kind, int Version, string Title, string Body, string? ChangeSummary, DateTimeOffset PublishedAt);
+
+public sealed record LegalDocumentSummary(LegalDocumentKind Kind, int Version, string Title, string? ChangeSummary, DateTimeOffset PublishedAt);
+
+/// <summary>A current document the person has not accepted yet (new account, or a new version since).</summary>
+public sealed record PendingAgreement(LegalDocumentKind Kind, int Version, string Title, string? ChangeSummary);
+
+public static class LegalErrors
+{
+    public static readonly Error NotPublished =
+        Error.NotFound("legal.not_published", "This document has not been published.");
+
+    public static readonly Error OutdatedVersion = new ValidationError(new Dictionary<string, string[]>
+    {
+        ["agreements"] = ["The terms or privacy notice have just been updated. Please read the current version and accept it."],
+    });
+}
+
+/// <summary>Public: the current version of a document, for the legal pages and the sign-up form.</summary>
+public sealed record GetCurrentLegalDocument(LegalDocumentKind Kind) : IQuery<LegalDocumentResponse>;
+
+internal sealed class GetCurrentLegalDocumentHandler(ILegalDocumentRepository documents)
+    : IQueryHandler<GetCurrentLegalDocument, LegalDocumentResponse>
+{
+    public async Task<Result<LegalDocumentResponse>> Handle(GetCurrentLegalDocument query, CancellationToken cancellationToken) =>
+        await documents.CurrentAsync(query.Kind, cancellationToken) is { } d
+            ? new LegalDocumentResponse(d.Kind, d.Version, d.Title, d.Body, d.ChangeSummary, d.PublishedAt)
+            : LegalErrors.NotPublished;
+}
+
+/// <summary>Staff Console: every version ever published, newest first.</summary>
+public sealed record ListLegalDocuments : IQuery<IReadOnlyList<LegalDocumentSummary>>;
+
+internal sealed class ListLegalDocumentsHandler(ILegalDocumentRepository documents)
+    : IQueryHandler<ListLegalDocuments, IReadOnlyList<LegalDocumentSummary>>
+{
+    public async Task<Result<IReadOnlyList<LegalDocumentSummary>>> Handle(ListLegalDocuments query, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<LegalDocumentSummary> result = (await documents.ListAsync(cancellationToken))
+            .OrderBy(d => d.Kind).ThenByDescending(d => d.Version)
+            .Select(d => new LegalDocumentSummary(d.Kind, d.Version, d.Title, d.ChangeSummary, d.PublishedAt))
+            .ToList();
+        return Result.Success(result);
+    }
+}
+
+[Audited("legal.publish")]
+public sealed record PublishLegalDocument(LegalDocumentKind Kind, string Title, string Body, string? ChangeSummary)
+    : ICommand<LegalDocumentResponse>;
+
+internal sealed class PublishLegalDocumentValidator : AbstractValidator<PublishLegalDocument>
+{
+    public PublishLegalDocumentValidator() => RuleFor(c => c.Kind).IsInEnum();
+}
+
+internal sealed class PublishLegalDocumentHandler(
+    ILegalDocumentRepository documents,
+    IAuditTrail audit,
+    ICurrentUser user,
+    IClock clock) : ICommandHandler<PublishLegalDocument, LegalDocumentResponse>
+{
+    public async Task<Result<LegalDocumentResponse>> Handle(PublishLegalDocument command, CancellationToken cancellationToken)
+    {
+        var current = await documents.CurrentAsync(command.Kind, cancellationToken);
+        var published = LegalDocument.Publish(command.Kind, current, command.Title, command.Body, command.ChangeSummary, user.RequiredUserId, clock.UtcNow);
+        if (published.IsFailure)
+        {
+            return published.Error;
+        }
+
+        var d = published.Value;
+        documents.Add(d);
+        audit.Record("legal.publish", nameof(LegalDocument), $"{LegalDocumentSlugs.Of(d.Kind)}/v{d.Version}",
+            before: current is null ? null : new { current.Version, current.Title },
+            after: new { d.Version, d.Title, d.ChangeSummary });
+        return new LegalDocumentResponse(d.Kind, d.Version, d.Title, d.Body, d.ChangeSummary, d.PublishedAt);
+    }
+}
+
+/// <summary>Which current documents a person still has to accept.</summary>
+public sealed class AgreementStatus(ILegalDocumentRepository documents)
+{
+    public async Task<IReadOnlyList<PendingAgreement>> PendingForAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var current = await documents.CurrentOfEachKindAsync(cancellationToken);
+        if (current.Count == 0)
+        {
+            return [];
+        }
+
+        var accepted = await documents.AcceptedDocumentIdsAsync(userId, cancellationToken);
+        return current.Where(d => !accepted.Contains(d.Id))
+            .OrderBy(d => d.Kind)
+            .Select(d => new PendingAgreement(d.Kind, d.Version, d.Title, d.ChangeSummary))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Records acceptance of the current versions. Every current document the person has not accepted must
+    /// be named at its current version, and any document named must be at its current version; anything
+    /// else means the person read an older text, so nothing is recorded.
+    /// </summary>
+    public async Task<Error?> AcceptAsync(
+        Guid userId, IReadOnlyDictionary<LegalDocumentKind, int> versions, DateTimeOffset at, string? ip, string? userAgent, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(versions);
+        var current = (await documents.CurrentOfEachKindAsync(cancellationToken)).ToDictionary(d => d.Kind);
+        var accepted = await documents.AcceptedDocumentIdsAsync(userId, cancellationToken);
+        var pending = current.Values.Where(d => !accepted.Contains(d.Id)).ToList();
+
+        var namesOutdated = versions.Any(v => !current.TryGetValue(v.Key, out var d) || d.Version != v.Value);
+        var missesPending = pending.Any(d => !versions.ContainsKey(d.Kind));
+        if (namesOutdated || missesPending)
+        {
+            return LegalErrors.OutdatedVersion;
+        }
+
+        foreach (var document in pending)
+        {
+            documents.Add(AgreementAcceptance.Record(userId, document, at, ip, userAgent));
+        }
+
+        return null;
+    }
+}
+
+public sealed record AgreementVersion(LegalDocumentKind Kind, int Version);
+
+/// <summary>The signed-in person accepts the current terms and privacy notice (after an update).</summary>
+public sealed record AcceptAgreements(IReadOnlyList<AgreementVersion> Agreements) : ICommand<Unit>;
+
+internal sealed class AcceptAgreementsValidator : AbstractValidator<AcceptAgreements>
+{
+    public AcceptAgreementsValidator() =>
+        RuleFor(c => c.Agreements).NotNull().Must(a => a.Select(x => x.Kind).Distinct().Count() == a.Count)
+            .WithMessage("Each document may be accepted once.");
+}
+
+internal sealed class AcceptAgreementsHandler(AgreementStatus agreements, ICurrentUser user, IRequestContext request, IClock clock)
+    : ICommandHandler<AcceptAgreements, Unit>
+{
+    public async Task<Result<Unit>> Handle(AcceptAgreements command, CancellationToken cancellationToken)
+    {
+        var error = await agreements.AcceptAsync(
+            user.RequiredUserId,
+            command.Agreements.ToDictionary(a => a.Kind, a => a.Version),
+            clock.UtcNow,
+            request.IpAddress,
+            request.UserAgent,
+            cancellationToken);
+        return error is null ? Unit.Value : error;
+    }
+}

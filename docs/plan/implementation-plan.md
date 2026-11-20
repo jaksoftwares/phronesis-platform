@@ -234,16 +234,16 @@ How it is enforced:
 **Goal:** secure accounts and governance for every later module.
 
 **Backend**
-- [ ] P2.1 Users, credentials, email verification (hashed single-use tokens), login with lockout and rate limits, logout. <!-- wip -->
+- [x] P2.1 Users, credentials, email verification (hashed single-use tokens), login with lockout and rate limits, logout.
 - [ ] P2.2 Sessions: rotating hashed refresh tokens, reuse detection, device list, revoke one/all; revoke all on password reset/suspension. <!-- wip -->
 - [ ] P2.3 Password reset and change; password policy; breached-password check.
 - [ ] P2.4 MFA (TOTP + recovery codes), mandatory for staff roles.
 - [ ] P2.5 Roles and permissions seeded from code (role model in decisions §9); permission matrix document generated from code; role assignment with separation-of-duties rules; changes audited. <!-- wip -->
 - [ ] P2.6 Staff: departments, staff profiles, **invitation flow** (email link to set password + MFA — no temporary passwords in responses), suspend/reactivate.
 - [ ] P2.7 Account status (pending/active/suspended/deactivated) separate from profile statuses. <!-- wip -->
-- [ ] P2.8 Agreements framework: versioned legal documents and acceptance records (terms, privacy; teacher agreement later).
+- [x] P2.8 Agreements framework: versioned legal documents and acceptance records (terms, privacy; teacher agreement later).
 - [ ] P2.9 Security events log (login success/failure, MFA changes, role changes) and audit for all admin actions. <!-- wip -->
-- [ ] P2.10 Transactional emails: verify email, reset password, staff invitation, security alerts.
+- [ ] P2.10 Transactional emails: verify email, reset password, staff invitation, security alerts. <!-- wip -->
 
 **Frontend**
 - [ ] P2.F1 Single `/login` with role-based landing; register (learner/guardian entry points), verify email, forgot/reset password, MFA setup and challenge. <!-- wip -->

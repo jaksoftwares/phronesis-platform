@@ -1,0 +1,14 @@
+@* Sent after sign-up, and whenever a new link is requested. *@
+<EmailLayout Title="Confirm your email address" Preview="One step left: confirm your address to start using Phronesis.">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">Thank you for joining Phronesis Homeschool. Please confirm that this is your email address:</p>
+    <EmailButton Href="@Link">Confirm my email address</EmailButton>
+    <p style="@EmailLayout.Paragraph">The link works once and expires in 24 hours. If it has expired, you can ask for a new one on the page it opens.</p>
+    <p style="@EmailLayout.Paragraph">If you did not create an account, ignore this email. Nothing happens until the address is confirmed.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

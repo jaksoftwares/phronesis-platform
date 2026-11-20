@@ -24,6 +24,12 @@ public static class Permissions
         public const string FeatureFlags = "admin.feature_flags";
     }
 
+    public static class Legal
+    {
+        [Description("Publish a new version of the terms of use or the privacy notice.")]
+        public const string Publish = "legal.publish";
+    }
+
     public static class Roles
     {
         [Description("See roles, the permissions each one grants and how many people hold it.")]

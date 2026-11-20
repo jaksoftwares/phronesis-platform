@@ -28,6 +28,7 @@ public static class DependencyInjection
         if (scan.Contains(typeof(DependencyInjection).Assembly))
         {
             services.AddScoped<Identity.SessionIssuer>();
+            services.AddScoped<Compliance.AgreementStatus>();
         }
 
         // Scrutor applies decorators inside-out: the last one registered runs first.

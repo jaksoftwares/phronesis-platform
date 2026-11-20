@@ -1,0 +1,15 @@
+@* Someone tried to register an address that already has an account. The sign-up page showed them the
+   usual "check your email" message, so only the real owner of the address learns the account exists. *@
+<EmailLayout Title="You already have an account" Preview="Someone tried to sign up with your email address.">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">Someone just tried to create a new Phronesis Homeschool account with this email address. You already have one, so no new account was made.</p>
+    <p style="@EmailLayout.Paragraph">If it was you, you can sign in with your existing account:</p>
+    <EmailButton Href="@Link">Sign in</EmailButton>
+    <p style="@EmailLayout.Paragraph">If it was not you, you don't need to do anything. Your account has not changed.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

@@ -21,10 +21,15 @@ using Phronesis.Testing.Builders;
 
 namespace Phronesis.Api.Tests.Identity;
 
-/// <summary>The API with a controllable clock (also used by token validation), for lockout and rotation timing.</summary>
+/// <summary>
+/// The API with a controllable clock (also used by token validation), for lockout, rotation and link
+/// expiry timing, and with outgoing email captured instead of sent.
+/// </summary>
 public sealed class IdentityFactory(PostgresFixture postgres) : ApiFactory(postgres)
 {
     public FakeTimeProvider Time { get; } = new(DateTimeOffset.UtcNow);
+
+    public CapturedEmails Emails { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -33,7 +38,16 @@ public sealed class IdentityFactory(PostgresFixture postgres) : ApiFactory(postg
         {
             s.RemoveAll<TimeProvider>();
             s.AddSingleton<TimeProvider>(Time);
+            s.RemoveAll<IEmailSender>();
+            s.AddSingleton<IEmailSender>(Emails);
         });
+    }
+
+    /// <summary>Runs the outbox once, as the background dispatcher would (it is off in tests).</summary>
+    public async Task DispatchOutboxAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<Phronesis.Infrastructure.Jobs.OutboxProcessor>().DispatchBatchAsync(500, CancellationToken.None);
     }
 }
 

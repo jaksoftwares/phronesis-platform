@@ -35,6 +35,11 @@ internal static class ProductionGuards
             problems.Add("Cors:AllowedOrigins must be HTTPS outside Development.");
         }
 
+        if (!(configuration["Web:BaseUrl"] ?? string.Empty).StartsWith("https://", StringComparison.Ordinal))
+        {
+            problems.Add("Web:BaseUrl must be the web app's HTTPS origin (links in emails use it).");
+        }
+
         if ((configuration.GetSection("Network:TrustedProxies").Get<string[]>() ?? []).Length == 0)
         {
             problems.Add("Network:TrustedProxies must include the reverse proxy, or client IPs (rate limits, audit) will be wrong.");

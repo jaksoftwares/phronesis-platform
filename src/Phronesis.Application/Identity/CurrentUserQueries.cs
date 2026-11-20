@@ -1,5 +1,6 @@
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Authorization;
+using Phronesis.Application.Compliance;
 using Phronesis.Domain.Access;
 using Phronesis.Domain.Common;
 
@@ -47,12 +48,18 @@ public static class Surfaces
 
 public sealed record CurrentUserResponse(Guid Id, string DisplayName, string Email);
 
-public sealed record MeResponse(CurrentUserResponse User, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions, IReadOnlyList<string> Surfaces);
+/// <param name="PendingAgreements">Current terms or privacy versions not yet accepted; the web app asks before anything else.</param>
+public sealed record MeResponse(
+    CurrentUserResponse User,
+    IReadOnlyList<string> Roles,
+    IReadOnlyList<string> Permissions,
+    IReadOnlyList<string> Surfaces,
+    IReadOnlyList<PendingAgreement> PendingAgreements);
 
 /// <summary>Who is signed in, with roles and permissions read fresh from the database (not from the token).</summary>
 public sealed record GetMe : IQuery<MeResponse>;
 
-internal sealed class GetMeHandler(ICurrentUser current, IIdentityRepository identity, IAccessGrantsReader grants)
+internal sealed class GetMeHandler(ICurrentUser current, IIdentityRepository identity, IAccessGrantsReader grants, AgreementStatus agreements)
     : IQueryHandler<GetMe, MeResponse>
 {
     public async Task<Result<MeResponse>> Handle(GetMe query, CancellationToken cancellationToken)
@@ -68,6 +75,7 @@ internal sealed class GetMeHandler(ICurrentUser current, IIdentityRepository ide
             new CurrentUserResponse(user.Id, user.DisplayName, user.Email),
             access.Roles,
             access.Permissions,
-            Surfaces.For(access.Roles));
+            Surfaces.For(access.Roles),
+            await agreements.PendingForAsync(user.Id, cancellationToken));
     }
 }

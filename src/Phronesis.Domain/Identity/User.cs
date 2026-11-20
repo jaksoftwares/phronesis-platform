@@ -63,6 +63,24 @@ public sealed class User : AggregateRoot
     /// <summary>Only an active account may sign in or hold a session.</summary>
     public bool CanSignIn => Status == AccountStatus.Active;
 
+    /// <summary>
+    /// Someone tried to sign up with this account's address. Nothing changes; the account holder is told by
+    /// email, and the person signing up sees the same answer as for a new address (no account enumeration).
+    /// </summary>
+    public void NoteSignUpAttempt(DateTimeOffset at) => Raise(new SignUpAttemptedForExistingAccount(Id, at));
+
+    /// <summary>Asks for a (new) verification link to be emailed. Only pending accounts have one.</summary>
+    public bool RequestVerificationEmail(DateTimeOffset at)
+    {
+        if (Status != AccountStatus.PendingVerification)
+        {
+            return false;
+        }
+
+        Raise(new VerificationEmailRequested(Id, at));
+        return true;
+    }
+
     public void RecordSignIn(DateTimeOffset at)
     {
         if (!CanSignIn)
@@ -150,6 +168,10 @@ public sealed class User : AggregateRoot
 }
 
 public sealed record UserCreated(Guid UserId, DateTimeOffset At) : DomainEvent(At);
+
+public sealed record VerificationEmailRequested(Guid UserId, DateTimeOffset At) : DomainEvent(At);
+
+public sealed record SignUpAttemptedForExistingAccount(Guid UserId, DateTimeOffset At) : DomainEvent(At);
 
 /// <summary>Leaving <see cref="AccountStatus.Active"/> must end every session (handled by the identity module).</summary>
 public sealed record UserStatusChanged(Guid UserId, AccountStatus From, AccountStatus To, Guid? ChangedBy, DateTimeOffset At) : DomainEvent(At);

@@ -27,6 +27,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | |
+| `legal.publish` | Publish a new version of the terms of use or the privacy notice. | ✓ | | | | | | | | | |
 | `roles.view` | See roles, the permissions each one grants and how many people hold it. | ✓ | ✓ | | | | | | | | |
 
 Roles without permissions yet (Finance Admin, Academic Reviewer, Content Manager, Support Agent, Safeguarding Lead, Teacher, Learner, Guardian) gain them as their modules are built.

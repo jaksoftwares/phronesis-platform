@@ -1,11 +1,11 @@
 {
-  "overallPercent": 13.6,
+  "overallPercent": 14.8,
   "totalWeeks": 44,
   "totals": {
-    "done": 52,
+    "done": 54,
     "in-progress": 6,
     "blocked": 7,
-    "todo": 95
+    "todo": 93
   },
   "currentPhase": 0,
   "phases": [
@@ -345,20 +345,20 @@
       "title": "Identity, access & staff",
       "weeks": 3.5,
       "counts": {
-        "done": 1,
+        "done": 3,
         "in-progress": 6,
         "blocked": 0,
-        "todo": 7
+        "todo": 5
       },
       "total": 14,
-      "percent": 7.1,
+      "percent": 21.4,
       "exited": false,
       "state": "In progress",
       "items": [
         {
           "id": "P2.1",
           "title": "Users, credentials, email verification (hashed single-use tokens), login with lockout and rate limits, logout.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P2.2",
@@ -393,7 +393,7 @@
         {
           "id": "P2.8",
           "title": "Agreements framework: versioned legal documents and acceptance records (terms, privacy; teacher agreement later).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P2.9",
@@ -403,7 +403,7 @@
         {
           "id": "P2.10",
           "title": "Transactional emails: verify email, reset password, staff invitation, security alerts.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P2.F1",

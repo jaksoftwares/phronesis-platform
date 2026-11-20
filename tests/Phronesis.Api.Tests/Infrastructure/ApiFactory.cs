@@ -48,6 +48,7 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         builder.UseSetting("Email:SmtpHost", "localhost");
         builder.UseSetting("Jobs:Enabled", "false");
         builder.UseSetting("Cors:AllowedOrigins:0", WebOrigin);
+        builder.UseSetting("Web:BaseUrl", WebOrigin);
         // Every test request comes from one address; the limits themselves are tested with production values.
         builder.UseSetting("RateLimits:AuthPerMinute", "100000");
         builder.UseSetting("RateLimits:SessionPerMinute", "100000");
