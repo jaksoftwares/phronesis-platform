@@ -1,11 +1,11 @@
 {
-  "overallPercent": 9,
+  "overallPercent": 12.2,
   "totalWeeks": 44,
   "totals": {
-    "done": 37,
-    "in-progress": 6,
-    "blocked": 6,
-    "todo": 111
+    "done": 48,
+    "in-progress": 2,
+    "blocked": 7,
+    "todo": 103
   },
   "currentPhase": 0,
   "phases": [
@@ -129,13 +129,13 @@
       "title": "Platform foundation, DevOps & design system",
       "weeks": 5,
       "counts": {
-        "done": 21,
-        "in-progress": 6,
-        "blocked": 3,
-        "todo": 9
+        "done": 32,
+        "in-progress": 2,
+        "blocked": 4,
+        "todo": 1
       },
       "total": 39,
-      "percent": 53.8,
+      "percent": 82.1,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -252,12 +252,12 @@
         {
           "id": "P1.4.4",
           "title": "Release-hygiene guards in CI (both repos): fail on placeholder copy (\"coming soon\", \"lorem ipsum\", \"TBD\", \"under construction\"), mock/fixture imports outside test folders, endpoints returning 501, mock providers registered outside Development/Test, dev-only routes in production builds, `console.log` and `alert()` in shipped code.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P1.4.5",
           "title": "Server-side feature flags for module release (routes 404 and navigation hidden while off), managed by Super Admin, audited; frontend navigation built only from enabled modules.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P1.5.1",
@@ -267,12 +267,13 @@
         {
           "id": "P1.5.2",
           "title": "Dockerfiles: API (chiselled/non-root), web (Next standalone, non-root).",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P1.5.3",
           "title": "GitHub Actions: backend and frontend CI on pushes to `dev`, `test` and `main`; image build → GHCR; deploy to staging on push to `test`; deploy to production on push to `main` (tagged) with manual approval; branch protection on all three.",
-          "status": "in-progress"
+          "status": "blocked",
+          "blockedReason": "workflows are in both repos; owner to configure branch protection, the staging/production environments and deploy secrets in GitHub (docs/runbooks/deploy.md)"
         },
         {
           "id": "P1.5.4",
@@ -300,42 +301,42 @@
         {
           "id": "P1.6.1",
           "title": "New folder structure (target architecture §5.1); `middleware.ts` → `proxy.ts`; strict TypeScript; ESLint zero-error baseline; Prettier; Husky + lint-staged.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.6.2",
           "title": "Generated API client pipeline (OpenAPI → typed client + TanStack Query hooks); query client defaults; error normalisation from ProblemDetails.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.6.3",
           "title": "Session handling: in-memory access token, refresh via cookie, `/auth/me`, permission helpers, surface guards (wired fully in Phase 2).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.6.4",
           "title": "Brand tokens (colour, type, spacing, radius, elevation, motion) as CSS variables + Tailwind v4 theme; self-hosted fonts via `next/font`.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.6.5",
           "title": "Core components: Button, IconButton, Link, Input, Textarea, Select, Combobox, Checkbox, Radio, Switch, DatePicker, FileUpload, Form field, Dialog, Drawer, Dropdown, Tabs, Table (sortable, paginated), Card, Badge/Status pill, Avatar, Toast, Alert, Skeleton, EmptyState, ErrorState, Pagination, Breadcrumbs, Stepper, ProgressBar, Tooltip.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.6.6",
           "title": "Layout shells: Public header/footer, Portal shell (learner/family/teach), Staff Console shell (permission-driven nav), Account shell.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.6.7",
           "title": "Component catalogue in Storybook (separate from the app, never deployed with it) with accessibility checks.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.6.8",
           "title": "Vitest + Testing Library, Playwright setup with a smoke test, axe checks.",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },

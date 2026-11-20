@@ -80,13 +80,13 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      API_BASE_URL: "https://api.${DOMAIN}"
+      API_ORIGIN: "https://api.${DOMAIN}"
     networks:
       edge:
         aliases: [prod-web]
     mem_limit: 768m
     read_only: true
-    tmpfs: [/tmp]
+    tmpfs: [/tmp, "/app/.next/cache:uid=1000,gid=1000"]
     security_opt: ["no-new-privileges:true"]
 
 networks:
