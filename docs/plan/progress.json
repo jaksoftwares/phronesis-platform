@@ -1,11 +1,11 @@
 {
-  "overallPercent": 1.6,
+  "overallPercent": 2.9,
   "totalWeeks": 44,
   "totals": {
-    "done": 9,
+    "done": 16,
     "in-progress": 0,
-    "blocked": 1,
-    "todo": 150
+    "blocked": 3,
+    "todo": 141
   },
   "currentPhase": 0,
   "phases": [
@@ -14,13 +14,13 @@
       "title": "Reset & reorganisation",
       "weeks": 1.5,
       "counts": {
-        "done": 9,
+        "done": 16,
         "in-progress": 0,
-        "blocked": 1,
-        "todo": 9
+        "blocked": 3,
+        "todo": 0
       },
       "total": 19,
-      "percent": 47.4,
+      "percent": 84.2,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -78,47 +78,49 @@
         {
           "id": "P0.3.1",
           "title": "`docs/README.md` linking to this plan; keep only frontend-specific docs.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.3.2",
           "title": "Replace the three old brand documents with `docs/design-system/brand-and-design-system.md`; move old ones to `docs/archive/`.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.3.3",
           "title": "Move `learner_portal_implementation_plan.md` and old plans to `docs/archive/`.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.3.4",
           "title": "Rename `public/new-logos-phronesis/` → `public/brand/source/` (raw files) and retire the old blue/teal brand PDFs to the archive.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.4.1",
           "title": "Move all legacy pages and their components out of `src/app` into `legacy/` (outside the build, kept for reference during each module's rebuild). The routed app starts clean, with no mock-data screens, so `next build` passes without patching broken legacy code.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.4.2",
           "title": "Remove dev routes (`/brand-audit`, `/identity`) and the dead `lib/api.ts`.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.4.3",
           "title": "Upgrade vulnerable dependencies (`next`, `sharp`, `zod`, transitive) and re-run `npm audit`.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.5.1",
-          "title": "Walk through open decisions O-01…O-14 with Phronesis; record outcomes or confirm defaults; set gates.",
-          "status": "todo"
+          "title": "Walk through open decisions O-01…O-19 with Phronesis; record outcomes or confirm defaults; set gates. Worksheet: [workshops/2026-11-decision-workshop.md](workshops/2026-11-decision-workshop.md).",
+          "status": "blocked",
+          "blockedReason": "decision workshop with Phronesis to be scheduled"
         },
         {
           "id": "P0.5.2",
-          "title": "Request vector logo files (O-12).",
-          "status": "todo"
+          "title": "Request vector logo files (O-12). Brief: `phronesis-web/docs/design-system/vector-logo-brief.md`.",
+          "status": "blocked",
+          "blockedReason": "brief to be sent to the logo designer by Phronesis"
         }
       ]
     },

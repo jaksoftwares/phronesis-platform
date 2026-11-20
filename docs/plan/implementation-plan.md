@@ -152,19 +152,19 @@ How it is enforced:
 - [x] P0.2.6 Write ADRs 0001–0008 from decisions D-001, D-007, D-011, D-012, D-013 and the token design.
 
 **P0.3 Documentation reorganisation (web repo)**
-- [ ] P0.3.1 `docs/README.md` linking to this plan; keep only frontend-specific docs.
-- [ ] P0.3.2 Replace the three old brand documents with `docs/design-system/brand-and-design-system.md`; move old ones to `docs/archive/`.
-- [ ] P0.3.3 Move `learner_portal_implementation_plan.md` and old plans to `docs/archive/`.
-- [ ] P0.3.4 Rename `public/new-logos-phronesis/` → `public/brand/source/` (raw files) and retire the old blue/teal brand PDFs to the archive.
+- [x] P0.3.1 `docs/README.md` linking to this plan; keep only frontend-specific docs.
+- [x] P0.3.2 Replace the three old brand documents with `docs/design-system/brand-and-design-system.md`; move old ones to `docs/archive/`.
+- [x] P0.3.3 Move `learner_portal_implementation_plan.md` and old plans to `docs/archive/`.
+- [x] P0.3.4 Rename `public/new-logos-phronesis/` → `public/brand/source/` (raw files) and retire the old blue/teal brand PDFs to the archive.
 
 **P0.4 Frontend triage**
-- [ ] P0.4.1 Move all legacy pages and their components out of `src/app` into `legacy/` (outside the build, kept for reference during each module's rebuild). The routed app starts clean, with no mock-data screens, so `next build` passes without patching broken legacy code.
-- [ ] P0.4.2 Remove dev routes (`/brand-audit`, `/identity`) and the dead `lib/api.ts`.
-- [ ] P0.4.3 Upgrade vulnerable dependencies (`next`, `sharp`, `zod`, transitive) and re-run `npm audit`.
+- [x] P0.4.1 Move all legacy pages and their components out of `src/app` into `legacy/` (outside the build, kept for reference during each module's rebuild). The routed app starts clean, with no mock-data screens, so `next build` passes without patching broken legacy code.
+- [x] P0.4.2 Remove dev routes (`/brand-audit`, `/identity`) and the dead `lib/api.ts`.
+- [x] P0.4.3 Upgrade vulnerable dependencies (`next`, `sharp`, `zod`, transitive) and re-run `npm audit`.
 
 **P0.5 Decisions**
-- [ ] P0.5.1 Walk through open decisions O-01…O-14 with Phronesis; record outcomes or confirm defaults; set gates.
-- [ ] P0.5.2 Request vector logo files (O-12).
+- [ ] P0.5.1 Walk through open decisions O-01…O-19 with Phronesis; record outcomes or confirm defaults; set gates. Worksheet: [workshops/2026-11-decision-workshop.md](workshops/2026-11-decision-workshop.md). <!-- blocked: decision workshop with Phronesis to be scheduled -->
+- [ ] P0.5.2 Request vector logo files (O-12). Brief: `phronesis-web/docs/design-system/vector-logo-brief.md`. <!-- blocked: brief to be sent to the logo designer by Phronesis -->
 
 **Exit criteria:** both repos tagged; docs reorganised with one index; frontend builds; no high/critical dependency alerts; decision log updated.
 
