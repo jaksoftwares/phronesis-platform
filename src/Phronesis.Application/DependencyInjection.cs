@@ -20,6 +20,8 @@ public static class DependencyInjection
             .AddClasses(c => c.AssignableTo(typeof(ICommandHandler<,>)), publicOnly: false)
                 .AsImplementedInterfaces().WithScopedLifetime()
             .AddClasses(c => c.AssignableTo(typeof(IQueryHandler<,>)), publicOnly: false)
+                .AsImplementedInterfaces().WithScopedLifetime()
+            .AddClasses(c => c.AssignableTo(typeof(IDomainEventHandler<>)), publicOnly: false)
                 .AsImplementedInterfaces().WithScopedLifetime());
 
         services.AddValidatorsFromAssemblies(scan, ServiceLifetime.Scoped, includeInternalTypes: true);

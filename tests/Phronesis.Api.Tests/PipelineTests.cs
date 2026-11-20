@@ -23,6 +23,22 @@ public sealed class PipelineTests(ApiWithTestEndpointsFactory factory) : IClassF
     }
 
     [Fact]
+    public async Task Readiness_checks_postgres_storage_and_jobs()
+    {
+        var response = await factory.CreateClient().GetAsync("/health/ready", Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync(Ct)).ShouldBe("Healthy");
+    }
+
+    [Fact]
+    public async Task Jobs_dashboard_requires_the_admin_jobs_permission()
+    {
+        (await factory.CreateClient().GetAsync("/admin/jobs", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await factory.CreateClientAs(Guid.CreateVersion7()).GetAsync("/admin/jobs", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await factory.CreateClientAs(Guid.CreateVersion7(), "admin.jobs").GetAsync("/admin/jobs", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Anonymous_caller_gets_401_problem()
     {
         var response = await factory.CreateClient().GetAsync("/api/v1/_test/me", Ct);

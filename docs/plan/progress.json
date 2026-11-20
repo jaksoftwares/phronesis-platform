@@ -1,11 +1,11 @@
 {
-  "overallPercent": 6.1,
+  "overallPercent": 7.2,
   "totalWeeks": 44,
   "totals": {
-    "done": 27,
+    "done": 31,
     "in-progress": 2,
     "blocked": 3,
-    "todo": 128
+    "todo": 124
   },
   "currentPhase": 0,
   "phases": [
@@ -129,13 +129,13 @@
       "title": "Platform foundation, DevOps & design system",
       "weeks": 5,
       "counts": {
-        "done": 11,
+        "done": 15,
         "in-progress": 2,
         "blocked": 0,
-        "todo": 26
+        "todo": 22
       },
       "total": 39,
-      "percent": 28.2,
+      "percent": 38.5,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -197,17 +197,17 @@
         {
           "id": "P1.2.5",
           "title": "Hangfire on PostgreSQL + outbox dispatcher job; dashboard behind `admin.jobs` permission.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.2.6",
           "title": "`IFileStorage` (private disk) with validation pipeline (allow-lists, magic bytes, size, server-generated keys).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.2.7",
           "title": "Email abstraction with templating (Razor or MJML-based) + Mailpit in development.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.3.1",
@@ -222,7 +222,7 @@
         {
           "id": "P1.3.3",
           "title": "Health checks: live/ready (PostgreSQL, storage, Hangfire).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.3.4",

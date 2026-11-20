@@ -1,0 +1,14 @@
+@* Primary call to action: white on crimson (contrast 6.1:1, WCAG AA). *@
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;">
+    <tr>
+        <td style="background-color:#C01B22;border-radius:6px;">
+            <a href="@Href" style="display:inline-block;padding:12px 24px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;color:#FFFFFF;text-decoration:none;">@ChildContent</a>
+        </td>
+    </tr>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

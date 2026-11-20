@@ -1,4 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- Razor SDK: email templates are Razor components rendered with HtmlRenderer. -->
   <ItemGroup>
     <ProjectReference Include="..\Phronesis.Application\Phronesis.Application.csproj" />
   </ItemGroup>
@@ -7,6 +8,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Hangfire.AspNetCore" />
+    <PackageReference Include="Hangfire.PostgreSql" />
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Phronesis.Api" />

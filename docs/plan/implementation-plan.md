@@ -188,14 +188,14 @@ How it is enforced:
 - [x] P1.2.2 Interceptors: timestamps, audit trail, outbox capture of domain events.
 - [x] P1.2.3 New migration baseline (legacy SQL Server migrations archived); migrations run as a separate deploy step, never at app start in production.
 - [x] P1.2.4 Environment-aware seeding framework (reference data everywhere; demo data local/staging only; no passwords in code: first Super Admin created by a one-time CLI command).
-- [ ] P1.2.5 Hangfire on PostgreSQL + outbox dispatcher job; dashboard behind `admin.jobs` permission.
-- [ ] P1.2.6 `IFileStorage` (private disk) with validation pipeline (allow-lists, magic bytes, size, server-generated keys).
-- [ ] P1.2.7 Email abstraction with templating (Razor or MJML-based) + Mailpit in development.
+- [x] P1.2.5 Hangfire on PostgreSQL + outbox dispatcher job; dashboard behind `admin.jobs` permission.
+- [x] P1.2.6 `IFileStorage` (private disk) with validation pipeline (allow-lists, magic bytes, size, server-generated keys).
+- [x] P1.2.7 Email abstraction with templating (Razor or MJML-based) + Mailpit in development.
 
 **P1.3 Cross-cutting runtime**
 - [ ] P1.3.1 Serilog JSON logging with PII/secret redaction (no request bodies); correlation IDs across API and web.
 - [ ] P1.3.2 OpenTelemetry traces/metrics exporter (configurable endpoint); Sentry-compatible error tracking.
-- [ ] P1.3.3 Health checks: live/ready (PostgreSQL, storage, Hangfire).
+- [x] P1.3.3 Health checks: live/ready (PostgreSQL, storage, Hangfire).
 - [ ] P1.3.4 Rate limiting policies; security headers; strict CORS from configuration.
 - [ ] P1.3.5 Options validation at startup (fail fast on missing secrets); `.env.example` complete.
 

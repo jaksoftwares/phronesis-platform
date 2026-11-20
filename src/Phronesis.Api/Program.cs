@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Phronesis.Api.Authentication;
 using Phronesis.Api.Authorization;
 using Phronesis.Api.Endpoints;
@@ -6,8 +7,11 @@ using Phronesis.Api.Http;
 using Phronesis.Api.OpenApi;
 using Phronesis.Application;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Authorization;
 using Phronesis.Infrastructure;
 using Phronesis.Infrastructure.Cli;
+using Phronesis.Infrastructure.Health;
+using Phronesis.Infrastructure.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,8 +27,6 @@ builder.Services
     .AddPhronesisOpenApi()
     .AddEndpointModules(typeof(Program).Assembly);
 
-builder.Services.AddHealthChecks();
-
 var app = builder.Build();
 
 if (MaintenanceCommands.IsCommand(args))
@@ -38,7 +40,11 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapHealthChecks("/health/live").AllowAnonymous();
+// Liveness: the process is up (no dependencies). Readiness: PostgreSQL, storage and jobs are usable.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains(HealthTags.Ready) }).AllowAnonymous();
+
+app.MapJobsDashboard().RequirePermission(Permissions.Admin.Jobs);
 app.MapPhronesisOpenApi();
 app.MapEndpointModules();
 

@@ -29,6 +29,21 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         builder.UseSetting("Auth:Jwt:SigningKey", SigningKey);
         builder.UseSetting("Api:ExposeDocs", "true");
         builder.UseSetting("Database:ConnectionString", postgres.ConnectionString);
+        builder.UseSetting("Storage:RootPath", StorageRoot);
+        builder.UseSetting("Email:FromAddress", "noreply@test.phronesis.local");
+        builder.UseSetting("Email:SmtpHost", "localhost");
+        builder.UseSetting("Jobs:Enabled", "false");
+    }
+
+    public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "phronesis-api-tests-" + Guid.NewGuid().ToString("N"));
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(StorageRoot))
+        {
+            Directory.Delete(StorageRoot, recursive: true);
+        }
     }
 
     public HttpClient CreateClientAs(Guid userId, params string[] permissions)
