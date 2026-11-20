@@ -204,7 +204,7 @@ How it is enforced:
 - [ ] P1.4.2 Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-policy rule. <!-- wip -->
 - [ ] P1.4.3 Authorization matrix test harness (role × endpoint → expected status) ready for every later phase.
 - [ ] P1.4.4 Release-hygiene guards in CI (both repos): fail on placeholder copy ("coming soon", "lorem ipsum", "TBD", "under construction"), mock/fixture imports outside test folders, endpoints returning 501, mock providers registered outside Development/Test, dev-only routes in production builds, `console.log` and `alert()` in shipped code. <!-- wip -->
-- [ ] P1.4.5 Server-side feature flags for module release (routes 404 and navigation hidden while off), managed by Super Admin, audited; frontend navigation built only from enabled modules.
+- [ ] P1.4.5 Server-side feature flags for module release (routes 404 and navigation hidden while off), managed by Super Admin, audited; frontend navigation built only from enabled modules. <!-- wip -->
 
 **P1.5 DevOps and infrastructure**
 - [x] P1.5.1 `deploy/docker-compose.dev.yml` (PostgreSQL, Mailpit), `.staging.yml`, `.prod.yml`, Caddyfile, Postgres tuning for KVM 2, resource limits per [memory budget](target-architecture.md#31-memory-budget-production--small-staging-on-the-same-vps).

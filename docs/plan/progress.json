@@ -3,9 +3,9 @@
   "totalWeeks": 44,
   "totals": {
     "done": 37,
-    "in-progress": 5,
+    "in-progress": 6,
     "blocked": 6,
-    "todo": 112
+    "todo": 111
   },
   "currentPhase": 0,
   "phases": [
@@ -130,9 +130,9 @@
       "weeks": 5,
       "counts": {
         "done": 21,
-        "in-progress": 5,
+        "in-progress": 6,
         "blocked": 3,
-        "todo": 10
+        "todo": 9
       },
       "total": 39,
       "percent": 53.8,
@@ -257,7 +257,7 @@
         {
           "id": "P1.4.5",
           "title": "Server-side feature flags for module release (routes 404 and navigation hidden while off), managed by Super Admin, audited; frontend navigation built only from enabled modules.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P1.5.1",

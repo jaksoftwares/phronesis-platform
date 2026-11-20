@@ -84,7 +84,7 @@ internal sealed class AuditCommandDecorator<TCommand, TResponse>(
     public async Task<Result<TResponse>> Handle(TCommand command, CancellationToken cancellationToken)
     {
         var result = await inner.Handle(command, cancellationToken);
-        if (Audited is not null && result.IsSuccess)
+        if (Audited is not null && result.IsSuccess && !auditTrail.HasEntries)
         {
             // Handlers that know the target (and before/after) record richer entries themselves;
             // this guarantees every audited command leaves at least one entry.

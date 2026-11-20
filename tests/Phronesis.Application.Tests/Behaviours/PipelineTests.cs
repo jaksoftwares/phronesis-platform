@@ -56,8 +56,13 @@ internal sealed class FakeUnitOfWork(CallLog log) : IUnitOfWork
 
 internal sealed class FakeAuditTrail(CallLog log) : IAuditTrail
 {
-    public void Record(string action, string? targetType = null, string? targetId = null, object? before = null, object? after = null) =>
+    public bool HasEntries { get; private set; }
+
+    public void Record(string action, string? targetType = null, string? targetId = null, object? before = null, object? after = null)
+    {
         log.Add($"audit:{action}");
+        HasEntries = true;
+    }
 }
 
 public sealed class PipelineTests : IDisposable

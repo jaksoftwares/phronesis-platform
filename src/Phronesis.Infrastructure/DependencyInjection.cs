@@ -2,6 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Features;
+using Phronesis.Infrastructure.Features;
+using Phronesis.Infrastructure.Persistence.Seeding;
 using Phronesis.Infrastructure.Email;
 using Phronesis.Infrastructure.Health;
 using Phronesis.Infrastructure.Jobs;
@@ -29,6 +32,11 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddSingleton<IFileStorage, LocalDiskFileStorage>();
+
+        services.AddMemoryCache();
+        services.AddScoped<IFeatureFlagRepository, EfFeatureFlagRepository>();
+        services.AddSingleton<IFeatureFlags, CachedFeatureFlags>();
+        services.AddScoped<ISeeder, FeatureFlagSeeder>();
 
         services.AddReadinessChecks();
         return services;

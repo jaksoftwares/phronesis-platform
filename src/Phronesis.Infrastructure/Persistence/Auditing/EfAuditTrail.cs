@@ -17,6 +17,8 @@ internal sealed partial class EfAuditTrail(
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    public bool HasEntries { get; private set; }
+
     public void Record(string action, string? targetType = null, string? targetId = null, object? before = null, object? after = null)
     {
         db.AuditEntries.Add(new AuditEntry
@@ -32,6 +34,7 @@ internal sealed partial class EfAuditTrail(
             IpAddress = request.IpAddress,
             CorrelationId = request.CorrelationId,
         });
+        HasEntries = true;
     }
 
     internal static string? Redact(object? snapshot)

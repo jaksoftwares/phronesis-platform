@@ -6,7 +6,7 @@
 
 | Current phase | Work items done | In progress | Blocked | Not started | Total |
 |---|---|---|---|---|---|
-| P0 — Reset & reorganisation | 37 | 5 | 6 | 112 | 160 |
+| P0 — Reset & reorganisation | 37 | 6 | 6 | 111 | 160 |
 
 ## Phases
 
@@ -52,6 +52,7 @@
 - **P1.4.1** Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; …
 - **P1.4.2** Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-polic…
 - **P1.4.4** Release-hygiene guards in CI (both repos): fail on placeholder copy ("coming soon", "lore…
+- **P1.4.5** Server-side feature flags for module release (routes 404 and navigation hidden while off)…
 - **P1.5.2** Dockerfiles: API (chiselled/non-root), web (Next standalone, non-root).
 - **P1.5.3** GitHub Actions: backend and frontend CI on pushes to `dev`, `test` and `main`; image buil…
 

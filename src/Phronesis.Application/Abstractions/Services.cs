@@ -40,6 +40,9 @@ public interface IUnitOfWork
 /// <summary>Records an audit entry for the current command. Written in the command's transaction.</summary>
 public interface IAuditTrail
 {
+    /// <summary>True once anything has been recorded in the current scope.</summary>
+    bool HasEntries { get; }
+
     void Record(string action, string? targetType = null, string? targetId = null, object? before = null, object? after = null);
 }
 

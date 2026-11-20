@@ -59,6 +59,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseCors(EdgeSecurity.CorsPolicy);
+app.UseFeatureGate();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
