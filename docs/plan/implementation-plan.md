@@ -9,7 +9,7 @@
 | Repositories | `phronesis-platform` (backend, owns this plan) · `phronesis-web` (frontend) |
 | Status | Approved for execution, phase by phase |
 
-This plan supersedes every earlier implementation plan in both repositories (`ORDER OF IMPLEMENTATITON OF THE MODULES.md`, `initial.md` §69, `phronesis-web/docs/ORDER-OF-IMPLEMENTATION-PHASES-INITIAL`, `first-module-plan`, `learner_portal_implementation_plan.md`, `learner_workspace_enhancement.md`). They move to `docs/archive/` in Phase 0.
+This plan supersedes every earlier implementation plan in both repositories (the September 2026 module order, §69 of the backend foundation spec, and the frontend phase and learner-portal plans). Those documents are in `docs/archive/` of each repository.
 
 ---
 
@@ -138,18 +138,18 @@ How it is enforced:
 **Goal:** stop the drift. One source of truth, legacy code frozen, repos ready for the rebuild.
 
 **P0.1 Freeze and tag legacy**
-- [ ] P0.1.1 Tag both repos `legacy-v0` (backend `3a143f2`, frontend `fc6ffd9`) and note in README that legacy code is reference only.
-- [ ] P0.1.2 Commit the staged untracking of `wwwroot/uploads` and the `.gitignore` change.
-- [ ] P0.1.3 Move legacy backend code out of the build: `legacy/` folder (excluded from the solution) containing old controllers/services for reference during module reviews. The API is left with only real endpoints (health); all 501 stubs and mock providers are removed from the running app.
-- [ ] P0.1.4 Remove `phronesis.db`, dev HTML landing page and markdown spec route from `Program.cs`.
+- [ ] P0.1.1 Tag both repos `legacy-v0` (backend `3a143f2`, frontend `fc6ffd9`) and note in README that legacy code is reference only. <!-- blocked: tags created locally in both repos; owner to push with `git push origin legacy-v0` -->
+- [x] P0.1.2 Commit the staged untracking of `wwwroot/uploads` and the `.gitignore` change.
+- [x] P0.1.3 Move legacy backend code out of the build: `legacy/` folder (excluded from the solution) containing old controllers/services for reference during module reviews. The API is left with only real endpoints (health); all 501 stubs and mock providers are removed from the running app.
+- [x] P0.1.4 Remove `phronesis.db`, dev HTML landing page and markdown spec route from `Program.cs`.
 
 **P0.2 Documentation reorganisation (backend repo)**
-- [ ] P0.2.1 Create the structure in [target architecture §9](target-architecture.md#9-documentation-structure-target): `product/`, `specs/`, `plan/`, `adr/`, `audit/`, `runbooks/`, `archive/`.
-- [ ] P0.2.2 Move and rename: `problem-definition-and-discovery.md` → `product/`, `system-modules.md` → `product/`, DB and API specs → `specs/`; give extension-less files `.md` extensions; fix misspelt names.
-- [ ] P0.2.3 Move walkthrough reports (identity, staff, teacher, M11–M14, media, search) and superseded plans to `archive/` with a header "superseded by the implementation plan of 2026-11-20".
-- [ ] P0.2.4 Delete empty `problemstatement.md`.
-- [ ] P0.2.5 Write `docs/README.md`: index + "source of truth" table.
-- [ ] P0.2.6 Write ADRs 0001–0008 from decisions D-001, D-007, D-011, D-012, D-013 and the token design.
+- [x] P0.2.1 Create the structure in [target architecture §9](target-architecture.md#9-documentation-structure-target): `product/`, `specs/`, `plan/`, `adr/`, `audit/`, `runbooks/`, `archive/`.
+- [x] P0.2.2 Move and rename: `problem-definition-and-discovery.md` → `product/`, `system-modules.md` → `product/`, DB and API specs → `specs/`; give extension-less files `.md` extensions; fix misspelt names.
+- [x] P0.2.3 Move walkthrough reports (identity, staff, teacher, M11–M14, media, search) and superseded plans to `archive/` with a header "superseded by the implementation plan of 2026-11-20".
+- [x] P0.2.4 Delete empty `problemstatement.md`.
+- [x] P0.2.5 Write `docs/README.md`: index + "source of truth" table.
+- [x] P0.2.6 Write ADRs 0001–0008 from decisions D-001, D-007, D-011, D-012, D-013 and the token design.
 
 **P0.3 Documentation reorganisation (web repo)**
 - [ ] P0.3.1 `docs/README.md` linking to this plan; keep only frontend-specific docs.
@@ -284,7 +284,7 @@ How it is enforced:
 
 **Gate:** O-01 (official taxonomy and launch grades).
 
-- [ ] P4.1 Curriculum and curriculum versions; education levels; grades; subjects; grade–subject mapping; strands; sub-strands (topics); learning objectives; ordering; prerequisites. Nothing hard-coded (data-driven per `initial.md` §10).
+- [ ] P4.1 Curriculum and curriculum versions; education levels; grades; subjects; grade–subject mapping; strands; sub-strands (topics); learning objectives; ordering; prerequisites. Nothing hard-coded (data-driven per `docs/specs/backend-foundation-specification.md` §10).
 - [ ] P4.2 Spreadsheet import (validate → preview diff → apply) and export; audit of taxonomy changes; archive instead of delete.
 - [ ] P4.3 Teacher competence mapping uses the taxonomy (migrate Phase 3 free-text if any).
 - [ ] P4.4 Cached public read endpoints (grades → subjects → topics).

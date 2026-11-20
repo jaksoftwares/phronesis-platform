@@ -1,3 +1,5 @@
+> **Archived — superseded.** Kept for history only. Superseded by the [implementation plan](../plan/implementation-plan.md) and [audit](../audit/2026-11-20-platform-audit.md) of 2026-11-20. Statements of completion in this document were not borne out by the code; see the audit.
+
 # Phronesis Homeschool - Implementation Order Report
 
 As per the `system-modules.md` blueprint, the implementation of the Phronesis Homeschool Digital Education Platform is structured into **12 distinct phases (0 to 11)**. This order is dependency-driven, ensuring that foundations, identity, and data structures are established before moving on to dependent capabilities like learning, commerce, and virtual tuition.

@@ -1,3 +1,5 @@
+> **Archived — superseded.** Kept for history only. Superseded by the [implementation plan](../plan/implementation-plan.md) and [audit](../audit/2026-11-20-platform-audit.md) of 2026-11-20. Statements of completion in this document were not borne out by the code; see the audit.
+
 # Walkthrough: M12 (Content Review, Approval & Publishing)
 
 We have successfully engineered **M12**, establishing a robust governance and quality assurance layer over our educational content!

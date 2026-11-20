@@ -1,11 +1,11 @@
 {
-  "overallPercent": 0,
+  "overallPercent": 1.6,
   "totalWeeks": 44,
   "totals": {
-    "done": 0,
+    "done": 9,
     "in-progress": 0,
-    "blocked": 0,
-    "todo": 160
+    "blocked": 1,
+    "todo": 150
   },
   "currentPhase": 0,
   "phases": [
@@ -14,65 +14,66 @@
       "title": "Reset & reorganisation",
       "weeks": 1.5,
       "counts": {
-        "done": 0,
+        "done": 9,
         "in-progress": 0,
-        "blocked": 0,
-        "todo": 19
+        "blocked": 1,
+        "todo": 9
       },
       "total": 19,
-      "percent": 0,
+      "percent": 47.4,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P0.1.1",
           "title": "Tag both repos `legacy-v0` (backend `3a143f2`, frontend `fc6ffd9`) and note in README that legacy code is reference only.",
-          "status": "todo"
+          "status": "blocked",
+          "blockedReason": "tags created locally in both repos; owner to push with `git push origin legacy-v0`"
         },
         {
           "id": "P0.1.2",
           "title": "Commit the staged untracking of `wwwroot/uploads` and the `.gitignore` change.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.1.3",
           "title": "Move legacy backend code out of the build: `legacy/` folder (excluded from the solution) containing old controllers/services for reference during module reviews. The API is left with only real endpoints (health); all 501 stubs and mock providers are removed from the running app.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.1.4",
           "title": "Remove `phronesis.db`, dev HTML landing page and markdown spec route from `Program.cs`.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.2.1",
           "title": "Create the structure in [target architecture §9](target-architecture.md#9-documentation-structure-target): `product/`, `specs/`, `plan/`, `adr/`, `audit/`, `runbooks/`, `archive/`.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.2.2",
           "title": "Move and rename: `problem-definition-and-discovery.md` → `product/`, `system-modules.md` → `product/`, DB and API specs → `specs/`; give extension-less files `.md` extensions; fix misspelt names.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.2.3",
           "title": "Move walkthrough reports (identity, staff, teacher, M11–M14, media, search) and superseded plans to `archive/` with a header \"superseded by the implementation plan of 2026-11-20\".",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.2.4",
           "title": "Delete empty `problemstatement.md`.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.2.5",
           "title": "Write `docs/README.md`: index + \"source of truth\" table.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.2.6",
           "title": "Write ADRs 0001–0008 from decisions D-001, D-007, D-011, D-012, D-013 and the token design.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P0.3.1",
@@ -519,7 +520,7 @@
       "items": [
         {
           "id": "P4.1",
-          "title": "Curriculum and curriculum versions; education levels; grades; subjects; grade–subject mapping; strands; sub-strands (topics); learning objectives; ordering; prerequisites. Nothing hard-coded (data-driven per `initial.md` §10).",
+          "title": "Curriculum and curriculum versions; education levels; grades; subjects; grade–subject mapping; strands; sub-strands (topics); learning objectives; ordering; prerequisites. Nothing hard-coded (data-driven per `docs/specs/backend-foundation-specification.md` §10).",
           "status": "todo"
         },
         {

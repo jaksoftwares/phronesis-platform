@@ -1,3 +1,5 @@
+> **Status (2026-11-20):** the architecture principles in this specification still apply, adapted for a single Hostinger KVM 2 server in [target architecture](../plan/target-architecture.md) (PostgreSQL full-text search instead of OpenSearch, Hangfire + outbox instead of RabbitMQ at launch). The implementation order in §69 is superseded by the [implementation plan](../plan/implementation-plan.md).
+
 PHRONESIS PLATFORM
 Backend Foundation & Complete Platform Structure Specification
 Repository

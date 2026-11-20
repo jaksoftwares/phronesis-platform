@@ -1,3 +1,5 @@
+> **Archived — superseded.** Kept for history only. Superseded by the [implementation plan](../plan/implementation-plan.md) and [audit](../audit/2026-11-20-platform-audit.md) of 2026-11-20. Statements of completion in this document were not borne out by the code; see the audit.
+
 # Walkthrough: M14 (Content Search, Discovery & Catalog)
 
 We have successfully engineered **M14**, completing Phase 4 (Content) of the Phronesis platform! We now have a robust consumption layer ready for our learners.

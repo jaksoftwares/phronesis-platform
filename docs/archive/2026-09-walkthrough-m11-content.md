@@ -1,3 +1,5 @@
+> **Archived — superseded.** Kept for history only. Superseded by the [implementation plan](../plan/implementation-plan.md) and [audit](../audit/2026-11-20-platform-audit.md) of 2026-11-20. Statements of completion in this document were not borne out by the code; see the audit.
+
 # Walkthrough: M11 (Educational Content Management)
 
 We have successfully engineered **M11**, bringing the Content phase to life by allowing educators and staff to author learning materials deeply integrated with our academic taxonomy!

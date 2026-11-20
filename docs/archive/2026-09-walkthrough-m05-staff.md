@@ -1,3 +1,5 @@
+> **Archived — superseded.** Kept for history only. Superseded by the [implementation plan](../plan/implementation-plan.md) and [audit](../audit/2026-11-20-platform-audit.md) of 2026-11-20. Statements of completion in this document were not borne out by the code; see the audit.
+
 # Walkthrough: M05 (Organization, Staff Profiles & Onboarding)
 
 We have successfully completed the engineering for **M05**, focusing on internal staff onboarding and employment tracking. This acts as the administrative foundation for the Phronesis platform, ensuring internal data integrity and security separation.

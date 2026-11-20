@@ -1,3 +1,5 @@
+> **Archived — superseded.** Kept for history only. Superseded by the [implementation plan](../plan/implementation-plan.md) and [audit](../audit/2026-11-20-platform-audit.md) of 2026-11-20. Statements of completion in this document were not borne out by the code; see the audit.
+
 # Phase 1: Identity & Authentication Complete 🔐
 
 We have successfully engineered a robust, senior-grade Authentication module for the Phronesis Platform, strictly following your architectural decisions! 

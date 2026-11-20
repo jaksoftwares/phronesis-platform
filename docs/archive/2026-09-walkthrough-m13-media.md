@@ -1,3 +1,5 @@
+> **Archived — superseded.** Kept for history only. Superseded by the [implementation plan](../plan/implementation-plan.md) and [audit](../audit/2026-11-20-platform-audit.md) of 2026-11-20. Statements of completion in this document were not borne out by the code; see the audit.
+
 # Walkthrough: M13 (Media, Documents & Secure Content Delivery)
 
 We have successfully engineered **M13**, allowing our educational platform to handle actual learning materials (videos, PDFs, interactives) efficiently and securely!
