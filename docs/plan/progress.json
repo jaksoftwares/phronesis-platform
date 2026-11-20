@@ -1,11 +1,11 @@
 {
-  "overallPercent": 4.9,
+  "overallPercent": 6.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 23,
-    "in-progress": 0,
+    "done": 27,
+    "in-progress": 2,
     "blocked": 3,
-    "todo": 134
+    "todo": 128
   },
   "currentPhase": 0,
   "phases": [
@@ -129,13 +129,13 @@
       "title": "Platform foundation, DevOps & design system",
       "weeks": 5,
       "counts": {
-        "done": 7,
-        "in-progress": 0,
+        "done": 11,
+        "in-progress": 2,
         "blocked": 0,
-        "todo": 32
+        "todo": 26
       },
       "total": 39,
-      "percent": 17.9,
+      "percent": 28.2,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -177,22 +177,22 @@
         {
           "id": "P1.2.1",
           "title": "PostgreSQL 17 with Npgsql; snake-case naming; schema-per-module configuration; UUID v7 key generation.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.2.2",
           "title": "Interceptors: timestamps, audit trail, outbox capture of domain events.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.2.3",
           "title": "New migration baseline (legacy SQL Server migrations archived); migrations run as a separate deploy step, never at app start in production.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.2.4",
           "title": "Environment-aware seeding framework (reference data everywhere; demo data local/staging only; no passwords in code: first Super Admin created by a one-time CLI command).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.2.5",
@@ -237,12 +237,12 @@
         {
           "id": "P1.4.1",
           "title": "Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; test data builders.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P1.4.2",
           "title": "Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-policy rule.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P1.4.3",

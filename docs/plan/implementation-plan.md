@@ -184,10 +184,10 @@ How it is enforced:
 - [x] P1.1.7 Authorization foundation: **fallback policy = authenticated + explicit policy required**; permission policy provider (no undefined-policy fallthrough); architecture test "every endpoint declares a policy".
 
 **P1.2 Data foundation**
-- [ ] P1.2.1 PostgreSQL 17 with Npgsql; snake-case naming; schema-per-module configuration; UUID v7 key generation.
-- [ ] P1.2.2 Interceptors: timestamps, audit trail, outbox capture of domain events.
-- [ ] P1.2.3 New migration baseline (legacy SQL Server migrations archived); migrations run as a separate deploy step, never at app start in production.
-- [ ] P1.2.4 Environment-aware seeding framework (reference data everywhere; demo data local/staging only; no passwords in code: first Super Admin created by a one-time CLI command).
+- [x] P1.2.1 PostgreSQL 17 with Npgsql; snake-case naming; schema-per-module configuration; UUID v7 key generation.
+- [x] P1.2.2 Interceptors: timestamps, audit trail, outbox capture of domain events.
+- [x] P1.2.3 New migration baseline (legacy SQL Server migrations archived); migrations run as a separate deploy step, never at app start in production.
+- [x] P1.2.4 Environment-aware seeding framework (reference data everywhere; demo data local/staging only; no passwords in code: first Super Admin created by a one-time CLI command).
 - [ ] P1.2.5 Hangfire on PostgreSQL + outbox dispatcher job; dashboard behind `admin.jobs` permission.
 - [ ] P1.2.6 `IFileStorage` (private disk) with validation pipeline (allow-lists, magic bytes, size, server-generated keys).
 - [ ] P1.2.7 Email abstraction with templating (Razor or MJML-based) + Mailpit in development.
@@ -200,8 +200,8 @@ How it is enforced:
 - [ ] P1.3.5 Options validation at startup (fail fast on missing secrets); `.env.example` complete.
 
 **P1.4 Testing foundation**
-- [ ] P1.4.1 Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; test data builders.
-- [ ] P1.4.2 Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-policy rule.
+- [ ] P1.4.1 Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; test data builders. <!-- wip -->
+- [ ] P1.4.2 Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-policy rule. <!-- wip -->
 - [ ] P1.4.3 Authorization matrix test harness (role × endpoint → expected status) ready for every later phase.
 - [ ] P1.4.4 Release-hygiene guards in CI (both repos): fail on placeholder copy ("coming soon", "lorem ipsum", "TBD", "under construction"), mock/fixture imports outside test folders, endpoints returning 501, mock providers registered outside Development/Test, dev-only routes in production builds, `console.log` and `alert()` in shipped code.
 - [ ] P1.4.5 Server-side feature flags for module release (routes 404 and navigation hidden while off), managed by Super Admin, audited; frontend navigation built only from enabled modules.

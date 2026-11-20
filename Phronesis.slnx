@@ -10,6 +10,8 @@
     <Project Path="tests/Phronesis.Domain.Tests/Phronesis.Domain.Tests.csproj" />
     <Project Path="tests/Phronesis.Application.Tests/Phronesis.Application.Tests.csproj" />
     <Project Path="tests/Phronesis.Api.Tests/Phronesis.Api.Tests.csproj" />
+    <Project Path="tests/Phronesis.Infrastructure.Tests/Phronesis.Infrastructure.Tests.csproj" />
     <Project Path="tests/Phronesis.Architecture.Tests/Phronesis.Architecture.Tests.csproj" />
+    <Project Path="tests/Phronesis.Testing/Phronesis.Testing.csproj" />
   </Folder>
 </Solution>

@@ -8,11 +8,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Phronesis.Api.Endpoints;
+using Phronesis.Testing;
+
+[assembly: AssemblyFixture(typeof(PostgresFixture))]
 
 namespace Phronesis.Api.Tests.Infrastructure;
 
 /// <summary>The real API in the Testing environment, with a test-only signing key.</summary>
-public class ApiFactory : WebApplicationFactory<Program>
+public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Program>
 {
     public const string Issuer = "https://test.phronesis.local";
     public const string Audience = "phronesis-tests";
@@ -25,6 +28,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Auth:Jwt:Audience", Audience);
         builder.UseSetting("Auth:Jwt:SigningKey", SigningKey);
         builder.UseSetting("Api:ExposeDocs", "true");
+        builder.UseSetting("Database:ConnectionString", postgres.ConnectionString);
     }
 
     public HttpClient CreateClientAs(Guid userId, params string[] permissions)
@@ -51,7 +55,7 @@ public class ApiFactory : WebApplicationFactory<Program>
 }
 
 /// <summary>The API plus test-only endpoints, for exercising the HTTP pipeline end to end.</summary>
-public sealed class ApiWithTestEndpointsFactory : ApiFactory
+public sealed class ApiWithTestEndpointsFactory(PostgresFixture postgres) : ApiFactory(postgres)
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

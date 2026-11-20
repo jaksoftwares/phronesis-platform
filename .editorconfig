@@ -56,3 +56,7 @@ dotnet_diagnostic.IDE0005.severity = suggestion
 
 [legacy/**]
 generated_code = true
+
+[**/Migrations/*.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

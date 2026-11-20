@@ -7,6 +7,7 @@ using Phronesis.Api.OpenApi;
 using Phronesis.Application;
 using Phronesis.Application.Abstractions;
 using Phronesis.Infrastructure;
+using Phronesis.Infrastructure.Cli;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,11 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
+if (MaintenanceCommands.IsCommand(args))
+{
+    return await MaintenanceCommands.RunAsync(app, args);
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -36,7 +42,8 @@ app.MapHealthChecks("/health/live").AllowAnonymous();
 app.MapPhronesisOpenApi();
 app.MapEndpointModules();
 
-app.Run();
+await app.RunAsync();
+return 0;
 
 /// <summary>Entry point; partial so integration tests can reference it.</summary>
 public partial class Program;

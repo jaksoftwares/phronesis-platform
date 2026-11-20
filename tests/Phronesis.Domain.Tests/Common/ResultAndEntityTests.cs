@@ -41,7 +41,9 @@ public class EntityTests
         var first = new Sample();
         var second = new Sample();
         first.Id.Version.ShouldBe(7);
-        first.Id.CompareTo(second.Id).ShouldBeLessThanOrEqualTo(0);
+
+        // v7 orders by its 48-bit millisecond timestamp prefix (the first 12 hex digits).
+        string.CompareOrdinal(first.Id.ToString("N")[..12], second.Id.ToString("N")[..12]).ShouldBeLessThanOrEqualTo(0);
     }
 
     [Fact]

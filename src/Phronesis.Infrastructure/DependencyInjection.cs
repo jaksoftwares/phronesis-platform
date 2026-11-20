@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Phronesis.Application.Abstractions;
+using Phronesis.Infrastructure.Persistence;
 using Phronesis.Infrastructure.Time;
 
 namespace Phronesis.Infrastructure;
@@ -14,6 +15,8 @@ public static class DependencyInjection
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IClock, SystemClock>();
+
+        services.AddPersistence();
 
         return services;
     }
