@@ -1,0 +1,74 @@
+name: Backend CI
+
+# Runs on every push to the primary branches and on pull requests into them.
+# Required status check for dev, test and main (branch protection).
+on:
+  push:
+    branches: [dev, test, main]
+    paths-ignore: ['docs/**', '**/*.md', 'legacy/**']
+  pull_request:
+    branches: [dev, test, main]
+    paths-ignore: ['docs/**', '**/*.md', 'legacy/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  CI: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Phronesis.slnx
+
+      - name: Build (warnings are errors)
+        run: dotnet build Phronesis.slnx -c Release --no-restore
+
+      # Integration tests use Testcontainers (Docker is available on GitHub-hosted Ubuntu runners).
+      # Includes the OpenAPI contract test: docs/api/openapi.v1.json must match the running API.
+      - name: Test
+        run: dotnet test --solution Phronesis.slnx -c Release --no-build
+
+      - name: No vulnerable packages
+        run: |
+          dotnet list Phronesis.slnx package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+          if grep -qE '^\s+>' vulnerable.txt; then
+            echo "::error::Vulnerable packages found (see above)."
+            exit 1
+          fi
+
+  release-hygiene:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: No placeholder or debug code in shipped sources
+        run: bash scripts/release-hygiene.sh
+
+  docker-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the API image (not pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

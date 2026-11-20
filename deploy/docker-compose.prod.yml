@@ -1,0 +1,107 @@
+# Production on the Hostinger KVM 2 (2 vCPU, 8 GB). Also hosts the shared edge (Caddy) and PostgreSQL
+# that the staging stack joins. Memory limits follow target-architecture §3.1.
+#
+#   cd /srv/phronesis/deploy
+#   docker compose -f docker-compose.prod.yml --env-file .env.production --env-file state/production.tags pull
+#   docker compose -f docker-compose.prod.yml --env-file .env.production --env-file state/production.tags run --rm api migrate
+#   docker compose -f docker-compose.prod.yml --env-file .env.production --env-file state/production.tags up -d
+#
+# See docs/runbooks/deploy.md.
+name: phronesis-prod
+
+x-api-environment: &api-environment
+  ASPNETCORE_ENVIRONMENT: Production
+  Database__ConnectionString: "Host=postgres;Port=5432;Database=phronesis_prod;Username=phronesis_prod;Password=${PROD_DB_PASSWORD:?};Maximum Pool Size=40"
+  Storage__RootPath: /data/files
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      STAGING_BASIC_AUTH_USER: ${STAGING_BASIC_AUTH_USER:-staging}
+      STAGING_BASIC_AUTH_HASH: ${STAGING_BASIC_AUTH_HASH:-}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    mem_limit: 128m
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?}
+      PROD_DB_PASSWORD: ${PROD_DB_PASSWORD:?}
+      STAGING_DB_PASSWORD: ${STAGING_DB_PASSWORD:?}
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [db]
+    mem_limit: 2560m
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  api:
+    image: ghcr.io/${GHCR_OWNER:?}/phronesis-api:${API_TAG:?}
+    restart: unless-stopped
+    env_file: api.production.env
+    environment: *api-environment
+    volumes:
+      - files:/data/files
+    networks:
+      edge:
+        aliases: [prod-api]
+      db: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 1g
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:?}/phronesis-web:${WEB_TAG:?}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_BASE_URL: "https://api.${DOMAIN}"
+    networks:
+      edge:
+        aliases: [prod-web]
+    mem_limit: 768m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  edge:
+    name: phronesis-edge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  db:
+    name: phronesis-db
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  files:
+    name: phronesis-prod-files

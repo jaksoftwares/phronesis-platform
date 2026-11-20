@@ -1,0 +1,15 @@
+# Keep the build context small and free of secrets.
+**/bin/
+**/obj/
+.git/
+.github/
+.kilo/
+.data/
+.env*
+legacy/
+docs/
+tests/
+deploy/
+scripts/
+**/*.user
+**/appsettings.Development.json

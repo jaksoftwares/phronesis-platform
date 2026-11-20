@@ -1,0 +1,101 @@
+# Local development setup
+
+**Audience:** engineers working on the Phronesis API. **Time:** about 15 minutes the first time.
+
+## Prerequisites
+
+| Tool | Version | Check |
+|---|---|---|
+| .NET SDK | 10.0.200 or a later 10.0 feature band (pinned in `global.json`) | `dotnet --version` |
+| Docker Desktop or Docker Engine with Compose v2 | Recent | `docker compose version` |
+| Node.js (only for plan tooling) | 22+ | `node --version` |
+
+## 1. Start PostgreSQL and Mailpit
+
+```bash
+docker compose -f deploy/docker-compose.dev.yml up -d --wait
+```
+
+| Service | Address |
+|---|---|
+| PostgreSQL 17 | `localhost:5440`, database/user `phronesis`, password `phronesis-dev` (local container only) |
+| Mailpit SMTP | `localhost:1040` |
+| Mailpit inbox | http://localhost:8040 (every email the API sends locally lands here) |
+
+The ports are offset so they don't clash with other projects on the same machine.
+
+## 2. Set the local token signing key (once)
+
+The signing key is never committed. Store a random one in user-secrets:
+
+```bash
+dotnet user-secrets set "Auth:Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/Phronesis.Api
+```
+
+Without it, the API stops at startup with `OptionsValidationException … SigningKey`. That is the fail-fast check doing its job.
+
+## 3. Create the database schema
+
+```bash
+dotnet run --project src/Phronesis.Api -- migrate
+dotnet run --project src/Phronesis.Api -- seed      # reference data, plus demo data in Development
+```
+
+The API never migrates itself on start; `migrate` is always an explicit step, locally and on servers.
+
+## 4. Run the API
+
+```bash
+dotnet run --project src/Phronesis.Api
+```
+
+| URL | What |
+|---|---|
+| http://localhost:5145/health/live | Process is up |
+| http://localhost:5145/health/ready | PostgreSQL, storage and jobs are usable |
+| http://localhost:5145/scalar | Interactive API reference (Development and Staging only) |
+| http://localhost:5145/openapi/v1.json | OpenAPI document |
+| http://localhost:5145/admin/jobs | Hangfire dashboard (requires the `admin.jobs` permission) |
+
+Uploaded files are stored under `.data/storage/` in the repository root (git-ignored).
+
+## 5. Run the tests
+
+```bash
+dotnet test --solution Phronesis.slnx
+```
+
+Integration tests start their own throwaway PostgreSQL container (Testcontainers), so Docker must be running. They don't use the dev database.
+
+If you change the API surface on purpose, refresh the committed contract and commit the diff:
+
+```bash
+UPDATE_OPENAPI=1 dotnet test --solution Phronesis.slnx    # PowerShell: $env:UPDATE_OPENAPI=1; dotnet test --solution Phronesis.slnx
+```
+
+## 6. Add a migration
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/Phronesis.Infrastructure --output-dir Persistence/Migrations
+```
+
+A test fails if the model changes without a migration. Migrations are forward-only. For a change that can't be undone automatically, describe the rollback in the PR.
+
+## Checks before you push
+
+```bash
+dotnet build Phronesis.slnx -c Release      # warnings are errors
+dotnet test --solution Phronesis.slnx
+bash scripts/release-hygiene.sh             # no placeholders, mocks, 501s or console output in src/
+node scripts/plan-progress.mjs              # if you ticked plan items
+```
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `OptionsValidationException` naming a setting | The setting is missing or invalid; see `appsettings.Development.json` and step 2 |
+| `/health/ready` is `Unhealthy` | `docker compose -f deploy/docker-compose.dev.yml ps`; check PostgreSQL is healthy and `migrate` has run |
+| Port 5440 or 1040 already in use | Change the host port in `deploy/docker-compose.dev.yml` and the matching value in `appsettings.Development.json` |
+| Tests hang at start | Docker isn't running (Testcontainers needs it) |

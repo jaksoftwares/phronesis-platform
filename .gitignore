@@ -96,3 +96,9 @@ project.lock.json
 .env
 .env.*
 !.env.example
+deploy/.env.production
+deploy/.env.staging
+deploy/api.production.env
+deploy/api.staging.env
+deploy/state/
+deploy/backups/

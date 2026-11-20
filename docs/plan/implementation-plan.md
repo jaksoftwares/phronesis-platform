@@ -203,17 +203,17 @@ How it is enforced:
 - [ ] P1.4.1 Test projects per target architecture; Testcontainers PostgreSQL fixture; Respawn reset; test data builders. <!-- wip -->
 - [ ] P1.4.2 Architecture tests: layer rules, module boundaries, no `DbContext` in Api, endpoint-policy rule. <!-- wip -->
 - [ ] P1.4.3 Authorization matrix test harness (role × endpoint → expected status) ready for every later phase.
-- [ ] P1.4.4 Release-hygiene guards in CI (both repos): fail on placeholder copy ("coming soon", "lorem ipsum", "TBD", "under construction"), mock/fixture imports outside test folders, endpoints returning 501, mock providers registered outside Development/Test, dev-only routes in production builds, `console.log` and `alert()` in shipped code.
+- [ ] P1.4.4 Release-hygiene guards in CI (both repos): fail on placeholder copy ("coming soon", "lorem ipsum", "TBD", "under construction"), mock/fixture imports outside test folders, endpoints returning 501, mock providers registered outside Development/Test, dev-only routes in production builds, `console.log` and `alert()` in shipped code. <!-- wip -->
 - [ ] P1.4.5 Server-side feature flags for module release (routes 404 and navigation hidden while off), managed by Super Admin, audited; frontend navigation built only from enabled modules.
 
 **P1.5 DevOps and infrastructure**
-- [ ] P1.5.1 `deploy/docker-compose.dev.yml` (PostgreSQL, Mailpit), `.staging.yml`, `.prod.yml`, Caddyfile, Postgres tuning for KVM 2, resource limits per [memory budget](target-architecture.md#31-memory-budget-production--small-staging-on-the-same-vps).
-- [ ] P1.5.2 Dockerfiles: API (chiselled/non-root), web (Next standalone, non-root).
-- [ ] P1.5.3 GitHub Actions: backend and frontend CI on pushes to `dev`, `test` and `main`; image build → GHCR; deploy to staging on push to `test`; deploy to production on push to `main` (tagged) with manual approval; branch protection on all three.
-- [ ] P1.5.4 Provision the Hostinger KVM 2: hardening (SSH keys, ufw, fail2ban, unattended upgrades), Docker, DNS (O-10), Caddy TLS, staging basic-auth.
-- [ ] P1.5.5 Backups: nightly DB + files to off-box encrypted storage; restore script; first restore drill.
-- [ ] P1.5.6 External uptime monitoring; alert channel.
-- [ ] P1.5.7 Runbooks: local setup, deploy, rollback, backup/restore, secrets rotation.
+- [x] P1.5.1 `deploy/docker-compose.dev.yml` (PostgreSQL, Mailpit), `.staging.yml`, `.prod.yml`, Caddyfile, Postgres tuning for KVM 2, resource limits per [memory budget](target-architecture.md#31-memory-budget-production--small-staging-on-the-same-vps).
+- [ ] P1.5.2 Dockerfiles: API (chiselled/non-root), web (Next standalone, non-root). <!-- wip -->
+- [ ] P1.5.3 GitHub Actions: backend and frontend CI on pushes to `dev`, `test` and `main`; image build → GHCR; deploy to staging on push to `test`; deploy to production on push to `main` (tagged) with manual approval; branch protection on all three. <!-- wip -->
+- [ ] P1.5.4 Provision the Hostinger KVM 2: hardening (SSH keys, ufw, fail2ban, unattended upgrades), Docker, DNS (O-10), Caddy TLS, staging basic-auth. <!-- blocked: needs VPS access and DNS for the domain (O-10); provisioning script deploy/scripts/provision.sh is ready -->
+- [ ] P1.5.5 Backups: nightly DB + files to off-box encrypted storage; restore script; first restore drill. <!-- blocked: needs the provisioned VPS and an object-storage account; backup/restore scripts and runbook are ready -->
+- [ ] P1.5.6 External uptime monitoring; alert channel. <!-- blocked: Phronesis to choose an uptime monitor and alert channel (email/WhatsApp) -->
+- [x] P1.5.7 Runbooks: local setup, deploy, rollback, backup/restore, secrets rotation.
 
 **P1.6 Frontend foundation and design system** (see `phronesis-web/docs/design-system/brand-and-design-system.md`)
 - [ ] P1.6.1 New folder structure (target architecture §5.1); `middleware.ts` → `proxy.ts`; strict TypeScript; ESLint zero-error baseline; Prettier; Husky + lint-staged.

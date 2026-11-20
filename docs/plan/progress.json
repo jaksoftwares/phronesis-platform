@@ -1,11 +1,11 @@
 {
-  "overallPercent": 8.4,
+  "overallPercent": 9,
   "totalWeeks": 44,
   "totals": {
-    "done": 35,
-    "in-progress": 2,
-    "blocked": 3,
-    "todo": 120
+    "done": 37,
+    "in-progress": 5,
+    "blocked": 6,
+    "todo": 112
   },
   "currentPhase": 0,
   "phases": [
@@ -129,13 +129,13 @@
       "title": "Platform foundation, DevOps & design system",
       "weeks": 5,
       "counts": {
-        "done": 19,
-        "in-progress": 2,
-        "blocked": 0,
-        "todo": 18
+        "done": 21,
+        "in-progress": 5,
+        "blocked": 3,
+        "todo": 10
       },
       "total": 39,
-      "percent": 48.7,
+      "percent": 53.8,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -252,7 +252,7 @@
         {
           "id": "P1.4.4",
           "title": "Release-hygiene guards in CI (both repos): fail on placeholder copy (\"coming soon\", \"lorem ipsum\", \"TBD\", \"under construction\"), mock/fixture imports outside test folders, endpoints returning 501, mock providers registered outside Development/Test, dev-only routes in production builds, `console.log` and `alert()` in shipped code.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P1.4.5",
@@ -262,37 +262,40 @@
         {
           "id": "P1.5.1",
           "title": "`deploy/docker-compose.dev.yml` (PostgreSQL, Mailpit), `.staging.yml`, `.prod.yml`, Caddyfile, Postgres tuning for KVM 2, resource limits per [memory budget](target-architecture.md#31-memory-budget-production--small-staging-on-the-same-vps).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.5.2",
           "title": "Dockerfiles: API (chiselled/non-root), web (Next standalone, non-root).",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P1.5.3",
           "title": "GitHub Actions: backend and frontend CI on pushes to `dev`, `test` and `main`; image build → GHCR; deploy to staging on push to `test`; deploy to production on push to `main` (tagged) with manual approval; branch protection on all three.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P1.5.4",
           "title": "Provision the Hostinger KVM 2: hardening (SSH keys, ufw, fail2ban, unattended upgrades), Docker, DNS (O-10), Caddy TLS, staging basic-auth.",
-          "status": "todo"
+          "status": "blocked",
+          "blockedReason": "needs VPS access and DNS for the domain (O-10); provisioning script deploy/scripts/provision.sh is ready"
         },
         {
           "id": "P1.5.5",
           "title": "Backups: nightly DB + files to off-box encrypted storage; restore script; first restore drill.",
-          "status": "todo"
+          "status": "blocked",
+          "blockedReason": "needs the provisioned VPS and an object-storage account; backup/restore scripts and runbook are ready"
         },
         {
           "id": "P1.5.6",
           "title": "External uptime monitoring; alert channel.",
-          "status": "todo"
+          "status": "blocked",
+          "blockedReason": "Phronesis to choose an uptime monitor and alert channel (email/WhatsApp)"
         },
         {
           "id": "P1.5.7",
           "title": "Runbooks: local setup, deploy, rollback, backup/restore, secrets rotation.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P1.6.1",

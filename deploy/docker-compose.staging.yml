@@ -1,0 +1,55 @@
+# Staging on the same VPS: its own compose project, database (phronesis_staging) and files volume,
+# joined to the production stack's edge and database networks. Scaled down (1 GB total) and safe to stop.
+# Never restore production data here.
+#
+#   docker compose -f docker-compose.staging.yml --env-file .env.staging --env-file state/staging.tags run --rm api migrate
+#   docker compose -f docker-compose.staging.yml --env-file .env.staging --env-file state/staging.tags run --rm api seed
+#   docker compose -f docker-compose.staging.yml --env-file .env.staging --env-file state/staging.tags up -d
+name: phronesis-staging
+
+services:
+  api:
+    image: ghcr.io/${GHCR_OWNER:?}/phronesis-api:${API_TAG:?}
+    restart: unless-stopped
+    env_file: api.staging.env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      Database__ConnectionString: "Host=postgres;Port=5432;Database=phronesis_staging;Username=phronesis_staging;Password=${STAGING_DB_PASSWORD:?};Maximum Pool Size=10"
+      Storage__RootPath: /data/files
+      Jobs__WorkerCount: "1"
+    volumes:
+      - files:/data/files
+    networks:
+      edge:
+        aliases: [staging-api]
+      db: {}
+    mem_limit: 512m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:?}/phronesis-web:${WEB_TAG:?}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_BASE_URL: "https://api.staging.${DOMAIN:?}"
+    networks:
+      edge:
+        aliases: [staging-web]
+    mem_limit: 512m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  edge:
+    name: phronesis-edge
+    external: true
+  db:
+    name: phronesis-db
+    external: true
+
+volumes:
+  files:
+    name: phronesis-staging-files

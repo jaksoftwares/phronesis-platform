@@ -1,0 +1,46 @@
+name: Deploy API to the VPS
+description: Syncs deploy/ (without secrets or state) to the server and runs deploy/scripts/deploy.sh for the API.
+
+inputs:
+  environment: { description: 'production or staging', required: true }
+  tag: { description: 'Image tag', required: true }
+  ssh-host: { description: 'VPS host name', required: true }
+  ssh-user: { description: 'Deploy user', required: true }
+  ssh-key: { description: 'Private key for the deploy user', required: true }
+  ssh-known-hosts: { description: 'known_hosts line(s) for the VPS (pinned host key)', required: true }
+
+runs:
+  using: composite
+  steps:
+    - name: Configure SSH
+      shell: bash
+      env:
+        KEY: ${{ inputs.ssh-key }}
+        KNOWN_HOSTS: ${{ inputs.ssh-known-hosts }}
+      run: |
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+        printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+    - name: Sync deploy files
+      shell: bash
+      env:
+        HOST: ${{ inputs.ssh-host }}
+        USER_NAME: ${{ inputs.ssh-user }}
+      run: |
+        rsync -az --delete \
+          --exclude '.env*' --exclude 'api.*.env' --exclude 'backup.env' --exclude 'state/' --exclude 'backups/' \
+          --exclude '*.example' \
+          -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
+          deploy/ "$USER_NAME@$HOST:/srv/phronesis/deploy/"
+
+    - name: Run deploy script
+      shell: bash
+      env:
+        HOST: ${{ inputs.ssh-host }}
+        USER_NAME: ${{ inputs.ssh-user }}
+        ENVIRONMENT: ${{ inputs.environment }}
+        TAG: ${{ inputs.tag }}
+      run: |
+        ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$USER_NAME@$HOST" \
+          "bash /srv/phronesis/deploy/scripts/deploy.sh '$ENVIRONMENT' api '$TAG'"

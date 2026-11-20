@@ -1,0 +1,65 @@
+# Edge for production and staging. Caddy obtains and renews TLS certificates automatically.
+# DNS (decision O-10): A/AAAA records for DOMAIN, www, api, staging and api.staging → the VPS.
+{
+	email {$ACME_EMAIL}
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+(api_upstream) {
+	request_body {
+		# Largest upload policy is 50 MB (learning documents).
+		max_size 60MB
+	}
+}
+
+# --- Production ---------------------------------------------------------------
+{$DOMAIN} {
+	import common
+	reverse_proxy prod-web:3000
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+api.{$DOMAIN} {
+	import common
+	import api_upstream
+	reverse_proxy prod-api:8080 {
+		health_uri /health/ready
+		health_interval 30s
+		health_timeout 5s
+	}
+}
+
+# --- Staging (not indexed; web behind basic auth) ------------------------------
+# Basic auth is on the web host only: the API uses the Authorization header for bearer tokens.
+staging.{$DOMAIN} {
+	import common
+	header X-Robots-Tag "noindex, nofollow"
+	basic_auth {
+		{$STAGING_BASIC_AUTH_USER} {$STAGING_BASIC_AUTH_HASH}
+	}
+	reverse_proxy staging-web:3000
+}
+
+api.staging.{$DOMAIN} {
+	import common
+	import api_upstream
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy staging-api:8080
+}
