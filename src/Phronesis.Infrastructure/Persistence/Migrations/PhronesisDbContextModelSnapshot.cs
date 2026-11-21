@@ -274,6 +274,108 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("legal_documents", "compliance");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Identity.Authenticator", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("LastUsedStep")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_used_step");
+
+                    b.Property<string>("ProtectedSecret")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("protected_secret");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_authenticators");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_authenticators_user_id");
+
+                    b.ToTable("authenticators", "identity");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Identity.MfaChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_attempts");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("purpose");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_mfa_challenges");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_mfa_challenges_token_hash");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_mfa_challenges_user_id");
+
+                    b.ToTable("mfa_challenges", "identity");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Identity.PasswordCredential", b =>
                 {
                     b.Property<Guid>("Id")
@@ -406,6 +508,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("LastUsedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_used_at");
+
+                    b.Property<bool>("MfaVerified")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mfa_verified");
 
                     b.Property<DateTimeOffset>("StartedAt")
                         .HasColumnType("timestamp with time zone")
@@ -800,6 +906,54 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_legal_documents_user_published_by");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Identity.Authenticator", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_authenticators_user_user_id");
+
+                    b.OwnsMany("Phronesis.Domain.Identity.RecoveryCode", "RecoveryCodes", b1 =>
+                        {
+                            b1.Property<Guid>("AuthenticatorId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("authenticator_id");
+
+                            b1.Property<string>("CodeHash")
+                                .HasMaxLength(64)
+                                .HasColumnType("character(64)")
+                                .HasColumnName("code_hash")
+                                .IsFixedLength();
+
+                            b1.Property<DateTimeOffset?>("UsedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("used_at");
+
+                            b1.HasKey("AuthenticatorId", "CodeHash")
+                                .HasName("pk_recovery_codes");
+
+                            b1.ToTable("recovery_codes", "identity");
+
+                            b1.WithOwner()
+                                .HasForeignKey("AuthenticatorId")
+                                .HasConstraintName("fk_recovery_codes_authenticators_authenticator_id");
+                        });
+
+                    b.Navigation("RecoveryCodes");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Identity.MfaChallenge", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_mfa_challenges_user_user_id");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Identity.PasswordCredential", b =>

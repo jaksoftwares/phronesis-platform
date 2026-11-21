@@ -49,6 +49,10 @@ public sealed class RateLimitSettings
     [Range(1, 100_000)]
     public int AuthPerMinute { get; init; } = 10;
 
+    /// <summary>Backstop for every request, per IP (Caddy has its own limit in front).</summary>
+    [Range(1, 1_000_000)]
+    public int GlobalPerMinute { get; init; } = 300;
+
     /// <summary>Session refreshes and sign-outs per minute per IP (several tabs refresh on load).</summary>
     [Range(1, 100_000)]
     public int SessionPerMinute { get; init; } = 30;
@@ -138,7 +142,7 @@ internal static class EdgeSecurity
             o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
                 RateLimitPartition.GetFixedWindowLimiter(ClientIp(ctx), _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 300,
+                    PermitLimit = limits.GlobalPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                 }));
 

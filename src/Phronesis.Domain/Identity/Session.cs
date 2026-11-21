@@ -50,9 +50,10 @@ public sealed class Session : AggregateRoot
     {
     }
 
-    private Session(Guid userId, string tokenHash, DateTimeOffset at, string? userAgent, string? ipAddress)
+    private Session(Guid userId, string tokenHash, DateTimeOffset at, string? userAgent, string? ipAddress, bool mfaVerified)
     {
         UserId = userId;
+        MfaVerified = mfaVerified;
         TokenHash = tokenHash;
         StartedAt = at;
         LastUsedAt = at;
@@ -62,6 +63,12 @@ public sealed class Session : AggregateRoot
     }
 
     public Guid UserId { get; private set; }
+
+    /// <summary>
+    /// Whether this sign-in passed two-step verification. Staff roles and permissions are only ever
+    /// granted to sessions where it did.
+    /// </summary>
+    public bool MfaVerified { get; private set; }
 
     /// <summary>Hash of the refresh token currently valid for this session.</summary>
     public string TokenHash { get; private set; } = string.Empty;
@@ -88,11 +95,14 @@ public sealed class Session : AggregateRoot
     /// <summary>When the refresh cookie should expire: the earlier of the idle and absolute limits.</summary>
     public DateTimeOffset RefreshExpiresAt => Min(LastUsedAt + SessionPolicy.IdleLifetime, ExpiresAt);
 
-    public static Session Start(Guid userId, string tokenHash, DateTimeOffset at, string? userAgent, string? ipAddress)
+    public static Session Start(Guid userId, string tokenHash, DateTimeOffset at, string? userAgent, string? ipAddress, bool mfaVerified = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
-        return new Session(userId, tokenHash, at, userAgent, ipAddress);
+        return new Session(userId, tokenHash, at, userAgent, ipAddress, mfaVerified);
     }
+
+    /// <summary>The person set up two-step verification from this signed-in session.</summary>
+    public void MarkMfaVerified() => MfaVerified = true;
 
     public bool IsActive(DateTimeOffset at) => EndedAt is null && at < RefreshExpiresAt;
 

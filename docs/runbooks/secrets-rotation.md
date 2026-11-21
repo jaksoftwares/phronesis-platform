@@ -6,6 +6,7 @@ All server secrets live in `/srv/phronesis/deploy` (mode 600). Update the owner'
 | Secret | Where | Rotate by | Effect |
 |---|---|---|---|
 | JWT signing key | `api.<env>.env` → `Auth__Jwt__SigningKey` | `openssl rand -base64 48`, then `scripts/deploy.sh <env> api <current tag>` | Everyone in that environment is signed out (access tokens become invalid; refresh tokens survive from Phase 2 and issue new tokens) |
+| MFA secret key | `api.<env>.env` → `Mfa__SecretKey` | Not rotatable in place yet: a new key makes every stored authenticator secret unreadable. Recovery codes keep working (they are hashed, not encrypted). Members can sign in with a recovery code, turn two-step off and set it up again; staff need an administrator to reset their two-step verification, which arrives with the Staff Console (Phase 2, slice 2.7). Until then, treat this key as one to protect, not rotate | Everyone with two-step verification must set it up again |
 | Database role password | `.env.production` → `PROD_DB_PASSWORD` / `STAGING_DB_PASSWORD` | `ALTER ROLE phronesis_prod PASSWORD '…'` in psql, update the file, redeploy the API | API reconnects on restart |
 | PostgreSQL superuser | `.env.production` → `POSTGRES_SUPERUSER_PASSWORD` | `ALTER ROLE postgres PASSWORD '…'`, update the file | None (used by backups and admin only) |
 | SMTP credentials | `api.<env>.env` → `Email__Username` / `Email__Password` | Create the new credential at the provider, update, redeploy, then revoke the old one | No email gap if done in that order |

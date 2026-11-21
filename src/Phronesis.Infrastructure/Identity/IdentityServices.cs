@@ -22,6 +22,9 @@ internal sealed class EfIdentityRepository(PhronesisDbContext db) : IIdentityRep
     public Task<PasswordCredential?> FindPasswordAsync(Guid userId, CancellationToken cancellationToken) =>
         db.Set<PasswordCredential>().SingleOrDefaultAsync(c => c.UserId == userId, cancellationToken);
 
+    public Task<Session?> FindSessionAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<Session>().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
     public Task<Session?> FindSessionByTokenAsync(string tokenHash, CancellationToken cancellationToken) =>
         db.Set<Session>().SingleOrDefaultAsync(s => s.TokenHash == tokenHash, cancellationToken);
 
@@ -59,11 +62,12 @@ internal sealed class AspNetPasswordHasher : Application.Identity.IPasswordHashe
 
 internal sealed class EfAccessGrantsReader(PhronesisDbContext db) : IAccessGrantsReader
 {
-    public async Task<AccessGrants> ForUserAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<AccessGrants> ForUserAsync(Guid userId, bool includeStaffRoles, CancellationToken cancellationToken)
     {
         var roles = await db.Set<RoleAssignment>().AsNoTracking()
             .Where(a => a.UserId == userId)
             .Join(db.Set<Role>(), a => a.RoleId, r => r.Id, (_, r) => r)
+            .Where(r => includeStaffRoles || r.Kind == RoleKind.Member)
             .ToListAsync(cancellationToken);
 
         return new AccessGrants(

@@ -32,7 +32,8 @@ public sealed record AccessGrants(IReadOnlyList<string> Roles, IReadOnlyList<str
 
 public interface IAccessGrantsReader
 {
-    Task<AccessGrants> ForUserAsync(Guid userId, CancellationToken cancellationToken);
+    /// <param name="includeStaffRoles">False for sessions that did not pass two-step verification: staff roles and their permissions are left out.</param>
+    Task<AccessGrants> ForUserAsync(Guid userId, bool includeStaffRoles, CancellationToken cancellationToken);
 }
 
 public sealed record AccessToken(string Value, DateTimeOffset ExpiresAt);
@@ -50,6 +51,8 @@ public interface IIdentityRepository
     Task<User?> FindUserByEmailAsync(string normalizedEmail, CancellationToken cancellationToken);
 
     Task<PasswordCredential?> FindPasswordAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<Session?> FindSessionAsync(Guid id, CancellationToken cancellationToken);
 
     Task<Session?> FindSessionByTokenAsync(string tokenHash, CancellationToken cancellationToken);
 

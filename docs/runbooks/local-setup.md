@@ -34,6 +34,12 @@ dotnet user-secrets set "Auth:Jwt:SigningKey" "$(openssl rand -base64 48)" --pro
 
 Without it, the API stops at startup with `OptionsValidationException … SigningKey`. That is the fail-fast check doing its job.
 
+Two-step verification also needs a key, which encrypts authenticator secrets at rest:
+
+```bash
+dotnet user-secrets set "Mfa:SecretKey" "$(openssl rand -base64 32)" --project src/Phronesis.Api
+```
+
 ## 3. Create the database schema
 
 ```bash

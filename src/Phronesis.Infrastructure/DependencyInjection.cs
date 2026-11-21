@@ -58,6 +58,10 @@ public static class DependencyInjection
         services.AddScoped<IVerificationTokenRepository, EfVerificationTokenRepository>();
         services.AddScoped<IRoleGranter, EfRoleGranter>();
 
+        services.AddOptions<MfaOptions>().BindConfiguration(MfaOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<ISecretProtector, AesGcmSecretProtector>();
+        services.AddScoped<IMfaRepository, EfMfaRepository>();
+
         services.AddOptions<BreachedPasswordOptions>().BindConfiguration(BreachedPasswordOptions.Section).ValidateDataAnnotations().ValidateOnStart();
         services.AddHttpClient<IBreachedPasswords, PwnedPasswordsClient>(PwnedPasswordsClient.HttpClientName, client =>
         {

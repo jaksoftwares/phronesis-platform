@@ -40,6 +40,9 @@ public interface IIdentityEmails
 
     /// <param name="resetLink">Where to go if the change wasn't them.</param>
     Task SendPasswordChangedAsync(EmailRecipient to, DateTimeOffset changedAt, Uri resetLink, CancellationToken cancellationToken);
+
+    /// <summary>A change to how the account is protected, with a way back in if it wasn't them.</summary>
+    Task SendSecurityAlertAsync(EmailRecipient to, string subject, string message, Uri resetLink, CancellationToken cancellationToken);
 }
 
 /// <summary>Grants a catalogued role to a new account (no separation-of-duties rules apply to member roles).</summary>

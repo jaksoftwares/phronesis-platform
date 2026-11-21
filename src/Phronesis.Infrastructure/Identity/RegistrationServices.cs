@@ -65,6 +65,15 @@ internal sealed class RazorIdentityEmails(IEmailRenderer renderer, IEmailSender 
             [nameof(ResetPasswordTemplate.Link)] = link.ToString(),
         }), cancellationToken);
 
+    public async Task SendSecurityAlertAsync(EmailRecipient to, string subject, string message, Uri resetLink, CancellationToken cancellationToken) =>
+        await sender.SendAsync(await renderer.RenderAsync<SecurityAlertTemplate>(to, subject, new Dictionary<string, object?>
+        {
+            [nameof(SecurityAlertTemplate.Name)] = to.DisplayName,
+            [nameof(SecurityAlertTemplate.Title)] = subject,
+            [nameof(SecurityAlertTemplate.Message)] = message,
+            [nameof(SecurityAlertTemplate.Link)] = resetLink.ToString(),
+        }), cancellationToken);
+
     public async Task SendPasswordChangedAsync(EmailRecipient to, DateTimeOffset changedAt, Uri resetLink, CancellationToken cancellationToken) =>
         await sender.SendAsync(await renderer.RenderAsync<PasswordChangedTemplate>(to, "Your password was changed", new Dictionary<string, object?>
         {

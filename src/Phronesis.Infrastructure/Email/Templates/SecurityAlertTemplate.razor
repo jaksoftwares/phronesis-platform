@@ -1,0 +1,17 @@
+@* A change to how an account is protected (two-step verification on or off, recovery code used). *@
+<EmailLayout Title="@Title" Preview="@Message">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">@Message</p>
+    <p style="@EmailLayout.Paragraph">If this was you, you don't need to do anything. If it wasn't, someone may have access to your account. Reset your password now, which signs everyone out:</p>
+    <EmailButton Href="@Link">Reset my password</EmailButton>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Message { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

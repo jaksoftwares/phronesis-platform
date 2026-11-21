@@ -1,11 +1,11 @@
 {
-  "overallPercent": 15.3,
+  "overallPercent": 16.5,
   "totalWeeks": 44,
   "totals": {
-    "done": 55,
-    "in-progress": 7,
+    "done": 57,
+    "in-progress": 6,
     "blocked": 7,
-    "todo": 91
+    "todo": 90
   },
   "currentPhase": 0,
   "phases": [
@@ -345,13 +345,13 @@
       "title": "Identity, access & staff",
       "weeks": 3.5,
       "counts": {
-        "done": 4,
-        "in-progress": 7,
+        "done": 6,
+        "in-progress": 6,
         "blocked": 0,
-        "todo": 3
+        "todo": 2
       },
       "total": 14,
-      "percent": 28.6,
+      "percent": 42.9,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -373,7 +373,7 @@
         {
           "id": "P2.4",
           "title": "MFA (TOTP + recovery codes), mandatory for staff roles.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P2.5",
@@ -408,7 +408,7 @@
         {
           "id": "P2.F1",
           "title": "Single `/login` with role-based landing; register (learner/guardian entry points), verify email, forgot/reset password, MFA setup and challenge.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P2.F2",

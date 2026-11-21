@@ -43,7 +43,8 @@ public sealed class SuperAdminBootstrapTests(ApiFactory factory) : IClassFixture
         (await Run($"second-{Guid.NewGuid():N}@example.co.ke")).ShouldBe(4);
 
         var signIn = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/sign-in", new { email, password = Password }, Ct);
-        signIn.StatusCode.ShouldBe(HttpStatusCode.OK);
+        // The password is accepted; as staff, the Super Admin then sets up two-step verification.
+        signIn.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PhronesisDbContext>();

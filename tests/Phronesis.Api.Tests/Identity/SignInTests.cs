@@ -434,12 +434,16 @@ public sealed class SignInTests(IdentityFactory factory) : IClassFixture<Identit
     }
 
     [Fact]
-    public async Task Staff_see_the_staff_surface_and_their_permissions()
+    public async Task Staff_get_no_session_from_a_password_alone()
     {
         var user = await Account(roles: Roles.Admin);
-        var me = await (await Me(await AccessToken(await SignIn(user.Email)))).Content.ReadFromJsonAsync<JsonElement>(Ct);
 
-        me.GetProperty("surfaces").EnumerateArray().Select(r => r.GetString()).ShouldBe(["staff", "account"]);
-        me.GetProperty("permissions").EnumerateArray().Select(r => r.GetString()).ShouldBe(Roles.Admin.Permissions);
+        var response = await SignIn(user.Email);
+
+        // Two-step verification comes first (MfaTests covers the rest of the journey).
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+        (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("purpose").GetString().ShouldBe("Enrol");
+        (await InDb(db => db.Set<Session>().CountAsync(s => s.UserId == user.Id, Ct))).ShouldBe(0);
     }
 }

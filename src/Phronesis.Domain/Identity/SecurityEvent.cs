@@ -32,6 +32,20 @@ public static class SecurityEventTypes
     /// <summary>Changed while signed in, with the current password.</summary>
     public const string PasswordChanged = "auth.password_changed";
 
+    /// <summary>The password was right; a code from the authenticator app (or set-up) is now required.</summary>
+    public const string MfaChallengeIssued = "auth.mfa_challenge_issued";
+
+    /// <summary>A wrong two-step code (counts towards lockout).</summary>
+    public const string MfaCodeFailed = "auth.mfa_code_failed";
+
+    public const string MfaEnabled = "auth.mfa_enabled";
+
+    public const string MfaDisabled = "auth.mfa_disabled";
+
+    public const string RecoveryCodeUsed = "auth.recovery_code_used";
+
+    public const string RecoveryCodesRegenerated = "auth.recovery_codes_regenerated";
+
     /// <summary>A wrong current password when changing it (counts towards lockout).</summary>
     public const string PasswordChangeFailed = "auth.password_change_failed";
 }

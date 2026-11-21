@@ -49,9 +49,11 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         builder.UseSetting("Jobs:Enabled", "false");
         builder.UseSetting("Cors:AllowedOrigins:0", WebOrigin);
         builder.UseSetting("Web:BaseUrl", WebOrigin);
+        builder.UseSetting("Mfa:SecretKey", Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray()));
         // Every test request comes from one address; the limits themselves are tested with production values.
         builder.UseSetting("RateLimits:AuthPerMinute", "100000");
         builder.UseSetting("RateLimits:SessionPerMinute", "100000");
+        builder.UseSetting("RateLimits:GlobalPerMinute", "1000000");
 
         builder.ConfigureTestServices(services =>
         {
@@ -112,11 +114,12 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
             db.Add(RoleAssignment.Create(user.Id, stored, null, DateTimeOffset.UtcNow));
         }
 
-        var session = Session.Start(user.Id, RefreshTokens.Hash(RefreshTokens.Generate()), DateTimeOffset.UtcNow, "Tests", null);
+        // As if signed in with two-step verification, which staff must always pass.
+        var session = Session.Start(user.Id, RefreshTokens.Hash(RefreshTokens.Generate()), DateTimeOffset.UtcNow, "Tests", null, mfaVerified: true);
         db.Add(session);
         await db.SaveChangesAsync();
 
-        var grants = await scope.ServiceProvider.GetRequiredService<IAccessGrantsReader>().ForUserAsync(user.Id, CancellationToken.None);
+        var grants = await scope.ServiceProvider.GetRequiredService<IAccessGrantsReader>().ForUserAsync(user.Id, includeStaffRoles: true, CancellationToken.None);
         var token = scope.ServiceProvider.GetRequiredService<IAccessTokenIssuer>().Issue(user.Id, session.Id, grants);
 
         var client = CreateClient();

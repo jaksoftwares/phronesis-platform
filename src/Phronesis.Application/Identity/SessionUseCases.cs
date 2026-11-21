@@ -13,12 +13,18 @@ public sealed record IssuedSession(string AccessToken, DateTimeOffset AccessToke
 /// Sign-in and refresh always <i>succeed</i> as commands, so the failure counter, lockout, session revocation
 /// and security events they record are committed. Whether the person got in is <see cref="Refusal"/>.
 /// </summary>
-public sealed record AuthOutcome(IssuedSession? Session, Error? Refusal)
+public sealed record AuthOutcome(IssuedSession? Session, Error? Refusal, IssuedMfaChallenge? Challenge = null)
 {
     public static AuthOutcome Granted(IssuedSession session) => new(session, null);
 
     public static AuthOutcome Refused(Error refusal) => new(null, refusal);
+
+    /// <summary>The password was right; a second step (code, or set-up for staff) comes next.</summary>
+    public static AuthOutcome SecondStep(IssuedMfaChallenge challenge) => new(null, null, challenge);
 }
+
+/// <summary>The challenge token goes to the browser once; only its hash is stored.</summary>
+public sealed record IssuedMfaChallenge(string Token, MfaChallengePurpose Purpose, DateTimeOffset ExpiresAt);
 
 public sealed record SignIn(string Email, string Password) : ICommand<AuthOutcome>;
 
@@ -36,6 +42,7 @@ internal sealed class SignInHandler(
     IIdentityRepository identity,
     IPasswordHasher hasher,
     SessionIssuer issuer,
+    IMfaRepository mfa,
     IRequestContext request,
     IClock clock) : ICommandHandler<SignIn, AuthOutcome>
 {
@@ -86,10 +93,21 @@ internal sealed class SignInHandler(
             return AuthOutcome.Refused(refusal);
         }
 
-        user.RecordSignIn(now);
-        var (session, refreshToken) = issuer.Start(user.Id, now);
-        Record(SecurityEventTypes.SignInSucceeded, user.Id, now, session.Id);
-        return AuthOutcome.Granted(await issuer.IssueAsync(session, refreshToken, cancellationToken));
+        // Two-step verification: anyone who turned it on, and every staff member (who must set it up first).
+        var authenticator = await mfa.FindAuthenticatorAsync(user.Id, cancellationToken);
+        MfaChallengePurpose? purpose = authenticator is { IsConfirmed: true } ? MfaChallengePurpose.Verify
+            : await issuer.HoldsStaffRoleAsync(user.Id, cancellationToken) ? MfaChallengePurpose.Enrol
+            : null;
+        if (purpose is { } step)
+        {
+            var token = RefreshTokens.Generate();
+            var challenge = MfaChallenge.Issue(user.Id, step, RefreshTokens.Hash(token), now);
+            mfa.Add(challenge);
+            Record(SecurityEventTypes.MfaChallengeIssued, user.Id, now, detail: step.ToString());
+            return AuthOutcome.SecondStep(new IssuedMfaChallenge(token, step, challenge.ExpiresAt));
+        }
+
+        return AuthOutcome.Granted(await issuer.CompleteSignInAsync(user, mfaVerified: false, now, cancellationToken));
     }
 
     private void Record(string type, Guid? userId, DateTimeOffset at, Guid? sessionId = null, string? detail = null) =>
@@ -201,13 +219,27 @@ internal sealed class SessionIssuer(
     IAccessTokenIssuer tokens,
     IRequestContext request)
 {
-    public (Session Session, string RefreshToken) Start(Guid userId, DateTimeOffset at)
+    public (Session Session, string RefreshToken) Start(Guid userId, DateTimeOffset at, bool mfaVerified = false)
     {
         var refreshToken = RefreshTokens.Generate();
-        var session = Session.Start(userId, RefreshTokens.Hash(refreshToken), at, request.UserAgent, request.IpAddress);
+        var session = Session.Start(userId, RefreshTokens.Hash(refreshToken), at, request.UserAgent, request.IpAddress, mfaVerified);
         identity.Add(session);
         return (session, refreshToken);
     }
+
+    /// <summary>Records the sign-in, starts the session and issues its tokens.</summary>
+    public async Task<IssuedSession> CompleteSignInAsync(User user, bool mfaVerified, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        user.RecordSignIn(at);
+        var (session, refreshToken) = Start(user.Id, at, mfaVerified);
+        identity.Add(SecurityEvent.Create(
+            SecurityEventTypes.SignInSucceeded, user.Id, at, request.IpAddress, request.UserAgent, session.Id, mfaVerified ? "mfa" : null));
+        return await IssueAsync(session, refreshToken, cancellationToken);
+    }
+
+    public async Task<bool> HoldsStaffRoleAsync(Guid userId, CancellationToken cancellationToken) =>
+        (await grants.ForUserAsync(userId, includeStaffRoles: true, cancellationToken)).Roles
+            .Any(r => Authorization.Roles.Find(r)?.Kind == Domain.Access.RoleKind.Staff);
 
     public string Rotate(Session session, DateTimeOffset at)
     {
@@ -219,7 +251,8 @@ internal sealed class SessionIssuer(
     public async Task<IssuedSession> IssueAsync(Session session, string refreshToken, CancellationToken cancellationToken)
     {
         // Roles and permissions are read fresh each time, so a change applies within one access-token lifetime.
-        var access = tokens.Issue(session.UserId, session.Id, await grants.ForUserAsync(session.UserId, cancellationToken));
+        // Staff roles are left out unless this session passed two-step verification.
+        var access = tokens.Issue(session.UserId, session.Id, await grants.ForUserAsync(session.UserId, session.MfaVerified, cancellationToken));
         return new IssuedSession(access.Value, access.ExpiresAt, refreshToken, session.RefreshExpiresAt);
     }
 }

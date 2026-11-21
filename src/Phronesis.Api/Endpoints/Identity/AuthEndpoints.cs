@@ -6,6 +6,7 @@ using Phronesis.Api.Security;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Identity;
 using Phronesis.Domain.Common;
+using Phronesis.Domain.Identity;
 
 namespace Phronesis.Api.Endpoints.Identity;
 
@@ -13,6 +14,12 @@ public sealed record SignInRequest(string Email, string Password);
 
 /// <summary>The access token, to be kept in memory only. The refresh token is set as an HttpOnly cookie.</summary>
 public sealed record AccessTokenResponse(string AccessToken, DateTimeOffset ExpiresAt);
+
+/// <summary>
+/// The password was right and a second step is needed (202): <c>Verify</c> = enter a code from the
+/// authenticator app; <c>Enrol</c> = a staff account must set up two-step verification first.
+/// </summary>
+public sealed record MfaChallengeResponse(string ChallengeToken, MfaChallengePurpose Purpose, DateTimeOffset ExpiresAt);
 
 internal sealed class AuthEndpoints : IEndpointModule
 {
@@ -27,6 +34,7 @@ internal sealed class AuthEndpoints : IEndpointModule
             .WithName("SignIn")
             .WithSummary("Sign in with email and password; sets the session cookie")
             .Produces<AccessTokenResponse>()
+            .Produces<MfaChallengeResponse>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -70,7 +78,7 @@ internal sealed class AuthEndpoints : IEndpointModule
     /// True for refresh: a dead session's cookie is removed. False for sign-in: a failed attempt must not
     /// disturb a session the browser already has.
     /// </param>
-    private static IResult Respond(Result<AuthOutcome> result, HttpResponse response, bool clearCookieOnRefusal)
+    internal static IResult Respond(Result<AuthOutcome> result, HttpResponse response, bool clearCookieOnRefusal)
     {
         if (result.IsFailure)
         {
@@ -91,7 +99,18 @@ internal sealed class AuthEndpoints : IEndpointModule
             return Result.Failure(refusal).ToProblem();
         }
 
-        var session = outcome.Session!;
+        if (outcome.Challenge is { } challenge)
+        {
+            return TypedResults.Accepted((string?)null, new MfaChallengeResponse(challenge.Token, challenge.Purpose, challenge.ExpiresAt));
+        }
+
+        return Grant(outcome.Session!, response);
+    }
+
+    /// <summary>Sets the session cookie and returns the access token.</summary>
+    internal static IResult Grant(IssuedSession session, HttpResponse response)
+    {
+        response.Headers.CacheControl = "no-store";
         RefreshCookie.Write(response, session.RefreshToken, session.RefreshTokenExpiresAt);
         return TypedResults.Ok(new AccessTokenResponse(session.AccessToken, session.AccessTokenExpiresAt));
     }

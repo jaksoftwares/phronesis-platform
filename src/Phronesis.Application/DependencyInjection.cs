@@ -30,6 +30,8 @@ public static class DependencyInjection
             services.AddScoped<Identity.SessionIssuer>();
             services.AddScoped<Compliance.AgreementStatus>();
             services.AddScoped<Identity.PasswordPolicy>();
+            services.AddScoped<Identity.MfaService>();
+            services.AddScoped<Identity.ChallengeReader>();
         }
 
         // Scrutor applies decorators inside-out: the last one registered runs first.
