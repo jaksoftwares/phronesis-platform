@@ -9,6 +9,11 @@ public interface ILegalDocumentRepository
 {
     Task<LegalDocument?> CurrentAsync(LegalDocumentKind kind, CancellationToken cancellationToken);
 
+    Task<LegalDocument?> FindAsync(LegalDocumentKind kind, int version, CancellationToken cancellationToken);
+
+    /// <summary>Every version the person has accepted, with when.</summary>
+    Task<IReadOnlyList<AcceptanceRecord>> AcceptancesForAsync(Guid userId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<LegalDocument>> CurrentOfEachKindAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LegalDocument>> ListAsync(CancellationToken cancellationToken);
@@ -44,6 +49,11 @@ public sealed record LegalDocumentResponse(
 
 public sealed record LegalDocumentSummary(LegalDocumentKind Kind, int Version, string Title, string? ChangeSummary, DateTimeOffset PublishedAt);
 
+public sealed record AcceptanceRecord(LegalDocumentKind Kind, int Version, string Title, DateTimeOffset AcceptedAt);
+
+/// <param name="IsCurrent">This is the version in force now (false once a newer one is published).</param>
+public sealed record AcceptedAgreement(LegalDocumentKind Kind, int Version, string Title, DateTimeOffset AcceptedAt, bool IsCurrent);
+
 /// <summary>A current document the person has not accepted yet (new account, or a new version since).</summary>
 public sealed record PendingAgreement(LegalDocumentKind Kind, int Version, string Title, string? ChangeSummary);
 
@@ -68,6 +78,35 @@ internal sealed class GetCurrentLegalDocumentHandler(ILegalDocumentRepository do
         await documents.CurrentAsync(query.Kind, cancellationToken) is { } d
             ? new LegalDocumentResponse(d.Kind, d.Version, d.Title, d.Body, d.ChangeSummary, d.PublishedAt)
             : LegalErrors.NotPublished;
+}
+
+/// <summary>Public: one exact version, so anyone can read what they (or others) agreed to at the time.</summary>
+public sealed record GetLegalDocumentVersion(LegalDocumentKind Kind, int Version) : IQuery<LegalDocumentResponse>;
+
+internal sealed class GetLegalDocumentVersionHandler(ILegalDocumentRepository documents)
+    : IQueryHandler<GetLegalDocumentVersion, LegalDocumentResponse>
+{
+    public async Task<Result<LegalDocumentResponse>> Handle(GetLegalDocumentVersion query, CancellationToken cancellationToken) =>
+        query.Version > 0 && await documents.FindAsync(query.Kind, query.Version, cancellationToken) is { } d
+            ? new LegalDocumentResponse(d.Kind, d.Version, d.Title, d.Body, d.ChangeSummary, d.PublishedAt)
+            : LegalErrors.NotPublished;
+}
+
+/// <summary>The signed-in person's accepted agreements, newest first.</summary>
+public sealed record ListMyAgreements : IQuery<IReadOnlyList<AcceptedAgreement>>;
+
+internal sealed class ListMyAgreementsHandler(ILegalDocumentRepository documents, ICurrentUser user)
+    : IQueryHandler<ListMyAgreements, IReadOnlyList<AcceptedAgreement>>
+{
+    public async Task<Result<IReadOnlyList<AcceptedAgreement>>> Handle(ListMyAgreements query, CancellationToken cancellationToken)
+    {
+        var current = (await documents.CurrentOfEachKindAsync(cancellationToken)).ToDictionary(d => d.Kind, d => d.Version);
+        IReadOnlyList<AcceptedAgreement> result = (await documents.AcceptancesForAsync(user.RequiredUserId, cancellationToken))
+            .OrderByDescending(a => a.AcceptedAt).ThenBy(a => a.Kind)
+            .Select(a => new AcceptedAgreement(a.Kind, a.Version, a.Title, a.AcceptedAt, current.GetValueOrDefault(a.Kind) == a.Version))
+            .ToList();
+        return Result.Success(result);
+    }
 }
 
 /// <summary>Staff Console: every version ever published, newest first.</summary>

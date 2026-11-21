@@ -93,6 +93,63 @@ public sealed class User : AggregateRoot
         return true;
     }
 
+    /// <summary>Changes the name shown on the account.</summary>
+    public Result Rename(string displayName)
+    {
+        var name = displayName?.Trim() ?? string.Empty;
+        if (name.Length == 0 || name.Length > MaxDisplayNameLength)
+        {
+            return Result.Failure(UserErrors.InvalidDisplayName);
+        }
+
+        DisplayName = name;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Asks for a confirmation link to be emailed to <paramref name="to"/>. Nothing changes until it is used,
+    /// so a mistyped address never locks the person out.
+    /// </summary>
+    public Result RequestEmailChange(EmailAddress to, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(to);
+        if (!CanSignIn)
+        {
+            return Result.Failure(UserErrors.InvalidTransition(Status, AccountStatus.Active));
+        }
+
+        if (to.Normalized == NormalizedEmail)
+        {
+            return Result.Failure(UserErrors.SameEmail);
+        }
+
+        Raise(new EmailChangeRequested(Id, to.Value, at));
+        return Result.Success();
+    }
+
+    /// <summary>Switches to a confirmed new address (or back to the previous one when a change is undone).</summary>
+    /// <param name="undo">The previous holder of the address reversed a change they did not make.</param>
+    public Result ChangeEmail(EmailAddress to, DateTimeOffset at, bool undo = false)
+    {
+        ArgumentNullException.ThrowIfNull(to);
+        if (!CanSignIn)
+        {
+            return Result.Failure(UserErrors.InvalidTransition(Status, AccountStatus.Active));
+        }
+
+        if (to.Normalized == NormalizedEmail)
+        {
+            return Result.Failure(UserErrors.SameEmail);
+        }
+
+        var previous = Email;
+        Email = to.Value;
+        NormalizedEmail = to.Normalized;
+        EmailVerifiedAt = at;
+        Raise(new EmailChanged(Id, previous, to.Value, undo, at));
+        return Result.Success();
+    }
+
     public void RecordSignIn(DateTimeOffset at)
     {
         if (!CanSignIn)
@@ -187,6 +244,12 @@ public sealed record SignUpAttemptedForExistingAccount(Guid UserId, DateTimeOffs
 
 public sealed record PasswordResetRequested(Guid UserId, DateTimeOffset At) : DomainEvent(At);
 
+/// <summary>A confirmation link should go to <paramref name="NewEmail"/> (or, if it belongs to another account, a warning).</summary>
+public sealed record EmailChangeRequested(Guid UserId, string NewEmail, DateTimeOffset At) : DomainEvent(At);
+
+/// <summary>The account's address changed. Unless this was an undo, the previous address is told and offered a way back.</summary>
+public sealed record EmailChanged(Guid UserId, string PreviousEmail, string NewEmail, bool Undone, DateTimeOffset At) : DomainEvent(At);
+
 /// <summary>Leaving <see cref="AccountStatus.Active"/> must end every session (handled by the identity module).</summary>
 public sealed record UserStatusChanged(Guid UserId, AccountStatus From, AccountStatus To, Guid? ChangedBy, DateTimeOffset At) : DomainEvent(At);
 
@@ -200,6 +263,11 @@ public static class UserErrors
     public static readonly Error InvalidDisplayName = new ValidationError(new Dictionary<string, string[]>
     {
         ["displayName"] = [$"Enter a name of 1 to {User.MaxDisplayNameLength} characters."],
+    });
+
+    public static readonly Error SameEmail = new ValidationError(new Dictionary<string, string[]>
+    {
+        ["newEmail"] = ["This is already your email address."],
     });
 
     public static readonly Error ReasonRequired = new ValidationError(new Dictionary<string, string[]>

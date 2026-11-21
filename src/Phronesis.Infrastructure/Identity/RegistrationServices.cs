@@ -40,6 +40,10 @@ internal sealed class WebLinks(IOptions<WebOptions> options) : IWebLinks
     public Uri ForgotPassword() => new($"{options.Value.BaseUrl}/forgot-password");
 
     public Uri SignIn() => new($"{options.Value.BaseUrl}/login");
+
+    public Uri ConfirmEmailChange(string token) => new($"{options.Value.BaseUrl}/confirm-email?token={Uri.EscapeDataString(token)}");
+
+    public Uri UndoEmailChange(string token) => new($"{options.Value.BaseUrl}/undo-email-change?token={Uri.EscapeDataString(token)}");
 }
 
 internal sealed class RazorIdentityEmails(IEmailRenderer renderer, IEmailSender sender) : IIdentityEmails
@@ -63,6 +67,31 @@ internal sealed class RazorIdentityEmails(IEmailRenderer renderer, IEmailSender 
         {
             [nameof(ResetPasswordTemplate.Name)] = to.DisplayName,
             [nameof(ResetPasswordTemplate.Link)] = link.ToString(),
+        }), cancellationToken);
+
+    public async Task SendEmailChangeConfirmationAsync(EmailRecipient to, Uri link, DateTimeOffset expiresAt, CancellationToken cancellationToken) =>
+        await sender.SendAsync(await renderer.RenderAsync<ConfirmEmailChangeTemplate>(to, "Confirm your new email address", new Dictionary<string, object?>
+        {
+            [nameof(ConfirmEmailChangeTemplate.Name)] = to.DisplayName,
+            [nameof(ConfirmEmailChangeTemplate.Email)] = to.Address,
+            [nameof(ConfirmEmailChangeTemplate.Link)] = link.ToString(),
+        }), cancellationToken);
+
+    public async Task SendEmailChangedAsync(EmailRecipient to, string newEmail, DateTimeOffset changedAt, Uri undoLink, DateTimeOffset undoExpiresAt, CancellationToken cancellationToken) =>
+        await sender.SendAsync(await renderer.RenderAsync<EmailChangedTemplate>(to, "Your email address was changed", new Dictionary<string, object?>
+        {
+            [nameof(EmailChangedTemplate.Name)] = to.DisplayName,
+            [nameof(EmailChangedTemplate.NewEmail)] = newEmail,
+            [nameof(EmailChangedTemplate.When)] = PasswordEmails.InNairobi(changedAt),
+            [nameof(EmailChangedTemplate.Until)] = PasswordEmails.InNairobi(undoExpiresAt),
+            [nameof(EmailChangedTemplate.Link)] = undoLink.ToString(),
+        }), cancellationToken);
+
+    public async Task SendEmailInUseAsync(EmailRecipient to, Uri signInLink, CancellationToken cancellationToken) =>
+        await sender.SendAsync(await renderer.RenderAsync<EmailInUseTemplate>(to, "Someone tried to use your email address", new Dictionary<string, object?>
+        {
+            [nameof(EmailInUseTemplate.Name)] = to.DisplayName,
+            [nameof(EmailInUseTemplate.Link)] = signInLink.ToString(),
         }), cancellationToken);
 
     public async Task SendSecurityAlertAsync(EmailRecipient to, string subject, string message, Uri resetLink, CancellationToken cancellationToken) =>
@@ -122,6 +151,15 @@ internal sealed class EfLegalDocumentRepository(PhronesisDbContext db) : ILegalD
 {
     public Task<LegalDocument?> CurrentAsync(LegalDocumentKind kind, CancellationToken cancellationToken) =>
         db.Set<LegalDocument>().Where(d => d.Kind == kind).OrderByDescending(d => d.Version).FirstOrDefaultAsync(cancellationToken);
+
+    public Task<LegalDocument?> FindAsync(LegalDocumentKind kind, int version, CancellationToken cancellationToken) =>
+        db.Set<LegalDocument>().AsNoTracking().SingleOrDefaultAsync(d => d.Kind == kind && d.Version == version, cancellationToken);
+
+    public async Task<IReadOnlyList<AcceptanceRecord>> AcceptancesForAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Set<AgreementAcceptance>().AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .Join(db.Set<LegalDocument>(), a => a.LegalDocumentId, d => d.Id, (a, d) => new AcceptanceRecord(a.Kind, a.Version, d.Title, a.AcceptedAt))
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<LegalDocument>> CurrentOfEachKindAsync(CancellationToken cancellationToken)
     {

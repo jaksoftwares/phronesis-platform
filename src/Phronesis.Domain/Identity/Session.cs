@@ -18,6 +18,9 @@ public enum SessionEndReason
     RevokedByUser,
 
     RevokedByStaff,
+
+    /// <summary>The previous holder of the email address reversed a change they did not make.</summary>
+    EmailChangeUndone,
 }
 
 /// <summary>Session lifetime rules.</summary>

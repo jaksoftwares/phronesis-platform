@@ -24,6 +24,25 @@ internal sealed class LegalEndpoints : IEndpointModule
             .Produces<LegalDocumentResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        api.MapGet("/legal/{kind}/versions/{version:int}", async (string kind, int version, IQueryHandler<GetLegalDocumentVersion, LegalDocumentResponse> handler, CancellationToken ct) =>
+                LegalDocumentSlugs.Parse(kind) is { } k
+                    ? (await handler.Handle(new GetLegalDocumentVersion(k, version), ct)).ToOk()
+                    : Result.Failure(LegalErrors.NotPublished).ToProblem())
+            .AllowAnonymous()
+            .WithTags("Legal")
+            .WithName("GetLegalDocumentVersion")
+            .WithSummary("One published version of the terms or privacy notice, current or not")
+            .Produces<LegalDocumentResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        api.MapGet("/me/agreements", async (IQueryHandler<ListMyAgreements, IReadOnlyList<AcceptedAgreement>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListMyAgreements(), ct)).ToOk())
+            .RequireAuthorization(Policies.Authenticated)
+            .WithTags("Legal")
+            .WithName("ListMyAgreements")
+            .WithSummary("The versions of the terms and privacy notice you have accepted, newest first")
+            .Produces<IReadOnlyList<AcceptedAgreement>>();
+
         api.MapPost("/me/agreements", async (AcceptAgreementsRequest body, ICommandHandler<AcceptAgreements, Unit> handler, CancellationToken ct) =>
                 (await handler.Handle(new AcceptAgreements(body.Agreements ?? []), ct)).ToNoContent())
             .RequireAuthorization(Policies.Authenticated)

@@ -37,3 +37,9 @@ Removes the identified token-theft and identity bugs. The frontend must bootstra
 - **Defence in depth.** Each session records whether it passed two-step verification. Tokens for sessions that did not never carry staff roles or permissions, so a staff role granted to someone already signed in takes effect only after they set up two-step verification.
 - **Alerts.** Turning two-step on or off and using a recovery code each send a security email.
 
+## Implementation notes (Phase 2, slice 2.6)
+
+- **Device list.** `GET /me/sessions` lists the person's active sessions (this one first) with a plain browser description ("Chrome on Android"), the last address used and when. One other device can be signed out (`DELETE /me/sessions/{id}`), or all but this one. The current device signs out with Sign out. Someone else's session answers 404, the same as an ended one.
+- **Changing email needs the password and the new inbox.** `POST /me/email` checks the current password (wrong guesses count towards lockout) and emails a 24-hour link to the new address; the account keeps its address until the link is used. If the new address belongs to another account, that holder is warned instead and the requester sees the same answer.
+- **Undo after a takeover.** Once a change is confirmed, the previous address gets a seven-day undo link. Undoing moves the account back, ends every session, withdraws pending change links and emails a password-reset link, because whoever made the change knew the password. This is the way back when an attacker changes the address, since resets then go to the new one.
+- **Agreements history.** `GET /me/agreements` lists accepted versions; every published version stays readable at `/legal/{kind}/versions/{n}`.

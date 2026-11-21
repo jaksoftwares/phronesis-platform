@@ -1,0 +1,16 @@
+@* Sent to the new address when someone signed in asks to move their account to it. *@
+<EmailLayout Title="Confirm your new email address" Preview="Confirm this address to start using it for your Phronesis account.">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">You asked to use @Email for your Phronesis Homeschool account. Please confirm that this is your email address:</p>
+    <EmailButton Href="@Link">Confirm my new email address</EmailButton>
+    <p style="@EmailLayout.Paragraph">The link works once and expires in 24 hours. Until you confirm, your account keeps its current address.</p>
+    <p style="@EmailLayout.Paragraph">If you did not ask for this, ignore this email. Nothing changes.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Email { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

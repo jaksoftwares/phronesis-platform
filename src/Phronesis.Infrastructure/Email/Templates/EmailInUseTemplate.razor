@@ -1,0 +1,15 @@
+@* Someone signed in to a different account tried to move it to this address. They saw the usual "check
+   your email" message, so only the real owner of the address learns it has an account. *@
+<EmailLayout Title="Someone tried to use your email address" Preview="Your account has not changed.">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">Someone signed in to another Phronesis Homeschool account just tried to change its email address to this one. This address already belongs to your account, so nothing was changed.</p>
+    <p style="@EmailLayout.Paragraph">If it was you, sign in with this address instead:</p>
+    <EmailButton Href="@Link">Sign in</EmailButton>
+    <p style="@EmailLayout.Paragraph">If it was not you, you don't need to do anything. Your account has not changed.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

@@ -45,6 +45,7 @@ internal sealed class VerificationTokenConfiguration : IEntityTypeConfiguration<
         builder.Property(t => t.TokenHash).HasMaxLength(64).IsFixedLength();
         builder.HasIndex(t => t.TokenHash).IsUnique();
         builder.HasIndex(t => new { t.UserId, t.Purpose });
+        builder.Property(t => t.Email).HasMaxLength(EmailAddress.MaxLength);
         builder.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 }

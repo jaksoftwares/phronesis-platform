@@ -97,8 +97,19 @@ public static class AuthorizationMatrix
         Public("POST", "/api/v1/auth/password/reset", body: new { token = "", password = "" }),
         SignedIn("POST", "/api/v1/me/password", body: new { currentPassword = "", newPassword = "" }),
 
+        // Account: profile, email address, devices (each acts on the caller only)
+        SignedIn("PATCH", "/api/v1/me/profile", body: new { displayName = "" }),
+        SignedIn("POST", "/api/v1/me/email", body: new { newEmail = "", currentPassword = "" }),
+        SignedIn("GET", "/api/v1/me/sessions"),
+        SignedIn("DELETE", "/api/v1/me/sessions/{id:guid}", "/api/v1/me/sessions/00000000-0000-0000-0000-000000000001"),
+        SignedIn("POST", "/api/v1/me/sessions/end-others"),
+        Public("POST", "/api/v1/auth/email/confirm", body: new { token = "" }),
+        Public("POST", "/api/v1/auth/email/undo", body: new { token = "" }),
+
         // Legal documents and agreements
         Public("GET", "/api/v1/legal/{kind}", "/api/v1/legal/terms"),
+        Public("GET", "/api/v1/legal/{kind}/versions/{version:int}", "/api/v1/legal/terms/versions/1"),
+        SignedIn("GET", "/api/v1/me/agreements"),
         SignedIn("POST", "/api/v1/me/agreements", body: new { agreements = Array.Empty<object>() }),
         Staff("GET", "/api/v1/admin/legal-documents/", "/api/v1/admin/legal-documents", [Roles.SuperAdmin]),
         Staff("POST", "/api/v1/admin/legal-documents/", "/api/v1/admin/legal-documents", [Roles.SuperAdmin], body: new { kind = "Terms", title = "", body = "" }),

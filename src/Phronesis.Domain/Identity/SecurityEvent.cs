@@ -48,6 +48,19 @@ public static class SecurityEventTypes
 
     /// <summary>A wrong current password when changing it (counts towards lockout).</summary>
     public const string PasswordChangeFailed = "auth.password_change_failed";
+
+    /// <summary>One session ended from the device list.</summary>
+    public const string SessionRevoked = "auth.session_revoked";
+
+    public const string EmailChangeRequested = "auth.email_change_requested";
+
+    /// <summary>A wrong current password when changing the email address (counts towards lockout).</summary>
+    public const string EmailChangeFailed = "auth.email_change_failed";
+
+    public const string EmailChanged = "auth.email_changed";
+
+    /// <summary>The previous address reversed a change; every session ends.</summary>
+    public const string EmailChangeUndone = "auth.email_change_undone";
 }
 
 /// <summary>

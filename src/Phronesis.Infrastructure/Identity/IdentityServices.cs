@@ -25,6 +25,11 @@ internal sealed class EfIdentityRepository(PhronesisDbContext db) : IIdentityRep
     public Task<Session?> FindSessionAsync(Guid id, CancellationToken cancellationToken) =>
         db.Set<Session>().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Session>> ActiveSessionsForAsync(Guid userId, DateTimeOffset at, CancellationToken cancellationToken) =>
+        (await db.Set<Session>().Where(s => s.UserId == userId && s.EndedAt == null && s.ExpiresAt > at).ToListAsync(cancellationToken))
+            .Where(s => s.IsActive(at))
+            .ToList();
+
     public Task<Session?> FindSessionByTokenAsync(string tokenHash, CancellationToken cancellationToken) =>
         db.Set<Session>().SingleOrDefaultAsync(s => s.TokenHash == tokenHash, cancellationToken);
 

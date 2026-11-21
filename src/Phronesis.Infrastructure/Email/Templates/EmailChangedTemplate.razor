@@ -1,0 +1,22 @@
+@* Sent to the previous address once a change is confirmed. The undo link is the way back after a takeover,
+   because password resets now go to the new address. *@
+<EmailLayout Title="Your email address was changed" Preview="If this wasn't you, you can undo it from this email.">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">On @When, the email address for your Phronesis Homeschool account was changed to @NewEmail. We will no longer send account emails here.</p>
+    <p style="@EmailLayout.Paragraph">If you made this change, you don't need to do anything.</p>
+    <p style="@EmailLayout.Paragraph">If you didn't, someone may have access to your account. Undo the change now. This moves the account back to this address, signs everyone out and sends you a link to set a new password:</p>
+    <EmailButton Href="@Link">This wasn't me: undo the change</EmailButton>
+    <p style="@EmailLayout.Paragraph">The link works until @Until.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string NewEmail { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string When { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Until { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

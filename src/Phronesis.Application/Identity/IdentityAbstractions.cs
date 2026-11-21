@@ -54,6 +54,9 @@ public interface IIdentityRepository
 
     Task<Session?> FindSessionAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>The user's sessions that have not ended or run out (idle or absolute) at <paramref name="at"/>.</summary>
+    Task<IReadOnlyList<Session>> ActiveSessionsForAsync(Guid userId, DateTimeOffset at, CancellationToken cancellationToken);
+
     Task<Session?> FindSessionByTokenAsync(string tokenHash, CancellationToken cancellationToken);
 
     /// <summary>The session that once used <paramref name="tokenHash"/> and has since replaced it.</summary>

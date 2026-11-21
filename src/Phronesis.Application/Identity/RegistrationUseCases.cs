@@ -26,6 +26,10 @@ public interface IWebLinks
 
     Uri ForgotPassword();
 
+    Uri ConfirmEmailChange(string token);
+
+    Uri UndoEmailChange(string token);
+
     Uri SignIn();
 }
 
@@ -40,6 +44,15 @@ public interface IIdentityEmails
 
     /// <param name="resetLink">Where to go if the change wasn't them.</param>
     Task SendPasswordChangedAsync(EmailRecipient to, DateTimeOffset changedAt, Uri resetLink, CancellationToken cancellationToken);
+
+    /// <summary>To the new address: confirm it is yours and the account moves to it.</summary>
+    Task SendEmailChangeConfirmationAsync(EmailRecipient to, Uri link, DateTimeOffset expiresAt, CancellationToken cancellationToken);
+
+    /// <summary>To the previous address: the account moved to <paramref name="newEmail"/>, with a link to undo it.</summary>
+    Task SendEmailChangedAsync(EmailRecipient to, string newEmail, DateTimeOffset changedAt, Uri undoLink, DateTimeOffset undoExpiresAt, CancellationToken cancellationToken);
+
+    /// <summary>To the holder of an address someone tried to move another account to. Nothing changed for them.</summary>
+    Task SendEmailInUseAsync(EmailRecipient to, Uri signInLink, CancellationToken cancellationToken);
 
     /// <summary>A change to how the account is protected, with a way back in if it wasn't them.</summary>
     Task SendSecurityAlertAsync(EmailRecipient to, string subject, string message, Uri resetLink, CancellationToken cancellationToken);

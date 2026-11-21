@@ -1,9 +1,9 @@
 {
-  "overallPercent": 16.5,
+  "overallPercent": 17.6,
   "totalWeeks": 44,
   "totals": {
-    "done": 57,
-    "in-progress": 6,
+    "done": 59,
+    "in-progress": 4,
     "blocked": 7,
     "todo": 90
   },
@@ -345,13 +345,13 @@
       "title": "Identity, access & staff",
       "weeks": 3.5,
       "counts": {
-        "done": 6,
-        "in-progress": 6,
+        "done": 8,
+        "in-progress": 4,
         "blocked": 0,
         "todo": 2
       },
       "total": 14,
-      "percent": 42.9,
+      "percent": 57.1,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -363,7 +363,7 @@
         {
           "id": "P2.2",
           "title": "Sessions: rotating hashed refresh tokens, reuse detection, device list, revoke one/all; revoke all on password reset/suspension.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P2.3",
@@ -413,7 +413,7 @@
         {
           "id": "P2.F2",
           "title": "`/account`: profile, password, MFA, sessions, agreements.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P2.F3",

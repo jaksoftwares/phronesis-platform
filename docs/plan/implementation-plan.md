@@ -235,7 +235,7 @@ How it is enforced:
 
 **Backend**
 - [x] P2.1 Users, credentials, email verification (hashed single-use tokens), login with lockout and rate limits, logout.
-- [ ] P2.2 Sessions: rotating hashed refresh tokens, reuse detection, device list, revoke one/all; revoke all on password reset/suspension. <!-- wip -->
+- [x] P2.2 Sessions: rotating hashed refresh tokens, reuse detection, device list, revoke one/all; revoke all on password reset/suspension.
 - [x] P2.3 Password reset and change; password policy; breached-password check.
 - [x] P2.4 MFA (TOTP + recovery codes), mandatory for staff roles.
 - [ ] P2.5 Roles and permissions seeded from code (role model in decisions §9); permission matrix document generated from code; role assignment with separation-of-duties rules; changes audited. <!-- wip -->
@@ -247,7 +247,7 @@ How it is enforced:
 
 **Frontend**
 - [x] P2.F1 Single `/login` with role-based landing; register (learner/guardian entry points), verify email, forgot/reset password, MFA setup and challenge.
-- [ ] P2.F2 `/account`: profile, password, MFA, sessions, agreements. <!-- wip -->
+- [x] P2.F2 `/account`: profile, password, MFA, sessions, agreements.
 - [ ] P2.F3 Staff Console: Users (search, filter, status actions), Roles & permissions (view; edit for Super Admin), Staff & invitations, Security events.
 - [x] P2.F4 Surface guards and 403/404 pages.
 

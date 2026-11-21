@@ -140,4 +140,62 @@ public sealed class UserTests
     [Fact]
     public void Refusals_explain_the_states_in_plain_words() =>
         ActiveUser().Reactivate(Staff, Now).Error!.Message.ShouldBe("An account that is active cannot become active.");
+
+    [Fact]
+    public void Renaming_trims_and_checks_the_length()
+    {
+        var user = ActiveUser();
+
+        user.Rename("  Amina W. Otieno ").IsSuccess.ShouldBeTrue();
+        user.DisplayName.ShouldBe("Amina W. Otieno");
+        user.Rename("   ").Error.ShouldBe(UserErrors.InvalidDisplayName);
+        user.Rename(new string('a', User.MaxDisplayNameLength + 1)).Error.ShouldBe(UserErrors.InvalidDisplayName);
+        user.DisplayName.ShouldBe("Amina W. Otieno");
+    }
+
+    [Fact]
+    public void Asking_to_change_email_changes_nothing_until_confirmed()
+    {
+        var user = ActiveUser();
+
+        user.RequestEmailChange(EmailAddress.Create("amina@new.example").Value, Now).IsSuccess.ShouldBeTrue();
+
+        user.Email.ShouldBe("Amina.Otieno@Example.co.ke");
+        user.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<EmailChangeRequested>().NewEmail.ShouldBe("amina@new.example");
+    }
+
+    [Fact]
+    public void The_same_address_in_other_letter_case_is_not_a_change()
+    {
+        var user = ActiveUser();
+
+        user.RequestEmailChange(EmailAddress.Create("amina.otieno@example.co.ke").Value, Now).Error.ShouldBe(UserErrors.SameEmail);
+        user.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Changing_email_switches_the_address_and_remembers_the_previous_one()
+    {
+        var user = ActiveUser();
+        var later = Now.AddHours(1);
+
+        user.ChangeEmail(EmailAddress.Create("Amina@New.example").Value, later).IsSuccess.ShouldBeTrue();
+
+        user.Email.ShouldBe("Amina@New.example");
+        user.NormalizedEmail.ShouldBe("amina@new.example");
+        user.EmailVerifiedAt.ShouldBe(later);
+        var changed = user.DomainEvents.ShouldHaveSingleItem().ShouldBeOfType<EmailChanged>();
+        changed.PreviousEmail.ShouldBe("Amina.Otieno@Example.co.ke");
+        changed.NewEmail.ShouldBe("Amina@New.example");
+        changed.Undone.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Only_an_active_account_can_change_its_email()
+    {
+        var user = NewUser();
+
+        user.RequestEmailChange(EmailAddress.Create("amina@new.example").Value, Now).IsFailure.ShouldBeTrue();
+        user.ChangeEmail(EmailAddress.Create("amina@new.example").Value, Now).IsFailure.ShouldBeTrue();
+    }
 }
