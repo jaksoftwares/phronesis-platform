@@ -819,6 +819,92 @@
         }
       }
     },
+    "/api/v1/admin/security-events": {
+      "get": {
+        "tags": [
+          "Staff Console: security"
+        ],
+        "summary": "Security events, newest first; filter by person and event type",
+        "operationId": "ListSecurityEvents",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfSecurityEventItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/security-events/types": {
+      "get": {
+        "tags": [
+          "Staff Console: security"
+        ],
+        "summary": "Every security event code",
+        "operationId": "ListSecurityEventTypes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/invitation": {
       "post": {
         "tags": [
@@ -3161,6 +3247,24 @@
           }
         }
       },
+      "PageEnvelopeOfSecurityEventItem": {
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityEventItem"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
       "PageEnvelopeOfUserListItem": {
         "required": [
           "data",
@@ -3502,6 +3606,67 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SecurityEventItem": {
+        "required": [
+          "id",
+          "type",
+          "occurredAt",
+          "userId",
+          "userName",
+          "userEmail",
+          "ipAddress",
+          "device",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "userName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ipAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "device": {
+            "type": "string"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3859,6 +4024,9 @@
     },
     {
       "name": "Staff Console: staff"
+    },
+    {
+      "name": "Staff Console: security"
     },
     {
       "name": "Authentication"

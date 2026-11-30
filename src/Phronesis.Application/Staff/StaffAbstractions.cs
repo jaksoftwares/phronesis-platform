@@ -86,8 +86,17 @@ public sealed record InvitationRecord(StaffInvitation Invitation, string? Depart
 
 public sealed record DepartmentItem(Guid Id, string Name, int StaffCount);
 
+public sealed record SecurityEventFilter(Guid? UserId, string? Type, PageRequest Page);
+
+/// <param name="Device">A readable browser description, e.g. "Chrome on Android".</param>
+public sealed record SecurityEventItem(
+    Guid Id, string Type, DateTimeOffset OccurredAt, Guid? UserId, string? UserName, string? UserEmail, string? IpAddress, string Device, string? Detail);
+
 public interface IStaffDirectory
 {
+    /// <summary>Newest first.</summary>
+    Task<PagedResult<SecurityEventItem>> ListSecurityEventsAsync(SecurityEventFilter filter, CancellationToken cancellationToken);
+
     Task<PagedResult<UserListItem>> ListUsersAsync(UserFilter filter, CancellationToken cancellationToken);
 
     Task<UserRecord?> GetUserAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);

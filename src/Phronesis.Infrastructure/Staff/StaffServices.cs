@@ -100,6 +100,40 @@ internal sealed class EfStaffDirectory(PhronesisDbContext db) : IStaffDirectory
             total);
     }
 
+    public async Task<PagedResult<SecurityEventItem>> ListSecurityEventsAsync(SecurityEventFilter filter, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var events = db.Set<SecurityEvent>().AsNoTracking();
+        if (filter.UserId is { } userId)
+        {
+            events = events.Where(e => e.UserId == userId);
+        }
+
+        if (filter.Type is { } type)
+        {
+            events = events.Where(e => e.Type == type);
+        }
+
+        var total = await events.LongCountAsync(cancellationToken);
+        var page = await events.OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id)
+            .Skip(filter.Page.Skip).Take(filter.Page.Size)
+            .Select(e => new
+            {
+                Event = e,
+                Name = db.Set<User>().Where(u => u.Id == e.UserId).Select(u => u.DisplayName).FirstOrDefault(),
+                Email = db.Set<User>().Where(u => u.Id == e.UserId).Select(u => u.Email).FirstOrDefault(),
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<SecurityEventItem>(
+            page.Select(x => new SecurityEventItem(
+                x.Event.Id, x.Event.Type, x.Event.OccurredAt, x.Event.UserId, x.Name, x.Email,
+                x.Event.IpAddress, Application.Identity.DeviceNames.Describe(x.Event.UserAgent), x.Event.Detail)).ToList(),
+            filter.Page.Page,
+            filter.Page.Size,
+            total);
+    }
+
     public async Task<UserRecord?> GetUserAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken)
     {
         var user = await db.Set<User>().AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancellationToken);

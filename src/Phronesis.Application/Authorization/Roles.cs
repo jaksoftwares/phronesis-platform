@@ -40,6 +40,7 @@ public static class Roles
         [
             Authorization.Permissions.Roles.Assign,
             Authorization.Permissions.Roles.View,
+            Authorization.Permissions.Security.ViewEvents,
             Authorization.Permissions.Staff.Manage,
             Authorization.Permissions.Users.Suspend,
             Authorization.Permissions.Users.View,

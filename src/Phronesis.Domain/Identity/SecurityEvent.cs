@@ -5,6 +5,14 @@ namespace Phronesis.Domain.Identity;
 /// <summary>Stable codes for security events. Never rename one that has shipped (reports and alerts use them).</summary>
 public static class SecurityEventTypes
 {
+    /// <summary>Every code below, for filters in the Staff Console.</summary>
+    public static IReadOnlyList<string> All { get; } = typeof(SecurityEventTypes)
+        .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+        .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+        .Select(f => (string)f.GetRawConstantValue()!)
+        .Order(StringComparer.Ordinal)
+        .ToList();
+
     public const string SignInSucceeded = "auth.sign_in_succeeded";
 
     /// <summary>Wrong password, or no such account (the user ID is then empty).</summary>

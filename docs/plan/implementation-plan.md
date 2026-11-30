@@ -242,13 +242,13 @@ How it is enforced:
 - [x] P2.6 Staff: departments, staff profiles, **invitation flow** (email link to set password + MFA — no temporary passwords in responses), suspend/reactivate.
 - [x] P2.7 Account status (pending/active/suspended/deactivated) separate from profile statuses.
 - [x] P2.8 Agreements framework: versioned legal documents and acceptance records (terms, privacy; teacher agreement later).
-- [ ] P2.9 Security events log (login success/failure, MFA changes, role changes) and audit for all admin actions. <!-- wip -->
+- [x] P2.9 Security events log (login success/failure, MFA changes, role changes) and audit for all admin actions.
 - [x] P2.10 Transactional emails: verify email, reset password, staff invitation, security alerts.
 
 **Frontend**
 - [x] P2.F1 Single `/login` with role-based landing; register (learner/guardian entry points), verify email, forgot/reset password, MFA setup and challenge.
 - [x] P2.F2 `/account`: profile, password, MFA, sessions, agreements.
-- [ ] P2.F3 Staff Console: Users (search, filter, status actions), Roles & permissions (view; edit for Super Admin), Staff & invitations, Security events. <!-- wip -->
+- [x] P2.F3 Staff Console: Users (search, filter, status actions), Roles & permissions (view; edit for Super Admin), Staff & invitations, Security events.
 - [x] P2.F4 Surface guards and 403/404 pages.
 
 **Exit criteria:** authorization matrix covers 100 % of Phase 2 endpoints; refresh token never readable by JavaScript (verified); staff cannot reach the console without MFA; every role change appears in the audit log; E2E: register → verify → login → MFA (staff) → logout.

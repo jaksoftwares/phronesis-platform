@@ -128,6 +128,10 @@ public static class AuthorizationMatrix
         Staff("DELETE", "/api/v1/admin/users/{id:guid}/roles/{role}", $"/api/v1/admin/users/{Nobody}/roles/support_agent", [Roles.SuperAdmin, Roles.Admin]),
         Staff("POST", "/api/v1/admin/users/{id:guid}/two-step/reset", $"/api/v1/admin/users/{Nobody}/two-step/reset", [Roles.SuperAdmin]),
 
+        // Staff Console: security events
+        Staff("GET", "/api/v1/admin/security-events/", "/api/v1/admin/security-events", StaffManage),
+        Staff("GET", "/api/v1/admin/security-events/types", "/api/v1/admin/security-events/types", StaffManage),
+
         // Staff Console: staff, departments and invitations
         Staff("GET", "/api/v1/admin/departments", "/api/v1/admin/departments", StaffManage),
         Staff("POST", "/api/v1/admin/departments", "/api/v1/admin/departments", StaffManage, body: new { name = "" }),

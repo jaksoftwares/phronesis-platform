@@ -336,4 +336,26 @@ public sealed class StaffTests(IdentityFactory factory) : IClassFixture<Identity
         (await _admin.PostAsJsonAsync("/api/v1/admin/departments", new { name }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Created);
         (await _admin.PostAsJsonAsync("/api/v1/admin/departments", new { name = name.ToUpperInvariant() }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
+
+    [Fact]
+    public async Task Security_events_can_be_read_for_one_person_and_filtered_by_type()
+    {
+        var person = await Person(staff: false, Roles.Learner);
+        await SignedIn(person.Email);
+        (await _admin.PostAsJsonAsync($"/api/v1/admin/users/{person.Id}/suspend", new { reason = "Testing" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var all = await _admin.GetFromJsonAsync<JsonElement>($"/api/v1/admin/security-events?userId={person.Id}", Ct);
+        var types = all.GetProperty("data").EnumerateArray().Select(e => e.GetProperty("type").GetString()).ToList();
+        types[0].ShouldBe(SecurityEventTypes.AccountSuspended, "newest first");
+        types.ShouldContain(SecurityEventTypes.SignInSucceeded);
+        all.GetProperty("data")[0].GetProperty("userName").GetString().ShouldBe("Wanjiru Kamau");
+
+        var signIns = await _admin.GetFromJsonAsync<JsonElement>(
+            $"/api/v1/admin/security-events?userId={person.Id}&type={SecurityEventTypes.SignInSucceeded}", Ct);
+        signIns.GetProperty("data").EnumerateArray().ShouldAllBe(e => e.GetProperty("type").GetString() == SecurityEventTypes.SignInSucceeded);
+        (await _admin.GetFromJsonAsync<JsonElement>($"/api/v1/admin/security-events?userId={person.Id}&type=no.such_type", Ct))
+            .GetProperty("data").GetArrayLength().ShouldBe(0);
+
+        (await _admin.GetFromJsonAsync<string[]>("/api/v1/admin/security-events/types", Ct))!.ShouldContain(SecurityEventTypes.RoleGranted);
+    }
 }

@@ -29,6 +29,20 @@ internal sealed class StaffEndpoints : IEndpointModule
         MapUsers(api.MapGroup("/admin/users").WithTags("Staff Console: users"));
         MapStaff(api.MapGroup("/admin").WithTags("Staff Console: staff").RequirePermission(Permissions.Staff.Manage));
 
+        var events = api.MapGroup("/admin/security-events").WithTags("Staff Console: security").RequirePermission(Permissions.Security.ViewEvents);
+
+        events.MapGet("/", async (Guid? userId, string? type, int? page, int? size, IQueryHandler<ListSecurityEvents, PagedResult<SecurityEventItem>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListSecurityEvents(userId, type, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListSecurityEvents")
+            .WithSummary("Security events, newest first; filter by person and event type")
+            .Produces<PageEnvelope<SecurityEventItem>>();
+
+        events.MapGet("/types", async (IQueryHandler<ListSecurityEventTypes, IReadOnlyList<string>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListSecurityEventTypes(), ct)).ToOk())
+            .WithName("ListSecurityEventTypes")
+            .WithSummary("Every security event code")
+            .Produces<IReadOnlyList<string>>();
+
         // The invited person, before they have an account. The emailed token is the credential.
         var invitation = api.MapGroup("/auth/invitation").WithTags("Authentication").AllowAnonymous().RequireRateLimiting(RateLimits.Auth);
 

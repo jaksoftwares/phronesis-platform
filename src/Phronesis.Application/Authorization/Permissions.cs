@@ -58,6 +58,9 @@ public static class Permissions
     {
         [Description("Reset someone's two-step verification so they set it up again (lost phone, no recovery codes).")]
         public const string ResetMfa = "security.reset_mfa";
+
+        [Description("See sign-in activity and account security events, with the address and browser used.")]
+        public const string ViewEvents = "security.view_events";
     }
 
     private static readonly Lazy<IReadOnlyList<PermissionDefinition>> Definitions = new(Discover);
