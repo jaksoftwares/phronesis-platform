@@ -43,11 +43,18 @@ public sealed class IdentityFactory(PostgresFixture postgres) : ApiFactory(postg
         });
     }
 
-    /// <summary>Runs the outbox once, as the background dispatcher would (it is off in tests).</summary>
+    /// <summary>Runs the outbox until it is empty, as the background dispatcher would (it is off in tests).</summary>
     public async Task DispatchOutboxAsync()
     {
-        await using var scope = Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<Phronesis.Infrastructure.Jobs.OutboxProcessor>().DispatchBatchAsync(500, CancellationToken.None);
+        // Other test classes share the database and leave messages behind, so one batch may not reach this test's.
+        while (true)
+        {
+            await using var scope = Services.CreateAsyncScope();
+            if (await scope.ServiceProvider.GetRequiredService<Phronesis.Infrastructure.Jobs.OutboxProcessor>().DispatchBatchAsync(500, CancellationToken.None) == 0)
+            {
+                return;
+            }
+        }
     }
 }
 

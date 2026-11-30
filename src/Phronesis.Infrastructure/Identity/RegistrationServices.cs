@@ -31,8 +31,10 @@ public sealed class WebOptions : IValidatableObject
     }
 }
 
-internal sealed class WebLinks(IOptions<WebOptions> options) : IWebLinks
+internal sealed class WebLinks(IOptions<WebOptions> options) : IWebLinks, Application.Staff.IStaffLinks
 {
+    public Uri AcceptInvitation(string token) => new($"{options.Value.BaseUrl}/accept-invitation?token={Uri.EscapeDataString(token)}");
+
     public Uri VerifyEmail(string token) => new($"{options.Value.BaseUrl}/verify-email?token={Uri.EscapeDataString(token)}");
 
     public Uri ResetPassword(string token) => new($"{options.Value.BaseUrl}/reset-password?token={Uri.EscapeDataString(token)}");

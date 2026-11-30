@@ -4,7 +4,7 @@ namespace Phronesis.Domain.Access;
 
 /// <summary>
 /// A person holds a role. Refers to the user by ID only (modules never share entity types).
-/// Assigning and removing roles, with separation-of-duties rules, arrives with the Staff module.
+/// Who may assign or remove which role (separation of duties) is decided by the Staff Console's use cases.
 /// </summary>
 public sealed class RoleAssignment : AggregateRoot
 {
@@ -41,6 +41,12 @@ public sealed class RoleAssignment : AggregateRoot
         assignment.Raise(new RoleAssigned(userId, role.Key, assignedBy, at));
         return assignment;
     }
+
+    /// <summary>Records who took the role away; the caller then deletes the assignment.</summary>
+    public void Remove(string roleKey, Guid removedBy, DateTimeOffset at) =>
+        Raise(new RoleRemoved(UserId, roleKey, removedBy, at));
 }
 
 public sealed record RoleAssigned(Guid UserId, string RoleKey, Guid? AssignedBy, DateTimeOffset At) : DomainEvent(At);
+
+public sealed record RoleRemoved(Guid UserId, string RoleKey, Guid RemovedBy, DateTimeOffset At) : DomainEvent(At);

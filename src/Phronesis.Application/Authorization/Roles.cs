@@ -37,7 +37,13 @@ public static class Roles
         "Day-to-day operations: users, classes and configuration.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Roles.View]);
+        [
+            Authorization.Permissions.Roles.Assign,
+            Authorization.Permissions.Roles.View,
+            Authorization.Permissions.Staff.Manage,
+            Authorization.Permissions.Users.Suspend,
+            Authorization.Permissions.Users.View,
+        ]);
 
     public static readonly RoleDefinition FinanceAdmin = new(
         "finance_admin",
@@ -69,7 +75,7 @@ public static class Roles
         "Help-desk tickets and account assistance. No financial or academic decisions.",
         RoleKind.Staff,
         MaxHolders: null,
-        []);
+        [Authorization.Permissions.Users.View]);
 
     public static readonly RoleDefinition SafeguardingLead = new(
         "safeguarding_lead",
@@ -77,7 +83,7 @@ public static class Roles
         "Safeguarding concerns, restrictions and incident handling.",
         RoleKind.Staff,
         MaxHolders: null,
-        []);
+        [Authorization.Permissions.Users.View]);
 
     public static readonly RoleDefinition Teacher = new(
         "teacher",
@@ -105,6 +111,9 @@ public static class Roles
 
     public static readonly IReadOnlyList<RoleDefinition> All =
         [SuperAdmin, Admin, FinanceAdmin, AcademicReviewer, ContentManager, SupportAgent, SafeguardingLead, Teacher, Learner, Guardian];
+
+    /// <summary>Only a Super Admin may give or take away these roles, or act on the accounts that hold them.</summary>
+    public static readonly IReadOnlyList<RoleDefinition> Privileged = [SuperAdmin, Admin];
 
     private static readonly FrozenDictionary<string, RoleDefinition> ByKey = All.ToFrozenDictionary(r => r.Key, StringComparer.Ordinal);
 

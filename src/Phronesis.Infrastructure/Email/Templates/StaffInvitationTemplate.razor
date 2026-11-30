@@ -1,0 +1,21 @@
+@* A staff invitation. The person sets their own password from the link; no password is ever sent. *@
+<EmailLayout Title="You're invited to join Phronesis Homeschool staff" Preview="Set your password to accept the invitation.">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">@InvitedBy has invited you to join the Phronesis Homeschool team as: @Roles.</p>
+    <p style="@EmailLayout.Paragraph">To accept, choose your password:</p>
+    <EmailButton Href="@Link">Accept and set my password</EmailButton>
+    <p style="@EmailLayout.Paragraph">The link works once, until @Until. When you first sign in, you'll also set up two-step verification with an authenticator app on your phone. Staff accounts always use it.</p>
+    <p style="@EmailLayout.Paragraph">If you weren't expecting this, ignore this email. No account is made unless you accept.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string InvitedBy { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Roles { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Until { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

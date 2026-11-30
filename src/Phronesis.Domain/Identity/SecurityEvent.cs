@@ -61,6 +61,20 @@ public static class SecurityEventTypes
 
     /// <summary>The previous address reversed a change; every session ends.</summary>
     public const string EmailChangeUndone = "auth.email_change_undone";
+
+    /// <summary>Staff cleared the account's authenticator app; it is set up again at the next sign-in.</summary>
+    public const string MfaResetByStaff = "auth.mfa_reset_by_staff";
+
+    public const string RoleGranted = "access.role_granted";
+
+    public const string RoleRemoved = "access.role_removed";
+
+    public const string AccountSuspended = "account.suspended";
+
+    public const string AccountReactivated = "account.reactivated";
+
+    /// <summary>A staff invitation was accepted and the account created.</summary>
+    public const string StaffInvitationAccepted = "account.staff_invitation_accepted";
 }
 
 /// <summary>

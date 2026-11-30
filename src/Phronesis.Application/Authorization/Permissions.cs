@@ -34,6 +34,30 @@ public static class Permissions
     {
         [Description("See roles, the permissions each one grants and how many people hold it.")]
         public const string View = "roles.view";
+
+        [Description("Give staff roles to staff members and take them away. Only Super Admins can give or remove the Super Admin and Admin roles.")]
+        public const string Assign = "roles.assign";
+    }
+
+    public static class Users
+    {
+        [Description("Find people and see their account status, roles and sign-in details.")]
+        public const string View = "users.view";
+
+        [Description("Suspend an account, with a reason, and reactivate it.")]
+        public const string Suspend = "users.suspend";
+    }
+
+    public static class Staff
+    {
+        [Description("Invite staff, keep departments and staff profiles up to date.")]
+        public const string Manage = "staff.manage";
+    }
+
+    public static class Security
+    {
+        [Description("Reset someone's two-step verification so they set it up again (lost phone, no recovery codes).")]
+        public const string ResetMfa = "security.reset_mfa";
     }
 
     private static readonly Lazy<IReadOnlyList<PermissionDefinition>> Definitions = new(Discover);

@@ -97,6 +97,12 @@ public sealed class Authenticator : AggregateRoot
     }
 
     /// <summary>Raised just before the authenticator is removed, so the holder is told.</summary>
+    /// <summary>
+    /// Staff clear the authenticator (lost phone, no recovery codes). The caller deletes it; the person
+    /// sets two-step verification up again at their next sign-in (staff) or when they choose (members).
+    /// </summary>
+    public void ResetByStaff(Guid by, DateTimeOffset at) => Raise(new MfaResetByStaff(UserId, by, at));
+
     public void Disable(DateTimeOffset at)
     {
         if (!IsConfirmed)
@@ -191,5 +197,7 @@ public sealed class MfaChallenge : AggregateRoot
 public sealed record MfaEnabled(Guid UserId, DateTimeOffset At) : DomainEvent(At);
 
 public sealed record MfaDisabled(Guid UserId, DateTimeOffset At) : DomainEvent(At);
+
+public sealed record MfaResetByStaff(Guid UserId, Guid ResetBy, DateTimeOffset At) : DomainEvent(At);
 
 public sealed record RecoveryCodeUsed(Guid UserId, int CodesLeft, DateTimeOffset At) : DomainEvent(At);

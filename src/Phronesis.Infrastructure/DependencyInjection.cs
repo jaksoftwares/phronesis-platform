@@ -70,6 +70,12 @@ public static class DependencyInjection
         });
         services.AddScoped<Application.Compliance.ILegalDocumentRepository, EfLegalDocumentRepository>();
 
+        services.AddScoped<Application.Staff.IStaffRepository, Staff.EfStaffRepository>();
+        services.AddScoped<Application.Staff.IRoleAssignmentRepository, Staff.EfRoleAssignmentRepository>();
+        services.AddScoped<Application.Staff.IStaffDirectory, Staff.EfStaffDirectory>();
+        services.AddScoped<Application.Staff.IStaffEmails, Staff.RazorStaffEmails>();
+        services.AddSingleton<Application.Staff.IStaffLinks>(sp => (WebLinks)sp.GetRequiredService<IWebLinks>());
+
         services.AddReadinessChecks();
         return services;
     }

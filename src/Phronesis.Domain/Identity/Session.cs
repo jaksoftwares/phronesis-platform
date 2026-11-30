@@ -17,6 +17,7 @@ public enum SessionEndReason
     /// <summary>The person ended it from their device list, or ended all other sessions.</summary>
     RevokedByUser,
 
+    /// <summary>Staff suspended the account, removed a role or reset two-step verification.</summary>
     RevokedByStaff,
 
     /// <summary>The previous holder of the email address reversed a change they did not make.</summary>

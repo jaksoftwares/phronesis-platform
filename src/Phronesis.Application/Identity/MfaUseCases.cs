@@ -437,8 +437,13 @@ internal sealed class DisableMfaHandler(ICurrentUser current, IMfaRepository mfa
 // ---------- security alerts ----------
 
 internal sealed class AlertOnMfaChanges(IIdentityRepository identity, IIdentityEmails emails, IWebLinks links)
-    : IDomainEventHandler<MfaEnabled>, IDomainEventHandler<MfaDisabled>, IDomainEventHandler<RecoveryCodeUsed>
+    : IDomainEventHandler<MfaEnabled>, IDomainEventHandler<MfaDisabled>, IDomainEventHandler<RecoveryCodeUsed>, IDomainEventHandler<MfaResetByStaff>
 {
+    public Task Handle(MfaResetByStaff domainEvent, CancellationToken cancellationToken) =>
+        Send(domainEvent.UserId, "Your two-step verification was reset",
+            "Phronesis staff reset two-step verification on your account, as you asked, and signed you out everywhere. Next time you sign in, you'll add your authenticator app again.",
+            cancellationToken);
+
     public Task Handle(MfaEnabled domainEvent, CancellationToken cancellationToken) =>
         Send(domainEvent.UserId, "Two-step verification is on",
             "Two-step verification was turned on for your Phronesis Homeschool account. From now on, signing in needs a code from your authenticator app.",

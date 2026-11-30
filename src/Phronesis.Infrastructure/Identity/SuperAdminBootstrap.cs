@@ -64,6 +64,7 @@ internal sealed partial class SuperAdminBootstrap(
         db.Add(user);
         db.Add(PasswordCredential.Create(user.Id, hasher.Hash(password!), now));
         db.Add(RoleAssignment.Create(user.Id, role, assignedBy: null, now));
+        db.Add(Domain.Staff.StaffProfile.Create(user.Id, departmentId: null, jobTitle: null, invitedBy: null, now).Value);
         audit.Record("access.super_admin_bootstrapped", nameof(User), user.Id.ToString(), after: new { user.DisplayName, Role = role.Key });
         await db.SaveChangesAsync(cancellationToken);
 

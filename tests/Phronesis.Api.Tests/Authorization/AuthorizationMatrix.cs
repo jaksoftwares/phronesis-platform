@@ -50,6 +50,11 @@ public sealed record EndpointExpectation(
 /// </summary>
 public static class AuthorizationMatrix
 {
+    // Declared before Rows: static fields initialise in order.
+    private static readonly RoleDefinition[] UsersView = [Roles.SuperAdmin, Roles.Admin, Roles.SupportAgent, Roles.SafeguardingLead];
+
+    private static readonly RoleDefinition[] StaffManage = [Roles.SuperAdmin, Roles.Admin];
+
     public static readonly IReadOnlyList<EndpointExpectation> Rows =
     [
         // Platform
@@ -114,10 +119,34 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/admin/legal-documents/", "/api/v1/admin/legal-documents", [Roles.SuperAdmin]),
         Staff("POST", "/api/v1/admin/legal-documents/", "/api/v1/admin/legal-documents", [Roles.SuperAdmin], body: new { kind = "Terms", title = "", body = "" }),
 
+        // Staff Console: users (unknown IDs answer 404 and empty forms 400 once past the permission check)
+        Staff("GET", "/api/v1/admin/users/", "/api/v1/admin/users", UsersView),
+        Staff("GET", "/api/v1/admin/users/{id:guid}", $"/api/v1/admin/users/{Nobody}", UsersView),
+        Staff("POST", "/api/v1/admin/users/{id:guid}/suspend", $"/api/v1/admin/users/{Nobody}/suspend", [Roles.SuperAdmin, Roles.Admin], body: new { reason = "" }),
+        Staff("POST", "/api/v1/admin/users/{id:guid}/reactivate", $"/api/v1/admin/users/{Nobody}/reactivate", [Roles.SuperAdmin, Roles.Admin]),
+        Staff("POST", "/api/v1/admin/users/{id:guid}/roles", $"/api/v1/admin/users/{Nobody}/roles", [Roles.SuperAdmin, Roles.Admin], body: new { role = "" }),
+        Staff("DELETE", "/api/v1/admin/users/{id:guid}/roles/{role}", $"/api/v1/admin/users/{Nobody}/roles/support_agent", [Roles.SuperAdmin, Roles.Admin]),
+        Staff("POST", "/api/v1/admin/users/{id:guid}/two-step/reset", $"/api/v1/admin/users/{Nobody}/two-step/reset", [Roles.SuperAdmin]),
+
+        // Staff Console: staff, departments and invitations
+        Staff("GET", "/api/v1/admin/departments", "/api/v1/admin/departments", StaffManage),
+        Staff("POST", "/api/v1/admin/departments", "/api/v1/admin/departments", StaffManage, body: new { name = "" }),
+        Staff("PATCH", "/api/v1/admin/departments/{id:guid}", $"/api/v1/admin/departments/{Nobody}", StaffManage, body: new { name = "" }),
+        Staff("GET", "/api/v1/admin/staff", "/api/v1/admin/staff", StaffManage),
+        Staff("PATCH", "/api/v1/admin/staff/{userId:guid}", $"/api/v1/admin/staff/{Nobody}", StaffManage, body: new { departmentId = (Guid?)null, jobTitle = (string?)null }),
+        Staff("GET", "/api/v1/admin/staff/invitations", "/api/v1/admin/staff/invitations", StaffManage),
+        Staff("POST", "/api/v1/admin/staff/invitations", "/api/v1/admin/staff/invitations", StaffManage, body: new { email = "", displayName = "", roles = Array.Empty<string>() }),
+        Staff("POST", "/api/v1/admin/staff/invitations/{id:guid}/resend", $"/api/v1/admin/staff/invitations/{Nobody}/resend", StaffManage),
+        Staff("POST", "/api/v1/admin/staff/invitations/{id:guid}/revoke", $"/api/v1/admin/staff/invitations/{Nobody}/revoke", StaffManage),
+        Public("POST", "/api/v1/auth/invitation/", "/api/v1/auth/invitation", body: new { token = "" }),
+        Public("POST", "/api/v1/auth/invitation/accept", body: new { token = "", password = "" }),
+
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),
         Staff("GET", "/api/v1/admin/permissions", "/api/v1/admin/permissions", [Roles.SuperAdmin, Roles.Admin]),
     ];
+
+    private const string Nobody = "00000000-0000-0000-0000-000000000001";
 
     /// <summary>For endpoints mapped without an HTTP method (e.g. the jobs dashboard); called with GET.</summary>
     public const string AnyMethod = "*";
