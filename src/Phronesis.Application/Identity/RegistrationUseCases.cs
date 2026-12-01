@@ -10,11 +10,12 @@ using EmailRecipient = Phronesis.Application.Abstractions.EmailAddress;
 
 namespace Phronesis.Application.Identity;
 
-/// <summary>Who is signing up. Teachers apply through the Teacher Arena (Phase 3) and staff are invited.</summary>
+/// <summary>Who is signing up. Staff are invited. Teacher sign-up opens with the teacher-applications module.</summary>
 public enum AccountType
 {
     Learner,
     Guardian,
+    Teacher,
 }
 
 /// <summary>Links the API puts in emails. They point at the web app (<c>Web:BaseUrl</c>).</summary>
@@ -107,6 +108,10 @@ public static class RegistrationErrors
     /// <summary>Sign-up cannot open until Phronesis has published its terms and privacy notice.</summary>
     public static readonly Error NotOpen =
         Error.Conflict("identity.registration_not_open", "Sign-up is not open yet. Please try again later.");
+
+    /// <summary>Teacher accounts open with the teacher-applications module.</summary>
+    public static readonly Error TeachersNotOpen =
+        Error.Conflict("identity.teacher_registration_not_open", "Applications to teach are not open yet. Please try again later.");
 }
 
 internal sealed class RegisterHandler(
@@ -117,11 +122,18 @@ internal sealed class RegisterHandler(
     AgreementStatus agreements,
     ILegalDocumentRepository documents,
     IRequestContext request,
+    Features.IFeatureFlags features,
     IClock clock) : ICommandHandler<Register, RegistrationResponse>
 {
     public async Task<Result<RegistrationResponse>> Handle(Register command, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
+        if (command.AccountType == AccountType.Teacher
+            && !await features.IsEnabledAsync(Features.Features.TeacherApplications.Key, cancellationToken))
+        {
+            return RegistrationErrors.TeachersNotOpen;
+        }
+
         var current = await documents.CurrentOfEachKindAsync(cancellationToken);
         if (!current.Any(d => d.Kind == LegalDocumentKind.Terms) || !current.Any(d => d.Kind == LegalDocumentKind.Privacy))
         {
@@ -167,7 +179,13 @@ internal sealed class RegisterHandler(
 
         identity.Add(user);
         identity.Add(PasswordCredential.Create(user.Id, hash, now));
-        await roles.GrantAsync(user.Id, command.AccountType == AccountType.Guardian ? Authorization.Roles.Guardian : Authorization.Roles.Learner, null, now, cancellationToken);
+        var role = command.AccountType switch
+        {
+            AccountType.Guardian => Authorization.Roles.Guardian,
+            AccountType.Teacher => Authorization.Roles.Teacher,
+            _ => Authorization.Roles.Learner,
+        };
+        await roles.GrantAsync(user.Id, role, null, now, cancellationToken);
         user.RequestVerificationEmail(now);
         return new RegistrationResponse(user.Email);
     }

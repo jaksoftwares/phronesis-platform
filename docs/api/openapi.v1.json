@@ -1898,6 +1898,129 @@
         }
       }
     },
+    "/api/v1/me/teacher-application": {
+      "get": {
+        "tags": [
+          "Teacher Arena"
+        ],
+        "summary": "Your application to teach: where it is, what you've filled in and its history",
+        "operationId": "GetMyTeacherApplication",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/teacher-application/details": {
+      "put": {
+        "tags": [
+          "Teacher Arena"
+        ],
+        "summary": "Step 1: your details, qualifications and experience. The first save starts your application",
+        "operationId": "SaveMyTeacherDetails",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMyTeacherDetails"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/teacher-application/competences": {
+      "put": {
+        "tags": [
+          "Teacher Arena"
+        ],
+        "summary": "Step 2: the grades and subjects you can teach",
+        "operationId": "SaveMyTeacherCompetences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMyTeacherCompetences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/profile": {
       "patch": {
         "tags": [
@@ -3117,7 +3240,8 @@
       "AccountType": {
         "enum": [
           "Learner",
-          "Guardian"
+          "Guardian",
+          "Teacher"
         ]
       },
       "AgreementVersion": {
@@ -3139,6 +3263,44 @@
             "format": "int32"
           }
         }
+      },
+      "ApplicationHistoryItem": {
+        "required": [
+          "status",
+          "at",
+          "byYou",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "byYou": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApplicationStatus": {
+        "enum": [
+          "Draft",
+          "Submitted",
+          "UnderReview",
+          "InterviewScheduled",
+          "ChangesRequested",
+          "Approved",
+          "Rejected"
+        ]
       },
       "AssignRoleRequest": {
         "required": [
@@ -4721,6 +4883,72 @@
           }
         }
       },
+      "SaveMyTeacherCompetences": {
+        "required": [
+          "competences"
+        ],
+        "type": "object",
+        "properties": {
+          "competences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherCompetence"
+            }
+          }
+        }
+      },
+      "SaveMyTeacherDetails": {
+        "required": [
+          "dateOfBirth",
+          "countyCode",
+          "phoneNumber",
+          "bio",
+          "yearsOfExperience",
+          "tscNumber",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "yearsOfExperience": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tscNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherQualification"
+            }
+          }
+        }
+      },
       "SchoolLevel": {
         "enum": [
           "JuniorSchool",
@@ -4938,6 +5166,168 @@
             "type": "string"
           }
         }
+      },
+      "TeacherApplicationResponse": {
+        "required": [
+          "started",
+          "status",
+          "isEditable",
+          "submittedAt",
+          "teacherStatus",
+          "details",
+          "competences",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "isEditable": {
+            "type": "boolean"
+          },
+          "submittedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "teacherStatus": {
+            "$ref": "#/components/schemas/TeacherStatus"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TeacherDetailsResponse"
+              }
+            ]
+          },
+          "competences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherCompetence"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationHistoryItem"
+            }
+          }
+        }
+      },
+      "TeacherCompetence": {
+        "required": [
+          "grade",
+          "subjectCode"
+        ],
+        "type": "object",
+        "properties": {
+          "grade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subjectCode": {
+            "type": "string"
+          }
+        }
+      },
+      "TeacherDetailsResponse": {
+        "required": [
+          "dateOfBirth",
+          "countyCode",
+          "phoneNumber",
+          "bio",
+          "yearsOfExperience",
+          "tscNumber",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "yearsOfExperience": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tscNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherQualification"
+            }
+          }
+        }
+      },
+      "TeacherQualification": {
+        "required": [
+          "title",
+          "institution",
+          "yearCompleted"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "institution": {
+            "type": "string"
+          },
+          "yearCompleted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "TeacherStatus": {
+        "enum": [
+          "Applicant",
+          "Verified",
+          "Onboarding",
+          "Active",
+          "Suspended",
+          "Revoked"
+        ]
       },
       "UpdateLearnerLinkRequest": {
         "required": [
@@ -5215,6 +5605,9 @@
     },
     {
       "name": "Family"
+    },
+    {
+      "name": "Teacher Arena"
     },
     {
       "name": "Access"

@@ -1,11 +1,11 @@
 {
-  "overallPercent": 23.8,
+  "overallPercent": 24.5,
   "totalWeeks": 44,
   "totals": {
-    "done": 69,
-    "in-progress": 1,
+    "done": 70,
+    "in-progress": 3,
     "blocked": 7,
-    "todo": 83
+    "todo": 80
   },
   "currentPhase": 0,
   "phases": [
@@ -432,20 +432,20 @@
       "title": "Learners, guardians, teachers & verification",
       "weeks": 4,
       "counts": {
-        "done": 4,
-        "in-progress": 1,
+        "done": 5,
+        "in-progress": 3,
         "blocked": 0,
-        "todo": 8
+        "todo": 5
       },
       "total": 13,
-      "percent": 30.8,
+      "percent": 38.5,
       "exited": false,
       "state": "In progress",
       "items": [
         {
           "id": "P3.1",
-          "title": "Learner profile (admission number, date of birth, curriculum, current grade, county, status); one canonical learner ID used everywhere (fixes H-02). County is also captured for guardians, teachers and store buyers to support national operations reporting (P10.7).",
-          "status": "in-progress"
+          "title": "Learner profile (admission number, date of birth, curriculum, current grade, county, status); one canonical learner ID used everywhere (fixes H-02). County is also captured for guardians, teachers and store buyers to support national operations reporting (P10.7). Store buyers' county is captured with the buyer account (P7.13).",
+          "status": "done"
         },
         {
           "id": "P3.2",
@@ -460,12 +460,12 @@
         {
           "id": "P3.4",
           "title": "Teacher profile (bio, qualifications, experience, competences per grade/subject, status: Applicant → Verified → Onboarding → Active → Suspended/Revoked).",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P3.5",
           "title": "Teacher application state machine: Draft → Submitted → Under review → (Interview scheduled) → Changes requested → Approved / Rejected; resubmission rules; history.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P3.6",
@@ -495,7 +495,7 @@
         {
           "id": "P3.F2",
           "title": "Teacher Arena: application wizard (profile → competences → documents → review & submit), status tracker, change requests.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P3.F3",

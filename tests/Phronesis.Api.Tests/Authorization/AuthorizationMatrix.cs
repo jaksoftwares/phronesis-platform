@@ -164,6 +164,11 @@ public static class AuthorizationMatrix
         SignedIn("POST", "/api/v1/links/preview", body: new { token = "" }),
         SignedIn("POST", "/api/v1/links/accept", body: new { token = "" }),
 
+        // People: applications to teach
+        Staff("GET", "/api/v1/me/teacher-application/", "/api/v1/me/teacher-application", [Roles.Teacher]),
+        Staff("PUT", "/api/v1/me/teacher-application/details", "/api/v1/me/teacher-application/details", [Roles.Teacher], body: new { }),
+        Staff("PUT", "/api/v1/me/teacher-application/competences", "/api/v1/me/teacher-application/competences", [Roles.Teacher], body: new { competences = Array.Empty<object>() }),
+
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),
         Staff("GET", "/api/v1/admin/permissions", "/api/v1/admin/permissions", [Roles.SuperAdmin, Roles.Admin]),

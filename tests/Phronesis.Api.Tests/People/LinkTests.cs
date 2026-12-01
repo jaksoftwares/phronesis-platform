@@ -49,8 +49,9 @@ public sealed class LinkTests(IdentityFactory factory) : IClassFixture<IdentityF
     private async Task<string> InvitationToken(string to)
     {
         await factory.DispatchOutboxAsync();
-        var message = factory.Emails.To(to)[^1];
-        return Uri.UnescapeDataString(CapturedEmails.LinkIn(message).Query.Split('=', 2)[1]);
+        // The latest invitation, not just the latest email: a "now linked" notice can be sent in the same outbox pass.
+        var link = factory.Emails.To(to).Select(CapturedEmails.LinkIn).Last(l => l.AbsolutePath == "/accept-link");
+        return Uri.UnescapeDataString(link.Query.Split('=', 2)[1]);
     }
 
     private static Task<HttpResponseMessage> Accept(HttpClient client, string token, string? relationship = null, bool primary = false, bool consent = false) =>

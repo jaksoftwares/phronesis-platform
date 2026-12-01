@@ -37,7 +37,8 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `security.reset_mfa` | Reset someone's two-step verification so they set it up again (lost phone, no recovery codes). | ✓ | | | | | | | | | |
 | `security.view_events` | See sign-in activity and account security events, with the address and browser used. | ✓ | ✓ | | | | | | | | |
 | `staff.manage` | Invite staff, keep departments and staff profiles up to date. | ✓ | ✓ | | | | | | | | |
+| `teacher.application` | Fill in your application to teach, and follow it through review. | | | | | | | | ✓ | | |
 | `users.suspend` | Suspend an account, with a reason, and reactivate it. | ✓ | ✓ | | | | | | | | |
 | `users.view` | Find people and see their account status, roles and sign-in details. | ✓ | ✓ | | | | ✓ | ✓ | | | |
 
-Roles without permissions yet (Finance Admin, Academic Reviewer, Content Manager, Teacher) gain them as their modules are built.
+Roles without permissions yet (Finance Admin, Academic Reviewer, Content Manager) gain them as their modules are built.

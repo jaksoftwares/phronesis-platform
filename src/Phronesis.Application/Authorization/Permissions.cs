@@ -42,6 +42,12 @@ public static class Permissions
         public const string Links = "guardian.links";
     }
 
+    public static class Teacher
+    {
+        [Description("Fill in your application to teach, and follow it through review.")]
+        public const string Application = "teacher.application";
+    }
+
     public static class Legal
     {
         [Description("Publish a new version of the terms of use or the privacy notice.")]
@@ -84,8 +90,9 @@ public static class Permissions
     private static readonly Lazy<IReadOnlyList<PermissionDefinition>> Definitions = new(Discover);
     private static readonly Lazy<FrozenSet<string>> AllCodes = new(() => Definitions.Value.Select(d => d.Code).ToFrozenSet(StringComparer.Ordinal));
 
-    /// <summary>A person's own learner or guardian details: only those roles hold them, not staff.</summary>
-    public static IReadOnlyList<string> MemberSelfService { get; } = [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links];
+    /// <summary>A person's own learner, guardian or teacher details: only those roles hold them, not staff.</summary>
+    public static IReadOnlyList<string> MemberSelfService { get; } =
+        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application];
 
     /// <summary>Every permission, ordered by code.</summary>
     public static IReadOnlyList<PermissionDefinition> Catalogue => Definitions.Value;

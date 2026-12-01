@@ -191,6 +191,33 @@ public sealed class RegistrationTests(IdentityFactory factory) : IClassFixture<I
     }
 
     [Fact]
+    public async Task Teacher_sign_up_opens_only_with_teacher_applications()
+    {
+        await PublishBoth();
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE admin.feature_flags SET enabled = false WHERE key = 'teacher-applications'", Ct));
+        factory.Services.GetRequiredService<IFeatureFlags>().Invalidate();
+        var closed = NewEmail();
+        (await Code(await Register(closed, accountType: "Teacher"))).ShouldBe("identity.teacher_registration_not_open");
+        (await InDb(db => db.Set<User>().AnyAsync(u => u.NormalizedEmail == closed, Ct))).ShouldBeFalse();
+
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE admin.feature_flags SET enabled = true WHERE key = 'teacher-applications'", Ct));
+        factory.Services.GetRequiredService<IFeatureFlags>().Invalidate();
+        try
+        {
+            var email = NewEmail();
+            (await Register(email, accountType: "Teacher")).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+            var user = await InDb(db => db.Set<User>().SingleAsync(u => u.NormalizedEmail == email, Ct));
+            (await InDb(db => db.Set<RoleAssignment>().Join(db.Set<Role>(), a => a.RoleId, r => r.Id, (a, r) => new { a.UserId, r.Key })
+                .Where(x => x.UserId == user.Id).Select(x => x.Key).ToListAsync(Ct))).ShouldBe(["teacher"]);
+        }
+        finally
+        {
+            await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE admin.feature_flags SET enabled = false WHERE key = 'teacher-applications'", Ct));
+            factory.Services.GetRequiredService<IFeatureFlags>().Invalidate();
+        }
+    }
+
+    [Fact]
     public async Task Sign_up_refuses_breached_and_personal_passwords_before_looking_up_the_address()
     {
         await PublishBoth();

@@ -59,3 +59,61 @@ internal sealed class GuardianProfileConfiguration : IEntityTypeConfiguration<Gu
         builder.HasIndex(g => g.CountyCode);
     }
 }
+
+internal sealed class TeacherProfileConfiguration : IEntityTypeConfiguration<TeacherProfile>
+{
+    public void Configure(EntityTypeBuilder<TeacherProfile> builder)
+    {
+        builder.ToTable("teachers", Schemas.People);
+        builder.HasKey(t => t.Id);
+        builder.HasIndex(t => t.UserId).IsUnique();
+        builder.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(t => t.PhoneNumber).HasMaxLength(16);
+        builder.Property(t => t.Bio).HasMaxLength(TeacherProfile.MaxBioLength);
+        builder.Property(t => t.TscNumber).HasMaxLength(10);
+        builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
+        builder.HasIndex(t => t.CountyCode);
+        builder.HasIndex(t => t.Status);
+        builder.Ignore(t => t.HasDetails);
+        builder.Ignore(t => t.HasCompetences);
+
+        builder.OwnsMany(t => t.Qualifications, q =>
+        {
+            q.ToJson("qualifications");
+            q.Property(x => x.Title).HasMaxLength(TeacherProfile.MaxTextLength);
+            q.Property(x => x.Institution).HasMaxLength(TeacherProfile.MaxTextLength);
+        });
+        builder.Navigation(t => t.Qualifications).HasField("_qualifications").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.OwnsMany(t => t.Competences, c => c.ToJson("competences"));
+        builder.Navigation(t => t.Competences).HasField("_competences").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class TeacherApplicationConfiguration : IEntityTypeConfiguration<TeacherApplication>
+{
+    public void Configure(EntityTypeBuilder<TeacherApplication> builder)
+    {
+        builder.ToTable("teacher_applications", Schemas.People);
+        builder.HasKey(a => a.Id);
+        builder.HasOne<User>().WithMany().HasForeignKey(a => a.TeacherUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(30);
+        builder.HasIndex(a => new { a.Status, a.SubmittedAt });
+        builder.Ignore(a => a.IsEditable);
+        builder.Ignore(a => a.IsDecided);
+
+        // At most one application in progress per person; decided ones stay for the record.
+        builder.HasIndex(a => a.TeacherUserId).IsUnique().HasFilter("status NOT IN ('Approved', 'Rejected')").HasDatabaseName("ix_teacher_applications_one_open");
+
+        builder.OwnsMany(a => a.History, h =>
+        {
+            h.ToTable("teacher_application_history", Schemas.People);
+            h.WithOwner().HasForeignKey("application_id");
+            h.HasKey(x => x.Id);
+            h.Property(x => x.Id).ValueGeneratedNever();
+            h.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+            h.Property(x => x.Note).HasMaxLength(TeacherApplication.MaxNoteLength);
+        });
+        builder.Navigation(a => a.History).HasField("_history").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}

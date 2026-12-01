@@ -914,6 +914,129 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("learners", "people");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.People.TeacherApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("Submissions")
+                        .HasColumnType("integer")
+                        .HasColumnName("submissions");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<Guid>("TeacherUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_user_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_teacher_applications");
+
+                    b.HasIndex("TeacherUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_teacher_applications_one_open")
+                        .HasFilter("status NOT IN ('Approved', 'Rejected')");
+
+                    b.HasIndex("Status", "SubmittedAt")
+                        .HasDatabaseName("ix_teacher_applications_status_submitted_at");
+
+                    b.ToTable("teacher_applications", "people");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.People.TeacherProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("bio");
+
+                    b.Property<int>("CountyCode")
+                        .HasColumnType("integer")
+                        .HasColumnName("county_code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("DateOfBirth")
+                        .HasColumnType("date")
+                        .HasColumnName("date_of_birth");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("phone_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TscNumber")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("tsc_number");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("YearsOfExperience")
+                        .HasColumnType("integer")
+                        .HasColumnName("years_of_experience");
+
+                    b.HasKey("Id")
+                        .HasName("pk_teachers");
+
+                    b.HasIndex("CountyCode")
+                        .HasDatabaseName("ix_teachers_county_code");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_teachers_status");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_teachers_user_id");
+
+                    b.ToTable("teachers", "people");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Staff.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1479,6 +1602,131 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_learners_users_user_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.People.TeacherApplication", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("TeacherUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_teacher_applications_users_teacher_user_id");
+
+                    b.OwnsMany("Phronesis.Domain.People.ApplicationHistoryEntry", "History", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<Guid>("ActorUserId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("actor_user_id");
+
+                            b1.Property<DateTimeOffset>("At")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("at");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("note");
+
+                            b1.Property<string>("Status")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("status");
+
+                            b1.Property<Guid>("application_id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("application_id");
+
+                            b1.HasKey("Id")
+                                .HasName("pk_teacher_application_history");
+
+                            b1.HasIndex("application_id")
+                                .HasDatabaseName("ix_teacher_application_history_application_id");
+
+                            b1.ToTable("teacher_application_history", "people");
+
+                            b1.WithOwner()
+                                .HasForeignKey("application_id")
+                                .HasConstraintName("fk_teacher_application_history_teacher_applications_applicatio");
+                        });
+
+                    b.Navigation("History");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.People.TeacherProfile", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_teachers_users_user_id");
+
+                    b.OwnsMany("Phronesis.Domain.People.TeacherCompetence", "Competences", b1 =>
+                        {
+                            b1.Property<Guid>("TeacherProfileId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Grade");
+
+                            b1.Property<string>("SubjectCode")
+                                .IsRequired();
+
+                            b1.HasKey("TeacherProfileId", "__synthesizedOrdinal")
+                                .HasName("pk_teachers");
+
+                            b1.ToTable("teachers", "people");
+
+                            b1
+                                .ToJson("competences")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TeacherProfileId")
+                                .HasConstraintName("fk_teachers_teachers_teacher_profile_id");
+                        });
+
+                    b.OwnsMany("Phronesis.Domain.People.TeacherQualification", "Qualifications", b1 =>
+                        {
+                            b1.Property<Guid>("TeacherProfileId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Institution")
+                                .IsRequired()
+                                .HasMaxLength(150);
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(150);
+
+                            b1.Property<int>("YearCompleted");
+
+                            b1.HasKey("TeacherProfileId", "__synthesizedOrdinal")
+                                .HasName("pk_teachers");
+
+                            b1.ToTable("teachers", "people");
+
+                            b1
+                                .ToJson("qualifications")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TeacherProfileId")
+                                .HasConstraintName("fk_teachers_teachers_teacher_profile_id");
+                        });
+
+                    b.Navigation("Competences");
+
+                    b.Navigation("Qualifications");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Staff.StaffInvitation", b =>

@@ -260,11 +260,11 @@ How it is enforced:
 **Gate:** O-02 (minors and guardians).
 
 **Backend**
-- [ ] P3.1 Learner profile (admission number, date of birth, curriculum, current grade, **county**, status); one canonical learner ID used everywhere (fixes H-02). County is also captured for guardians, teachers and store buyers to support national operations reporting (P10.7). <!-- wip -->
+- [x] P3.1 Learner profile (admission number, date of birth, curriculum, current grade, **county**, status); one canonical learner ID used everywhere (fixes H-02). County is also captured for guardians, teachers and store buyers to support national operations reporting (P10.7). Store buyers' county is captured with the buyer account (P7.13).
 - [x] P3.2 Guardian profile; guardian–learner links with relationship, primary payer flag, consent record and visibility permissions; link invitations in both directions with expiry.
 - [x] P3.3 Minor rules per O-02 (consent gate on purchases and live classes).
-- [ ] P3.4 Teacher profile (bio, qualifications, experience, competences per grade/subject, status: Applicant → Verified → Onboarding → Active → Suspended/Revoked).
-- [ ] P3.5 Teacher application state machine: Draft → Submitted → Under review → (Interview scheduled) → Changes requested → Approved / Rejected; resubmission rules; history.
+- [ ] P3.4 Teacher profile (bio, qualifications, experience, competences per grade/subject, status: Applicant → Verified → Onboarding → Active → Suspended/Revoked). <!-- wip -->
+- [ ] P3.5 Teacher application state machine: Draft → Submitted → Under review → (Interview scheduled) → Changes requested → Approved / Rejected; resubmission rules; history. <!-- wip -->
 - [ ] P3.6 Documents: typed (ID, certificates, TSC registration, etc.), validated uploads to private storage, per-document verification status, reviewer-only access with logged views.
 - [ ] P3.7 Reviewer workflow: queue, assignment, completeness checklist, notes, interview scheduling with manual Meet link, decision with reason, notifications to applicant.
 - [ ] P3.8 Teacher agreement acceptance (conduct, safeguarding, content licence); onboarding fee step modelled as a pending requirement (activated in Phase 7).
@@ -272,7 +272,7 @@ How it is enforced:
 
 **Frontend**
 - [x] P3.F1 Learner onboarding (grade, subjects); guardian onboarding and linking flows; consent screens.
-- [ ] P3.F2 Teacher Arena: application wizard (profile → competences → documents → review & submit), status tracker, change requests.
+- [ ] P3.F2 Teacher Arena: application wizard (profile → competences → documents → review & submit), status tracker, change requests. <!-- wip -->
 - [ ] P3.F3 Staff Console → Academic review: applications queue, application detail with document viewer, checklist, interview, decision.
 - [x] P3.F4 Family portal shell: linked learners list and link management.
 

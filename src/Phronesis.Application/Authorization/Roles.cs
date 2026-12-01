@@ -93,7 +93,7 @@ public static class Roles
         "Teacher Arena. Teaching and publishing open only after verification and onboarding.",
         RoleKind.Member,
         MaxHolders: null,
-        []);
+        [Authorization.Permissions.Teacher.Application]);
 
     public static readonly RoleDefinition Learner = new(
         "learner",
