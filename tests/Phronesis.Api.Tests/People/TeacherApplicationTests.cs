@@ -106,6 +106,15 @@ public sealed class TeacherApplicationTests(IdentityFactory factory) : IClassFix
     }
 
     [Fact]
+    public async Task A_details_request_without_a_qualifications_list_is_refused_not_an_error()
+    {
+        var (teacher, _) = await factory.SignInAsAsync(Roles.Teacher);
+        var response = await teacher.PutAsJsonAsync($"{Path}/details", new { dateOfBirth = "1990-05-02", countyCode = 47, phoneNumber = "0712345678", bio = new string('x', 60) }, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Body(response)).GetProperty("errors").GetProperty("qualifications")[0].GetString().ShouldBe("Add at least one qualification.");
+    }
+
+    [Fact]
     public async Task Competences_come_after_the_details_and_must_be_offered_in_the_grade()
     {
         var (teacher, _) = await factory.SignInAsAsync(Roles.Teacher);

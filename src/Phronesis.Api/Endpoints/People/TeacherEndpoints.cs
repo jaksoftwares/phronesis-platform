@@ -81,6 +81,70 @@ internal sealed class TeacherEndpoints : IEndpointModule
             .RequireFeature(Features.TeacherApplications)
             .RequirePermission(Permissions.Teachers.Review);
 
+        review.MapGet("/", async (ReviewStage? stage, bool? mine, int? page, int? size,
+                IQueryHandler<ListTeacherApplications, PagedResult<TeacherApplicationListItem>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListTeacherApplications(stage ?? ReviewStage.Waiting, mine ?? false, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListTeacherApplications")
+            .WithSummary("The review queue: waiting (oldest first), in review, changes requested or decided; optionally only yours")
+            .Produces<PageEnvelope<TeacherApplicationListItem>>();
+
+        review.MapGet("/{applicationId:guid}", async (Guid applicationId, IQueryHandler<GetTeacherApplicationForReview, TeacherApplicationReview> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetTeacherApplicationForReview(applicationId), ct)).ToOk())
+            .WithName("GetTeacherApplicationForReview")
+            .WithSummary("Everything a reviewer needs: details, subjects, documents, checklist, notes, interview, history and what blocks approval")
+            .Produces<TeacherApplicationReview>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        review.MapPost("/{applicationId:guid}/assign", async (Guid applicationId, ICommandHandler<AssignTeacherApplication, TeacherApplicationReview> handler, CancellationToken ct) =>
+                (await handler.Handle(new AssignTeacherApplication(applicationId), ct)).ToOk())
+            .WithName("AssignTeacherApplication")
+            .WithSummary("Take the application: starts the review, or takes it over from another reviewer")
+            .Produces<TeacherApplicationReview>()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        review.MapPut("/{applicationId:guid}/documents/{documentId:guid}/review", async (
+                Guid applicationId, Guid documentId, DocumentReviewRequest body, ICommandHandler<ReviewTeacherDocument, TeacherApplicationReview> handler, CancellationToken ct) =>
+                (await handler.Handle(new ReviewTeacherDocument(applicationId, documentId, body.Accepted, body.Note), ct)).ToOk())
+            .WithName("ReviewTeacherDocument")
+            .WithSummary("Accept a document, or say why it isn't accepted (the applicant sees the reason)")
+            .Produces<TeacherApplicationReview>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        review.MapPut("/{applicationId:guid}/checklist", async (
+                Guid applicationId, ChecklistRequest body, ICommandHandler<SetTeacherApplicationChecklist, TeacherApplicationReview> handler, CancellationToken ct) =>
+                (await handler.Handle(new SetTeacherApplicationChecklist(applicationId, body.Checks), ct)).ToOk())
+            .WithName("SetTeacherApplicationChecklist")
+            .WithSummary("The checklist items confirmed so far")
+            .Produces<TeacherApplicationReview>()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        review.MapPost("/{applicationId:guid}/notes", async (
+                Guid applicationId, NoteRequest body, ICommandHandler<AddTeacherApplicationNote, TeacherApplicationReview> handler, CancellationToken ct) =>
+                (await handler.Handle(new AddTeacherApplicationNote(applicationId, body.Text), ct)).ToOk())
+            .WithName("AddTeacherApplicationNote")
+            .WithSummary("Add an internal note (never shown to the applicant)")
+            .Produces<TeacherApplicationReview>()
+            .ProducesValidationProblem();
+
+        review.MapPut("/{applicationId:guid}/interview", async (
+                Guid applicationId, InterviewRequest body, ICommandHandler<ScheduleTeacherInterview, TeacherApplicationReview> handler, CancellationToken ct) =>
+                (await handler.Handle(new ScheduleTeacherInterview(applicationId, body.At, body.MeetLink), ct)).ToOk())
+            .WithName("ScheduleTeacherInterview")
+            .WithSummary("Invite the applicant to an interview with a Google Meet link, or move it; the applicant is emailed")
+            .Produces<TeacherApplicationReview>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        review.MapPost("/{applicationId:guid}/decision", async (
+                Guid applicationId, DecisionRequest body, ICommandHandler<DecideTeacherApplication, TeacherApplicationReview> handler, CancellationToken ct) =>
+                (await handler.Handle(new DecideTeacherApplication(applicationId, body.Decision, body.Note), ct)).ToOk())
+            .WithName("DecideTeacherApplication")
+            .WithSummary("Request changes, approve or reject, with the reason the applicant will read")
+            .Produces<TeacherApplicationReview>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         review.MapGet("/{applicationId:guid}/documents/{documentId:guid}/file", async (
                 Guid applicationId,
                 Guid documentId,
@@ -111,3 +175,13 @@ internal sealed class TeacherEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 }
+
+public sealed record DocumentReviewRequest(bool Accepted, string? Note);
+
+public sealed record ChecklistRequest(IReadOnlyList<ReviewCheck> Checks);
+
+public sealed record NoteRequest(string Text);
+
+public sealed record InterviewRequest(DateTimeOffset At, string MeetLink);
+
+public sealed record DecisionRequest(ReviewDecision Decision, string Note);

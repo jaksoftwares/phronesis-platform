@@ -115,6 +115,21 @@ internal sealed class TeacherApplicationConfiguration : IEntityTypeConfiguration
             h.Property(x => x.Note).HasMaxLength(TeacherApplication.MaxNoteLength);
         });
         builder.Navigation(a => a.History).HasField("_history").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.OwnsMany(a => a.Notes, n =>
+        {
+            n.ToTable("teacher_application_notes", Schemas.People);
+            n.WithOwner().HasForeignKey("application_id");
+            n.HasKey(x => x.Id);
+            n.Property(x => x.Id).ValueGeneratedNever();
+            n.Property(x => x.Text).HasMaxLength(TeacherApplication.MaxNoteLength);
+        });
+        builder.Navigation(a => a.Notes).HasField("_notes").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.Ignore(a => a.Checks);
+        builder.PrimitiveCollection<List<string>>("_checks").HasColumnName("checks");
+        builder.Property(a => a.MeetLink).HasMaxLength(200);
+        builder.HasIndex(a => a.AssignedReviewerId);
     }
 }
 

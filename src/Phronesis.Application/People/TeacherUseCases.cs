@@ -90,12 +90,13 @@ public sealed record TeacherApplicationResponse(
     IReadOnlyList<TeacherCompetence> Competences,
     IReadOnlyList<TeacherDocumentItem> Documents,
     IReadOnlyList<RequiredDocument> RequiredDocuments,
-    IReadOnlyList<ApplicationHistoryItem> History);
+    IReadOnlyList<ApplicationHistoryItem> History,
+    InterviewResponse? Interview);
 
 internal static class TeacherApplications
 {
     public static readonly TeacherApplicationResponse NotStarted =
-        new(false, ApplicationStatus.Draft, true, false, null, TeacherStatus.Applicant, null, [], [], [], []);
+        new(false, ApplicationStatus.Draft, true, false, null, TeacherStatus.Applicant, null, [], [], [], [], null);
 
     public static IReadOnlyList<RequiredDocument> Requirements(TeacherProfile profile, IReadOnlyList<TeacherDocument> documents) =>
         TeacherDocumentRequirements.For(profile)
@@ -130,7 +131,8 @@ internal static class TeacherApplications
             application.History
                 .OrderBy(h => h.At)
                 .Select(h => new ApplicationHistoryItem(h.Status, h.At, h.ActorUserId == application.TeacherUserId, h.Note))
-                .ToList());
+                .ToList(),
+            application is { Status: ApplicationStatus.InterviewScheduled, InterviewAt: { } at, MeetLink: { } link } ? new InterviewResponse(at, link) : null);
 
     /// <summary>The applicant's profile and open application, created on first use.</summary>
     public static async Task<Result<(TeacherProfile Profile, TeacherApplication Application)>> EditableAsync(
@@ -206,7 +208,7 @@ internal sealed class SaveMyTeacherDetailsValidator : AbstractValidator<SaveMyTe
             .Must(b => b.Trim().Length <= TeacherProfile.MaxBioLength)
             .WithMessage($"Keep it to {TeacherProfile.MaxBioLength} characters.");
         RuleFor(c => c.YearsOfExperience).InclusiveBetween(0, 60).WithMessage("Enter your years of teaching experience, from 0 to 60.");
-        RuleFor(c => c.Qualifications).NotNull().Must(q => q.Count <= TeacherProfile.MaxQualifications)
+        RuleFor(c => c.Qualifications).Cascade(CascadeMode.Stop).NotNull().WithMessage("Add at least one qualification.").Must(q => q.Count <= TeacherProfile.MaxQualifications)
             .WithMessage($"List up to {TeacherProfile.MaxQualifications} qualifications: your highest and most relevant.");
         RuleForEach(c => c.Qualifications).ChildRules(q =>
         {

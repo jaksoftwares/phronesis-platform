@@ -2197,6 +2197,450 @@
         }
       }
     },
+    "/api/v1/admin/teacher-applications": {
+      "get": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "The review queue: waiting (oldest first), in review, changes requested or decided; optionally only yours",
+        "operationId": "ListTeacherApplications",
+        "parameters": [
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ReviewStage"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfTeacherApplicationListItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teacher-applications/{applicationId}": {
+      "get": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "Everything a reviewer needs: details, subjects, documents, checklist, notes, interview, history and what blocks approval",
+        "operationId": "GetTeacherApplicationForReview",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationReview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teacher-applications/{applicationId}/assign": {
+      "post": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "Take the application: starts the review, or takes it over from another reviewer",
+        "operationId": "AssignTeacherApplication",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationReview"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teacher-applications/{applicationId}/documents/{documentId}/review": {
+      "put": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "Accept a document, or say why it isn't accepted (the applicant sees the reason)",
+        "operationId": "ReviewTeacherDocument",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teacher-applications/{applicationId}/checklist": {
+      "put": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "The checklist items confirmed so far",
+        "operationId": "SetTeacherApplicationChecklist",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChecklistRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationReview"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teacher-applications/{applicationId}/notes": {
+      "post": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "Add an internal note (never shown to the applicant)",
+        "operationId": "AddTeacherApplicationNote",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teacher-applications/{applicationId}/interview": {
+      "put": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "Invite the applicant to an interview with a Google Meet link, or move it; the applicant is emailed",
+        "operationId": "ScheduleTeacherInterview",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teacher-applications/{applicationId}/decision": {
+      "post": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "Request changes, approve or reject, with the reason the applicant will read",
+        "operationId": "DecideTeacherApplication",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/teacher-applications/{applicationId}/documents/{documentId}/file": {
       "get": {
         "tags": [
@@ -3563,6 +4007,35 @@
           }
         }
       },
+      "ChecklistItem": {
+        "required": [
+          "check",
+          "done"
+        ],
+        "type": "object",
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/ReviewCheck"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ChecklistRequest": {
+        "required": [
+          "checks"
+        ],
+        "type": "object",
+        "properties": {
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCheck"
+            }
+          }
+        }
+      },
       "County": {
         "required": [
           "code",
@@ -3603,6 +4076,21 @@
           }
         }
       },
+      "DecisionRequest": {
+        "required": [
+          "decision",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ReviewDecision"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
       "DepartmentItem": {
         "required": [
           "id",
@@ -3636,6 +4124,24 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "DocumentReviewRequest": {
+        "required": [
+          "accepted",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3886,6 +4392,38 @@
       "IFormFile": {
         "type": "string",
         "format": "binary"
+      },
+      "InterviewRequest": {
+        "required": [
+          "at",
+          "meetLink"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "meetLink": {
+            "type": "string"
+          }
+        }
+      },
+      "InterviewResponse": {
+        "required": [
+          "at",
+          "meetLink"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "meetLink": {
+            "type": "string"
+          }
+        }
       },
       "InvitationAccepted": {
         "required": [
@@ -4657,6 +5195,17 @@
           }
         }
       },
+      "NoteRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "PageEnvelopeOfSecurityEventItem": {
         "required": [
           "data",
@@ -4668,6 +5217,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SecurityEventItem"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
+      "PageEnvelopeOfTeacherApplicationListItem": {
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherApplicationListItem"
             }
           },
           "meta": {
@@ -4801,6 +5368,21 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "PersonName": {
+        "required": [
+          "name",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
           }
         }
       },
@@ -5002,6 +5584,98 @@
             "type": "string"
           },
           "password": {
+            "type": "string"
+          }
+        }
+      },
+      "ReviewCheck": {
+        "enum": [
+          "IdentityConfirmed",
+          "QualificationsConfirmed",
+          "TscConfirmed",
+          "GoodConductConfirmed",
+          "CompetencesFit"
+        ]
+      },
+      "ReviewDecision": {
+        "enum": [
+          "RequestChanges",
+          "Approve",
+          "Reject"
+        ]
+      },
+      "ReviewHistoryItem": {
+        "required": [
+          "status",
+          "at",
+          "actor",
+          "byApplicant",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "byApplicant": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReviewNoteItem": {
+        "required": [
+          "author",
+          "text",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReviewStage": {
+        "enum": [
+          "Waiting",
+          "InReview",
+          "ChangesRequested",
+          "Decided",
+          null
+        ]
+      },
+      "ReviewerRef": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
             "type": "string"
           }
         }
@@ -5417,6 +6091,67 @@
           }
         }
       },
+      "TeacherApplicationListItem": {
+        "required": [
+          "id",
+          "applicantName",
+          "applicantEmail",
+          "countyCode",
+          "status",
+          "submittedAt",
+          "submissions",
+          "reviewerName",
+          "assignedToYou"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicantName": {
+            "type": "string"
+          },
+          "applicantEmail": {
+            "type": "string"
+          },
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "submittedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "submissions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reviewerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assignedToYou": {
+            "type": "boolean"
+          }
+        }
+      },
       "TeacherApplicationResponse": {
         "required": [
           "started",
@@ -5429,7 +6164,8 @@
           "competences",
           "documents",
           "requiredDocuments",
-          "history"
+          "history",
+          "interview"
         ],
         "type": "object",
         "properties": {
@@ -5487,6 +6223,155 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ApplicationHistoryItem"
+            }
+          },
+          "interview": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterviewResponse"
+              }
+            ]
+          }
+        }
+      },
+      "TeacherApplicationReview": {
+        "required": [
+          "id",
+          "status",
+          "applicant",
+          "submittedAt",
+          "submissions",
+          "decidedAt",
+          "reviewer",
+          "assignedToYou",
+          "isYourOwn",
+          "teacherStatus",
+          "details",
+          "competences",
+          "documents",
+          "requiredDocuments",
+          "checklist",
+          "notes",
+          "interview",
+          "history",
+          "approvalBlockers"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "applicant": {
+            "$ref": "#/components/schemas/PersonName"
+          },
+          "submittedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "submissions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reviewer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewerRef"
+              }
+            ]
+          },
+          "assignedToYou": {
+            "type": "boolean"
+          },
+          "isYourOwn": {
+            "type": "boolean"
+          },
+          "teacherStatus": {
+            "$ref": "#/components/schemas/TeacherStatus"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TeacherDetailsResponse"
+              }
+            ]
+          },
+          "competences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherCompetence"
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherDocumentItem"
+            }
+          },
+          "requiredDocuments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequiredDocument"
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewNoteItem"
+            }
+          },
+          "interview": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterviewResponse"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewHistoryItem"
+            }
+          },
+          "approvalBlockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

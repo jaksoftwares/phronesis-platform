@@ -41,7 +41,7 @@ public sealed class TeacherApplicationTests
         app.SubmittedAt.ShouldBe(Now.AddDays(1));
 
         app.StartReview(Reviewer, Now).IsSuccess.ShouldBeTrue();
-        app.ScheduleInterview(Reviewer, Now).IsSuccess.ShouldBeTrue();
+        app.ScheduleInterview(Reviewer, Now.AddDays(2), "https://meet.google.com/abc-defg-hij", Now).IsSuccess.ShouldBeTrue();
         app.Approve(Reviewer, "Strong in Mathematics; good interview.", Now.AddDays(3)).IsSuccess.ShouldBeTrue();
 
         app.IsDecided.ShouldBeTrue();
@@ -154,5 +154,75 @@ public sealed class TeacherDocumentTests
         TeacherDocumentRequirements.For(profile).ShouldBe([
             TeacherDocumentType.NationalId, TeacherDocumentType.Certificate, TeacherDocumentType.TscCertificate, TeacherDocumentType.GoodConduct,
         ]);
+    }
+}
+
+public sealed class TeacherReviewTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+    private static readonly Guid Teacher = Guid.CreateVersion7();
+    private static readonly Guid Reviewer = Guid.CreateVersion7();
+
+    private static TeacherApplication Submitted()
+    {
+        var app = TeacherApplication.Start(Teacher, Now);
+        app.Submit(Now);
+        return app;
+    }
+
+    [Fact]
+    public void Taking_a_submitted_application_starts_the_review_and_another_reviewer_can_take_it_over()
+    {
+        var app = Submitted();
+        app.AssignTo(Teacher, Now).Error.ShouldBe(ApplicationErrors.OwnApplication);
+
+        app.AssignTo(Reviewer, Now).IsSuccess.ShouldBeTrue();
+        app.Status.ShouldBe(ApplicationStatus.UnderReview);
+        app.AssignedReviewerId.ShouldBe(Reviewer);
+
+        var other = Guid.CreateVersion7();
+        app.AssignTo(other, Now).IsSuccess.ShouldBeTrue();
+        app.AssignedReviewerId.ShouldBe(other);
+        app.Status.ShouldBe(ApplicationStatus.UnderReview);
+        app.DomainEvents.OfType<TeacherApplicationAssigned>().Count().ShouldBe(2);
+    }
+
+    [Fact]
+    public void An_interview_needs_a_meet_link_and_a_future_time_and_can_be_moved()
+    {
+        var app = Submitted();
+        app.AssignTo(Reviewer, Now);
+
+        app.ScheduleInterview(Reviewer, Now.AddDays(1), "https://zoom.us/j/123", Now).Error.ShouldBe(ApplicationErrors.InterviewInvalid);
+        app.ScheduleInterview(Reviewer, Now.AddHours(-1), "https://meet.google.com/abc-defg-hij", Now).Error.ShouldBe(ApplicationErrors.InterviewInPast);
+
+        app.ScheduleInterview(Reviewer, Now.AddDays(1), " https://meet.google.com/abc-defg-hij ", Now).IsSuccess.ShouldBeTrue();
+        app.Status.ShouldBe(ApplicationStatus.InterviewScheduled);
+        app.ScheduleInterview(Reviewer, Now.AddDays(2), "https://meet.google.com/xyz-abcd-efg", Now).IsSuccess.ShouldBeTrue();
+
+        app.InterviewAt.ShouldBe(Now.AddDays(2));
+        app.InterviewAt!.Value.Offset.ShouldBe(TimeSpan.Zero);
+
+        var inKenya = new DateTimeOffset(2026, 12, 5, 10, 30, 0, TimeSpan.FromHours(3));
+        app.ScheduleInterview(Reviewer, inKenya, "https://meet.google.com/xyz-abcd-efg", Now).IsSuccess.ShouldBeTrue();
+        app.InterviewAt.ShouldBe(inKenya);
+        app.InterviewAt!.Value.Offset.ShouldBe(TimeSpan.Zero, "stored as UTC");
+        app.MeetLink.ShouldBe("https://meet.google.com/xyz-abcd-efg");
+        app.History.Count(h => h.Status == ApplicationStatus.InterviewScheduled).ShouldBe(1, "moving it is not a new step");
+        app.DomainEvents.OfType<TeacherInterviewScheduled>().Select(e => e.Rescheduled).ShouldBe([false, true, true]);
+    }
+
+    [Fact]
+    public void The_checklist_keeps_each_item_once_and_skips_tsc_without_a_tsc_number()
+    {
+        var app = Submitted();
+        app.SetChecks([ReviewCheck.GoodConductConfirmed, ReviewCheck.IdentityConfirmed, ReviewCheck.IdentityConfirmed]);
+        app.Checks.ShouldBe(new HashSet<ReviewCheck> { ReviewCheck.IdentityConfirmed, ReviewCheck.GoodConductConfirmed });
+
+        var profile = TeacherProfile.Start(Teacher);
+        TeacherApplication.ChecksFor(profile).ShouldNotContain(ReviewCheck.TscConfirmed);
+        app.AddNote(Reviewer, "  ", Now).Error.ShouldBe(ApplicationErrors.NoteEmpty);
+        app.AddNote(Reviewer, "Called the referee; positive.", Now).IsSuccess.ShouldBeTrue();
+        app.Notes.ShouldHaveSingleItem().AuthorUserId.ShouldBe(Reviewer);
     }
 }

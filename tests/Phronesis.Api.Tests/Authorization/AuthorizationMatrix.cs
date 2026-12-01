@@ -55,6 +55,8 @@ public static class AuthorizationMatrix
 
     private static readonly RoleDefinition[] StaffManage = [Roles.SuperAdmin, Roles.Admin];
 
+    private static readonly RoleDefinition[] Reviewers = [Roles.SuperAdmin, Roles.AcademicReviewer];
+
     public static readonly IReadOnlyList<EndpointExpectation> Rows =
     [
         // Platform
@@ -171,7 +173,15 @@ public static class AuthorizationMatrix
         Staff("POST", "/api/v1/me/teacher-application/documents", "/api/v1/me/teacher-application/documents", [Roles.Teacher], body: FormUpload.Instance),
         Staff("DELETE", "/api/v1/me/teacher-application/documents/{id:guid}", $"/api/v1/me/teacher-application/documents/{Nobody}", [Roles.Teacher]),
         Staff("POST", "/api/v1/me/teacher-application/submit", "/api/v1/me/teacher-application/submit", [Roles.Teacher], body: new { declaration = false }),
-        Staff("GET", "/api/v1/admin/teacher-applications/{applicationId:guid}/documents/{documentId:guid}/file", $"/api/v1/admin/teacher-applications/{Nobody}/documents/{Nobody}/file", [Roles.SuperAdmin, Roles.AcademicReviewer]),
+        Staff("GET", "/api/v1/admin/teacher-applications/", "/api/v1/admin/teacher-applications", Reviewers),
+        Staff("GET", "/api/v1/admin/teacher-applications/{applicationId:guid}", $"/api/v1/admin/teacher-applications/{Nobody}", Reviewers),
+        Staff("POST", "/api/v1/admin/teacher-applications/{applicationId:guid}/assign", $"/api/v1/admin/teacher-applications/{Nobody}/assign", Reviewers),
+        Staff("PUT", "/api/v1/admin/teacher-applications/{applicationId:guid}/documents/{documentId:guid}/review", $"/api/v1/admin/teacher-applications/{Nobody}/documents/{Nobody}/review", Reviewers, body: new { accepted = true }),
+        Staff("PUT", "/api/v1/admin/teacher-applications/{applicationId:guid}/checklist", $"/api/v1/admin/teacher-applications/{Nobody}/checklist", Reviewers, body: new { checks = Array.Empty<string>() }),
+        Staff("POST", "/api/v1/admin/teacher-applications/{applicationId:guid}/notes", $"/api/v1/admin/teacher-applications/{Nobody}/notes", Reviewers, body: new { text = "x" }),
+        Staff("PUT", "/api/v1/admin/teacher-applications/{applicationId:guid}/interview", $"/api/v1/admin/teacher-applications/{Nobody}/interview", Reviewers, body: new { at = "2030-01-01T09:00:00Z", meetLink = "" }),
+        Staff("POST", "/api/v1/admin/teacher-applications/{applicationId:guid}/decision", $"/api/v1/admin/teacher-applications/{Nobody}/decision", Reviewers, body: new { decision = "Approve", note = "x" }),
+        Staff("GET", "/api/v1/admin/teacher-applications/{applicationId:guid}/documents/{documentId:guid}/file", $"/api/v1/admin/teacher-applications/{Nobody}/documents/{Nobody}/file", Reviewers),
 
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),

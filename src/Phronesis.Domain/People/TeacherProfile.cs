@@ -148,6 +148,15 @@ public sealed partial class TeacherProfile : AggregateRoot
         return Result.Success();
     }
 
+    /// <summary>The application was approved: agreement and onboarding come next.</summary>
+    public void MarkVerified()
+    {
+        if (Status == TeacherStatus.Applicant)
+        {
+            Status = TeacherStatus.Verified;
+        }
+    }
+
     public void SetCompetences(IEnumerable<TeacherCompetence> competences)
     {
         ArgumentNullException.ThrowIfNull(competences);

@@ -1,11 +1,11 @@
 {
-  "overallPercent": 25.2,
+  "overallPercent": 28,
   "totalWeeks": 44,
   "totals": {
-    "done": 71,
-    "in-progress": 3,
+    "done": 75,
+    "in-progress": 1,
     "blocked": 7,
-    "todo": 79
+    "todo": 77
   },
   "currentPhase": 0,
   "phases": [
@@ -432,13 +432,13 @@
       "title": "Learners, guardians, teachers & verification",
       "weeks": 4,
       "counts": {
-        "done": 6,
-        "in-progress": 3,
+        "done": 10,
+        "in-progress": 1,
         "blocked": 0,
-        "todo": 4
+        "todo": 2
       },
       "total": 13,
-      "percent": 46.2,
+      "percent": 76.9,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -465,7 +465,7 @@
         {
           "id": "P3.5",
           "title": "Teacher application state machine: Draft → Submitted → Under review → (Interview scheduled) → Changes requested → Approved / Rejected; resubmission rules; history.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P3.6",
@@ -475,7 +475,7 @@
         {
           "id": "P3.7",
           "title": "Reviewer workflow: queue, assignment, completeness checklist, notes, interview scheduling with manual Meet link, decision with reason, notifications to applicant.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P3.8",
@@ -495,12 +495,12 @@
         {
           "id": "P3.F2",
           "title": "Teacher Arena: application wizard (profile → competences → documents → review & submit), status tracker, change requests.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P3.F3",
           "title": "Staff Console → Academic review: applications queue, application detail with document viewer, checklist, interview, decision.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P3.F4",
