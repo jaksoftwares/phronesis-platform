@@ -20,6 +20,9 @@ public sealed class PhronesisDbContext(DbContextOptions<PhronesisDbContext> opti
         ArgumentNullException.ThrowIfNull(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PhronesisDbContext).Assembly);
 
+        // Admission numbers: a sequence never hands out the same number twice, even across failed transactions.
+        modelBuilder.HasSequence<long>(People.PeopleServices.AdmissionSequence, Schemas.People);
+
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             var clr = entityType.ClrType;

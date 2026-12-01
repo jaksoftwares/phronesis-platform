@@ -260,7 +260,7 @@ How it is enforced:
 **Gate:** O-02 (minors and guardians).
 
 **Backend**
-- [ ] P3.1 Learner profile (admission number, date of birth, curriculum, current grade, **county**, status); one canonical learner ID used everywhere (fixes H-02). County is also captured for guardians, teachers and store buyers to support national operations reporting (P10.7).
+- [ ] P3.1 Learner profile (admission number, date of birth, curriculum, current grade, **county**, status); one canonical learner ID used everywhere (fixes H-02). County is also captured for guardians, teachers and store buyers to support national operations reporting (P10.7). <!-- wip -->
 - [ ] P3.2 Guardian profile; guardian–learner links with relationship, primary payer flag, consent record and visibility permissions; link invitations in both directions with expiry.
 - [ ] P3.3 Minor rules per O-02 (consent gate on purchases and live classes).
 - [ ] P3.4 Teacher profile (bio, qualifications, experience, competences per grade/subject, status: Applicant → Verified → Onboarding → Active → Suspended/Revoked).
@@ -271,7 +271,7 @@ How it is enforced:
 - [ ] P3.9 Suspension/revocation with reason, audit, and effect on permissions.
 
 **Frontend**
-- [ ] P3.F1 Learner onboarding (grade, subjects); guardian onboarding and linking flows; consent screens.
+- [ ] P3.F1 Learner onboarding (grade, subjects); guardian onboarding and linking flows; consent screens. <!-- wip -->
 - [ ] P3.F2 Teacher Arena: application wizard (profile → competences → documents → review & submit), status tracker, change requests.
 - [ ] P3.F3 Staff Console → Academic review: applications queue, application detail with document viewer, checklist, interview, decision.
 - [ ] P3.F4 Family portal shell: linked learners list and link management.

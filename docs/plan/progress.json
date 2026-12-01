@@ -3,9 +3,9 @@
   "totalWeeks": 44,
   "totals": {
     "done": 65,
-    "in-progress": 0,
+    "in-progress": 2,
     "blocked": 7,
-    "todo": 88
+    "todo": 86
   },
   "currentPhase": 0,
   "phases": [
@@ -433,19 +433,19 @@
       "weeks": 4,
       "counts": {
         "done": 0,
-        "in-progress": 0,
+        "in-progress": 2,
         "blocked": 0,
-        "todo": 13
+        "todo": 11
       },
       "total": 13,
       "percent": 0,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P3.1",
           "title": "Learner profile (admission number, date of birth, curriculum, current grade, county, status); one canonical learner ID used everywhere (fixes H-02). County is also captured for guardians, teachers and store buyers to support national operations reporting (P10.7).",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P3.2",
@@ -490,7 +490,7 @@
         {
           "id": "P3.F1",
           "title": "Learner onboarding (grade, subjects); guardian onboarding and linking flows; consent screens.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P3.F2",

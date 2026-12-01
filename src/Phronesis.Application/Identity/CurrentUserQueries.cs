@@ -56,13 +56,15 @@ public sealed record CurrentUserResponse(Guid Id, string DisplayName, string Ema
 public sealed record MfaSummary(bool Enabled, bool StaffAccessNeedsSetUp);
 
 /// <param name="PendingAgreements">Current terms or privacy versions not yet accepted; the web app asks before anything else.</param>
+/// <param name="ProfilesToComplete">Onboarding details still missing (<c>learner</c>, <c>guardian</c>); asked for after the agreements.</param>
 public sealed record MeResponse(
     CurrentUserResponse User,
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permissions,
     IReadOnlyList<string> Surfaces,
     IReadOnlyList<PendingAgreement> PendingAgreements,
-    MfaSummary Mfa);
+    MfaSummary Mfa,
+    IReadOnlyList<string> ProfilesToComplete);
 
 /// <summary>Who is signed in, with roles and permissions read fresh from the database (not from the token).</summary>
 public sealed record GetMe : IQuery<MeResponse>;
@@ -72,6 +74,7 @@ internal sealed class GetMeHandler(
     IIdentityRepository identity,
     IAccessGrantsReader grants,
     IMfaRepository mfa,
+    People.IPeopleRepository people,
     AgreementStatus agreements)
     : IQueryHandler<GetMe, MeResponse>
 {
@@ -96,6 +99,7 @@ internal sealed class GetMeHandler(
             access.Permissions,
             Surfaces.For(access.Roles),
             await agreements.PendingForAsync(user.Id, cancellationToken),
-            new MfaSummary(authenticator is { IsConfirmed: true }, holdsStaffRole && !verified));
+            new MfaSummary(authenticator is { IsConfirmed: true }, holdsStaffRole && !verified),
+            await People.ProfilesToComplete.ForAsync(user.Id, access.Roles, people, cancellationToken));
     }
 }

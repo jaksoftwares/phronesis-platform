@@ -29,7 +29,8 @@ public static class Roles
         "Platform owner. Manages administrators, security settings and module releases. At most two people.",
         RoleKind.Staff,
         MaxHolders: 2,
-        Authorization.Permissions.All.Order(StringComparer.Ordinal).ToList());
+        // Everything staff can do; not the self-service permissions that belong to learners and guardians.
+        Authorization.Permissions.All.Except(Authorization.Permissions.MemberSelfService).Order(StringComparer.Ordinal).ToList());
 
     public static readonly RoleDefinition Admin = new(
         "admin",
@@ -100,7 +101,7 @@ public static class Roles
         "Learner portal.",
         RoleKind.Member,
         MaxHolders: null,
-        []);
+        [Authorization.Permissions.Learner.Profile]);
 
     public static readonly RoleDefinition Guardian = new(
         "guardian",
@@ -108,7 +109,7 @@ public static class Roles
         "Guardian portal for linked learners only.",
         RoleKind.Member,
         MaxHolders: null,
-        []);
+        [Authorization.Permissions.Guardian.Profile]);
 
     public static readonly IReadOnlyList<RoleDefinition> All =
         [SuperAdmin, Admin, FinanceAdmin, AcademicReviewer, ContentManager, SupportAgent, SafeguardingLead, Teacher, Learner, Guardian];

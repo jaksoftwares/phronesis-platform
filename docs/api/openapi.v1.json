@@ -1031,6 +1031,27 @@
         }
       }
     },
+    "/api/v1/reference": {
+      "get": {
+        "tags": [
+          "Reference"
+        ],
+        "summary": "Counties, grades and each grade's subjects",
+        "operationId": "GetReferenceData",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceDataResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/password": {
       "post": {
         "tags": [
@@ -1301,6 +1322,146 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learner-profile": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Your learner details, with your admission number",
+        "operationId": "GetMyLearnerProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerProfileResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Give or update your learner details; the first save issues your admission number",
+        "operationId": "SaveMyLearnerProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMyLearnerProfile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/guardian-profile": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Your parent or guardian details",
+        "operationId": "GetMyGuardianProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardianProfileResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Give or update your county and phone number",
+        "operationId": "SaveMyGuardianProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMyGuardianProfile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardianProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -2561,6 +2722,26 @@
           }
         }
       },
+      "County": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "CurrentUserResponse": {
         "required": [
           "id",
@@ -2740,6 +2921,57 @@
         "type": "object",
         "properties": {
           "email": {
+            "type": "string"
+          }
+        }
+      },
+      "GradeResponse": {
+        "required": [
+          "number",
+          "name",
+          "level",
+          "subjects"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/SchoolLevel"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectResponse"
+            }
+          }
+        }
+      },
+      "GuardianProfileResponse": {
+        "required": [
+          "countyCode",
+          "phoneNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "phoneNumber": {
             "type": "string"
           }
         }
@@ -2964,6 +3196,66 @@
           }
         }
       },
+      "LearnerProfileResponse": {
+        "required": [
+          "id",
+          "admissionNumber",
+          "dateOfBirth",
+          "grade",
+          "countyCode",
+          "subjects",
+          "status",
+          "isMinor"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admissionNumber": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "grade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/LearnerStatus"
+          },
+          "isMinor": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LearnerStatus": {
+        "enum": [
+          "Active",
+          "Withdrawn"
+        ]
+      },
       "LegalDocumentKind": {
         "enum": [
           "Terms",
@@ -3053,7 +3345,8 @@
           "permissions",
           "surfaces",
           "pendingAgreements",
-          "mfa"
+          "mfa",
+          "profilesToComplete"
         ],
         "type": "object",
         "properties": {
@@ -3086,6 +3379,12 @@
           },
           "mfa": {
             "$ref": "#/components/schemas/MfaSummary"
+          },
+          "profilesToComplete": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -3472,6 +3771,27 @@
           }
         }
       },
+      "ReferenceDataResponse": {
+        "required": [
+          "counties",
+          "grades"
+        ],
+        "type": "object",
+        "properties": {
+          "counties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/County"
+            }
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradeResponse"
+            }
+          }
+        }
+      },
       "Register": {
         "required": [
           "accountType",
@@ -3608,6 +3928,69 @@
             }
           }
         }
+      },
+      "SaveMyGuardianProfile": {
+        "required": [
+          "countyCode",
+          "phoneNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "phoneNumber": {
+            "type": "string"
+          }
+        }
+      },
+      "SaveMyLearnerProfile": {
+        "required": [
+          "dateOfBirth",
+          "grade",
+          "countyCode",
+          "subjects"
+        ],
+        "type": "object",
+        "properties": {
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "grade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SchoolLevel": {
+        "enum": [
+          "JuniorSchool",
+          "SeniorSchool"
+        ]
       },
       "SecurityEventItem": {
         "required": [
@@ -3792,6 +4175,21 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "SubjectResponse": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -4033,6 +4431,9 @@
     },
     {
       "name": "Platform"
+    },
+    {
+      "name": "Reference"
     },
     {
       "name": "Account"

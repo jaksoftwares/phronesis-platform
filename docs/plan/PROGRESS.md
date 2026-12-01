@@ -6,7 +6,7 @@
 
 | Current phase | Work items done | In progress | Blocked | Not started | Total |
 |---|---|---|---|---|---|
-| P0 — Reset & reorganisation | 65 | 0 | 7 | 88 | 160 |
+| P0 — Reset & reorganisation | 65 | 2 | 7 | 86 | 160 |
 
 ## Phases
 
@@ -15,7 +15,7 @@
 | P0 — Reset & reorganisation | 1.5 | `██████████░░` 84.2% | 16 / 19 | In progress |
 | P1 — Platform foundation, DevOps & design system | 5 | `███████████░` 89.7% | 35 / 39 | In progress |
 | P2 — Identity, access & staff | 3.5 | `████████████` 100% | 14 / 14 | Awaiting exit review |
-| P3 — Learners, guardians, teachers & verification | 4 | `░░░░░░░░░░░░` 0% | 0 / 13 | Not started |
+| P3 — Learners, guardians, teachers & verification | 4 | `░░░░░░░░░░░░` 0% | 0 / 13 | In progress |
 | P4 — Curriculum & academic configuration | 2 | `░░░░░░░░░░░░` 0% | 0 / 6 | Not started |
 | P5 — Content, review, secure media & discovery | 5 | `░░░░░░░░░░░░` 0% | 0 / 10 | Not started |
 | P6 — Learning workspace, assessments & progress | 4 | `░░░░░░░░░░░░` 0% | 0 / 7 | Not started |
@@ -50,7 +50,8 @@
 
 ## In progress
 
-_None._
+- **P3.1** Learner profile (admission number, date of birth, curriculum, current grade, county, stat…
+- **P3.F1** Learner onboarding (grade, subjects); guardian onboarding and linking flows; consent scre…
 
 ## Open decisions due (gate at or before the next phase)
 

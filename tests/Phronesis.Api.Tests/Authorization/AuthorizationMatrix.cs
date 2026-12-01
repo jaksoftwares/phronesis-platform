@@ -145,6 +145,13 @@ public static class AuthorizationMatrix
         Public("POST", "/api/v1/auth/invitation/", "/api/v1/auth/invitation", body: new { token = "" }),
         Public("POST", "/api/v1/auth/invitation/accept", body: new { token = "", password = "" }),
 
+        // People: reference lists (public) and the caller's own learner or guardian details
+        Public("GET", "/api/v1/reference"),
+        Staff("GET", "/api/v1/me/learner-profile/", "/api/v1/me/learner-profile", [Roles.Learner]),
+        Staff("PUT", "/api/v1/me/learner-profile/", "/api/v1/me/learner-profile", [Roles.Learner], body: new { }),
+        Staff("GET", "/api/v1/me/guardian-profile/", "/api/v1/me/guardian-profile", [Roles.Guardian]),
+        Staff("PUT", "/api/v1/me/guardian-profile/", "/api/v1/me/guardian-profile", [Roles.Guardian], body: new { }),
+
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),
         Staff("GET", "/api/v1/admin/permissions", "/api/v1/admin/permissions", [Roles.SuperAdmin, Roles.Admin]),

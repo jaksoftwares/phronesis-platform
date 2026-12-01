@@ -34,9 +34,12 @@ public sealed partial class CatalogueTests
         Roles.All.SelectMany(r => r.Permissions).ShouldAllBe(code => Permissions.IsKnown(code));
 
     [Fact]
-    public void Super_admin_holds_every_permission_and_is_limited_to_two_people()
+    public void Super_admin_holds_every_staff_permission_and_is_limited_to_two_people()
     {
-        Roles.SuperAdmin.Permissions.Order(StringComparer.Ordinal).ShouldBe(Permissions.All.Order(StringComparer.Ordinal));
+        // Learners' and guardians' own details are theirs alone.
+        Roles.SuperAdmin.Permissions.Order(StringComparer.Ordinal)
+            .ShouldBe(Permissions.All.Except(Permissions.MemberSelfService).Order(StringComparer.Ordinal));
+        Roles.SuperAdmin.Permissions.ShouldNotContain(Permissions.Learner.Profile);
         Roles.SuperAdmin.MaxHolders.ShouldBe(2);
     }
 

@@ -33,6 +33,10 @@ Related: [Implementation plan](implementation-plan.md) · [Target architecture](
 
 | D-019 | 2026-11-20 | **Branch model `dev` → `test` → `main`**: work branches stay local; only the repository owner merges and pushes the primary branches. `test` deploys to staging, `main` to production. Applies from Phase 0. | Owner controls every promotion; staging and production map to branches. |
 
+| D-020 | 2026-12-01 | **Minors (closes O-02):** learners under 18 may sign up themselves, but need a linked guardian who has given consent before buying anything or joining live classes. Guardians see progress, attendance and payments. Either may pay. | Owner decision at the start of Phase 3; enforced by the consent gate (P3.3). |
+
+| D-021 | 2026-12-01 | **Subjects before Phase 4:** Phase 3 seeds Grades 7–12 and the CBC learning areas as reference data, used by learner onboarding and teacher competences. Phase 4 adds strands and replaces the list with the taxonomy Phronesis supplies (O-01), keeping the same subject IDs. | Owner decision; avoids free-text competences that would need cleaning up. |
+
 New decisions are appended with the next ID. Superseded decisions are marked, never deleted.
 
 ---
@@ -42,7 +46,7 @@ New decisions are appended with the next ID. Superseded decisions are marked, ne
 | ID | Question | Proposed default (used if not decided by the gate) | Gate |
 |---|---|---|---|
 | O-01 | Official CBC taxonomy for launch grades (subjects, strands, sub-strands per grade) and which grades launch first. | Grades 7–9 (Junior School) first; 10–12 in a later content release. Taxonomy imported from a spreadsheet Phronesis supplies. | Phase 4 |
-| O-02 | Minors: must learners under 18 be linked to a guardian? Who creates the account and who pays? What may guardians see? | Under-18 learners need a linked, consenting guardian before buying anything or joining live classes. Guardians see progress, attendance and payments. Either may pay. | Phase 3 |
+| ~~O-02~~ | Minors: must learners under 18 be linked to a guardian? Who creates the account and who pays? What may guardians see? | Decided: see D-020. | Phase 3 |
 | O-03 | Teacher money flow: onboarding fee amount and refundability, licence fee, earnings and payouts in MVP? | Onboarding fee + monthly licence collected via manual Paybill. Earnings recorded as a ledger in MVP; payouts made manually outside the platform and recorded by finance. | Phase 7 |
 | O-04 | Plans and entitlements (see §3). | Option C (hybrid). | Phase 7 |
 | O-05 | Live classes: 1:1, group or both; max group size; who assigns teachers; recording policy; cancellation, no-show and refund rules. | Both. Group max 25. Learner picks a verified teacher for 1:1; staff schedule group classes. No recording at launch. Cancel ≥24 h before = credit returned; learner no-show = credit consumed; teacher no-show = credit returned + incident logged. | Phase 8 |

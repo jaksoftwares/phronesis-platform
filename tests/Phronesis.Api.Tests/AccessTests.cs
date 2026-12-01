@@ -25,7 +25,7 @@ public sealed class AccessTests(ApiFactory factory) : IClassFixture<ApiFactory>,
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PhronesisDbContext>();
         await db.Database.ExecuteSqlRawAsync(
-            "DELETE FROM org.staff_invitations; DELETE FROM org.staff_profiles; DELETE FROM org.departments; DELETE FROM identity.recovery_codes; DELETE FROM identity.authenticators; DELETE FROM identity.mfa_challenges; DELETE FROM compliance.agreement_acceptances; DELETE FROM compliance.legal_documents; DELETE FROM identity.verification_tokens; DELETE FROM access.user_roles; DELETE FROM identity.session_retired_tokens; DELETE FROM identity.sessions; DELETE FROM identity.password_credentials; DELETE FROM identity.security_events; DELETE FROM identity.users; DELETE FROM access.role_permissions; DELETE FROM access.roles; DELETE FROM access.permissions; DELETE FROM audit.entries;", Ct);
+            "DELETE FROM people.learners; DELETE FROM people.guardians; DELETE FROM org.staff_invitations; DELETE FROM org.staff_profiles; DELETE FROM org.departments; DELETE FROM identity.recovery_codes; DELETE FROM identity.authenticators; DELETE FROM identity.mfa_challenges; DELETE FROM compliance.agreement_acceptances; DELETE FROM compliance.legal_documents; DELETE FROM identity.verification_tokens; DELETE FROM access.user_roles; DELETE FROM identity.session_retired_tokens; DELETE FROM identity.sessions; DELETE FROM identity.password_credentials; DELETE FROM identity.security_events; DELETE FROM identity.users; DELETE FROM access.role_permissions; DELETE FROM access.roles; DELETE FROM access.permissions; DELETE FROM audit.entries;", Ct);
         await Seed();
     }
 
@@ -89,13 +89,14 @@ public sealed class AccessTests(ApiFactory factory) : IClassFixture<ApiFactory>,
         var admin = await InDb(db => db.Set<Role>().AsNoTracking().SingleAsync(r => r.Key == "admin", Ct));
         admin.Permissions.Select(p => p.PermissionCode).ShouldBe(Roles.Admin.Permissions);
         var learner = await InDb(db => db.Set<Role>().AsNoTracking().SingleAsync(r => r.Key == "learner", Ct));
-        learner.Permissions.ShouldBeEmpty();
+        learner.Permissions.Select(p => p.PermissionCode).ShouldBe(Roles.Learner.Permissions, "the stray permission is removed");
         (await InDb(db => db.Database.SqlQuery<string>($"SELECT code AS \"Value\" FROM access.permissions").ToListAsync(Ct)))
             .Order(StringComparer.Ordinal).ShouldBe(Permissions.All.Order(StringComparer.Ordinal));
 
         var audits = await InDb(db => db.AuditEntries.Where(e => e.Action == "access.role_synchronised").OrderBy(e => e.TargetId).ToListAsync(Ct));
         audits.Select(a => a.TargetId).ShouldBe(["admin", "learner"]);
-        JsonDocument.Parse(audits[1].Before!).RootElement.GetProperty("permissions")[0].GetString().ShouldBe("legacy.export");
+        JsonDocument.Parse(audits[1].Before!).RootElement.GetProperty("permissions").EnumerateArray().Select(p => p.GetString())
+            .ShouldContain("legacy.export");
     }
 
     [Fact]

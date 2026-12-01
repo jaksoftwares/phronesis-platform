@@ -27,6 +27,8 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | |
+| `guardian.profile` | Keep your own parent or guardian details up to date: county and phone number. | | | | | | | | | | ✓ |
+| `learner.profile` | Keep your own learner details up to date: date of birth, grade, subjects and county. | | | | | | | | | ✓ | |
 | `legal.publish` | Publish a new version of the terms of use or the privacy notice. | ✓ | | | | | | | | | |
 | `roles.assign` | Give staff roles to staff members and take them away. Only Super Admins can give or remove the Super Admin and Admin roles. | ✓ | ✓ | | | | | | | | |
 | `roles.view` | See roles, the permissions each one grants and how many people hold it. | ✓ | ✓ | | | | | | | | |
@@ -36,4 +38,4 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `users.suspend` | Suspend an account, with a reason, and reactivate it. | ✓ | ✓ | | | | | | | | |
 | `users.view` | Find people and see their account status, roles and sign-in details. | ✓ | ✓ | | | | ✓ | ✓ | | | |
 
-Roles without permissions yet (Finance Admin, Academic Reviewer, Content Manager, Teacher, Learner, Guardian) gain them as their modules are built.
+Roles without permissions yet (Finance Admin, Academic Reviewer, Content Manager, Teacher) gain them as their modules are built.

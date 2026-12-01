@@ -70,6 +70,9 @@ public static class DependencyInjection
         });
         services.AddScoped<Application.Compliance.ILegalDocumentRepository, EfLegalDocumentRepository>();
 
+        services.AddScoped<Application.People.IPeopleRepository, People.EfPeopleRepository>();
+        services.AddScoped<Application.People.IAdmissionNumbers, People.SequenceAdmissionNumbers>();
+
         services.AddScoped<Application.Staff.IStaffRepository, Staff.EfStaffRepository>();
         services.AddScoped<Application.Staff.IRoleAssignmentRepository, Staff.EfRoleAssignmentRepository>();
         services.AddScoped<Application.Staff.IStaffDirectory, Staff.EfStaffDirectory>();
