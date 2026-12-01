@@ -16,7 +16,20 @@ internal sealed class EfTeacherRepository(PhronesisDbContext db) : ITeacherRepos
             .OrderByDescending(a => a.StartedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<TeacherApplication?> FindApplicationAsync(Guid applicationId, CancellationToken cancellationToken) =>
+        db.Set<TeacherApplication>().SingleOrDefaultAsync(a => a.Id == applicationId, cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherDocument>> ListDocumentsAsync(Guid applicationId, CancellationToken cancellationToken) =>
+        await db.Set<TeacherDocument>().Where(d => d.ApplicationId == applicationId).ToListAsync(cancellationToken);
+
+    public Task<TeacherDocument?> FindDocumentAsync(Guid documentId, CancellationToken cancellationToken) =>
+        db.Set<TeacherDocument>().SingleOrDefaultAsync(d => d.Id == documentId, cancellationToken);
+
     public void Add(TeacherProfile profile) => db.Add(profile);
 
     public void Add(TeacherApplication application) => db.Add(application);
+
+    public void Add(TeacherDocument document) => db.Add(document);
+
+    public void Remove(TeacherDocument document) => db.Remove(document);
 }

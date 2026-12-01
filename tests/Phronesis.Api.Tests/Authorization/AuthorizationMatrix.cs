@@ -168,6 +168,10 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/me/teacher-application/", "/api/v1/me/teacher-application", [Roles.Teacher]),
         Staff("PUT", "/api/v1/me/teacher-application/details", "/api/v1/me/teacher-application/details", [Roles.Teacher], body: new { }),
         Staff("PUT", "/api/v1/me/teacher-application/competences", "/api/v1/me/teacher-application/competences", [Roles.Teacher], body: new { competences = Array.Empty<object>() }),
+        Staff("POST", "/api/v1/me/teacher-application/documents", "/api/v1/me/teacher-application/documents", [Roles.Teacher], body: FormUpload.Instance),
+        Staff("DELETE", "/api/v1/me/teacher-application/documents/{id:guid}", $"/api/v1/me/teacher-application/documents/{Nobody}", [Roles.Teacher]),
+        Staff("POST", "/api/v1/me/teacher-application/submit", "/api/v1/me/teacher-application/submit", [Roles.Teacher], body: new { declaration = false }),
+        Staff("GET", "/api/v1/admin/teacher-applications/{applicationId:guid}/documents/{documentId:guid}/file", $"/api/v1/admin/teacher-applications/{Nobody}/documents/{Nobody}/file", [Roles.SuperAdmin, Roles.AcademicReviewer]),
 
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),
@@ -175,6 +179,16 @@ public static class AuthorizationMatrix
     ];
 
     private const string Nobody = "00000000-0000-0000-0000-000000000001";
+
+    /// <summary>Row body for upload endpoints: the call is sent as a multipart form, not JSON.</summary>
+    public sealed class FormUpload
+    {
+        public static readonly FormUpload Instance = new();
+
+        private FormUpload()
+        {
+        }
+    }
 
     /// <summary>For endpoints mapped without an HTTP method (e.g. the jobs dashboard); called with GET.</summary>
     public const string AnyMethod = "*";

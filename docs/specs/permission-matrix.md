@@ -38,7 +38,8 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `security.view_events` | See sign-in activity and account security events, with the address and browser used. | ✓ | ✓ | | | | | | | | |
 | `staff.manage` | Invite staff, keep departments and staff profiles up to date. | ✓ | ✓ | | | | | | | | |
 | `teacher.application` | Fill in your application to teach, and follow it through review. | | | | | | | | ✓ | | |
+| `teachers.review` | Review applications to teach: open applicants' documents (every view is logged), request changes, interview and decide. | ✓ | | | ✓ | | | | | | |
 | `users.suspend` | Suspend an account, with a reason, and reactivate it. | ✓ | ✓ | | | | | | | | |
 | `users.view` | Find people and see their account status, roles and sign-in details. | ✓ | ✓ | | | | ✓ | ✓ | | | |
 
-Roles without permissions yet (Finance Admin, Academic Reviewer, Content Manager) gain them as their modules are built.
+Roles without permissions yet (Finance Admin, Content Manager) gain them as their modules are built.

@@ -12,9 +12,19 @@ public interface ITeacherRepository
     /// <summary>The person's most recent application, whatever its status.</summary>
     Task<TeacherApplication?> FindLatestApplicationAsync(Guid teacherUserId, CancellationToken cancellationToken);
 
+    Task<TeacherApplication?> FindApplicationAsync(Guid applicationId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TeacherDocument>> ListDocumentsAsync(Guid applicationId, CancellationToken cancellationToken);
+
+    Task<TeacherDocument?> FindDocumentAsync(Guid documentId, CancellationToken cancellationToken);
+
     void Add(TeacherProfile profile);
 
     void Add(TeacherApplication application);
+
+    void Add(TeacherDocument document);
+
+    void Remove(TeacherDocument document);
 }
 
 public static class TeacherErrors
@@ -24,6 +34,16 @@ public static class TeacherErrors
 
     public static readonly Error DetailsFirst = Error.Conflict(
         "people.teacher_details_first", "Fill in your details first, then choose what you can teach.");
+
+    public static readonly Error DocumentNotFound =
+        Error.NotFound("people.document_not_found", "This document isn't on your application.");
+
+    public static readonly Error TooManyDocuments = Error.Conflict(
+        "people.too_many_documents",
+        $"An application can carry up to {TeacherDocument.MaxPerApplication} documents. Remove one you no longer need first.");
+
+    public static readonly Error Incomplete = Error.Conflict(
+        "people.application_incomplete", "Some parts of your application are still missing. Complete each step, then submit.");
 }
 
 // ---------------------------------------------------------------- responses
@@ -37,6 +57,20 @@ public sealed record TeacherDetailsResponse(
     string? TscNumber,
     IReadOnlyList<TeacherQualification> Qualifications);
 
+/// <param name="ReviewNote">The reviewer's reason when a document isn't accepted.</param>
+public sealed record TeacherDocumentItem(
+    Guid Id,
+    TeacherDocumentType Type,
+    string FileName,
+    string ContentType,
+    long SizeBytes,
+    DateTimeOffset UploadedAt,
+    TeacherDocumentStatus Status,
+    string? ReviewNote);
+
+/// <param name="Provided">At least one document of this type that hasn't been turned down.</param>
+public sealed record RequiredDocument(TeacherDocumentType Type, bool Provided);
+
 /// <param name="ByYou">You made this move (started or submitted); otherwise a reviewer did.</param>
 /// <param name="Note">The reviewer's reason, for changes requested and decisions.</param>
 public sealed record ApplicationHistoryItem(ApplicationStatus Status, DateTimeOffset At, bool ByYou, string? Note);
@@ -44,26 +78,43 @@ public sealed record ApplicationHistoryItem(ApplicationStatus Status, DateTimeOf
 /// <summary>Your application to teach, as far as it has got.</summary>
 /// <param name="Started">False until the first save; the rest is then empty.</param>
 /// <param name="IsEditable">You may change your details: it's a draft or changes were requested.</param>
+/// <param name="CanSubmit">Editable, and every step and required document is there.</param>
 public sealed record TeacherApplicationResponse(
     bool Started,
     ApplicationStatus Status,
     bool IsEditable,
+    bool CanSubmit,
     DateTimeOffset? SubmittedAt,
     TeacherStatus TeacherStatus,
     TeacherDetailsResponse? Details,
     IReadOnlyList<TeacherCompetence> Competences,
+    IReadOnlyList<TeacherDocumentItem> Documents,
+    IReadOnlyList<RequiredDocument> RequiredDocuments,
     IReadOnlyList<ApplicationHistoryItem> History);
 
 internal static class TeacherApplications
 {
     public static readonly TeacherApplicationResponse NotStarted =
-        new(false, ApplicationStatus.Draft, true, null, TeacherStatus.Applicant, null, [], []);
+        new(false, ApplicationStatus.Draft, true, false, null, TeacherStatus.Applicant, null, [], [], [], []);
 
-    public static TeacherApplicationResponse ToResponse(TeacherProfile profile, TeacherApplication application) =>
+    public static IReadOnlyList<RequiredDocument> Requirements(TeacherProfile profile, IReadOnlyList<TeacherDocument> documents) =>
+        TeacherDocumentRequirements.For(profile)
+            .Select(type => new RequiredDocument(type, documents.Any(d => d.Type == type && d.CountsTowardsRequirements)))
+            .ToList();
+
+    public static bool IsComplete(TeacherProfile profile, IReadOnlyList<TeacherDocument> documents) =>
+        profile.HasDetails && profile.HasCompetences && Requirements(profile, documents).All(r => r.Provided);
+
+    public static async Task<TeacherApplicationResponse> ResponseAsync(
+        ITeacherRepository teachers, TeacherProfile profile, TeacherApplication application, CancellationToken cancellationToken) =>
+        ToResponse(profile, application, await teachers.ListDocumentsAsync(application.Id, cancellationToken));
+
+    public static TeacherApplicationResponse ToResponse(TeacherProfile profile, TeacherApplication application, IReadOnlyList<TeacherDocument> documents) =>
         new(
             true,
             application.Status,
             application.IsEditable,
+            application.IsEditable && IsComplete(profile, documents),
             application.SubmittedAt,
             profile.Status,
             profile.HasDetails
@@ -71,6 +122,11 @@ internal static class TeacherApplications
                     profile.DateOfBirth, profile.CountyCode, profile.PhoneNumber, profile.Bio, profile.YearsOfExperience, profile.TscNumber, profile.Qualifications)
                 : null,
             profile.Competences,
+            documents
+                .OrderBy(d => d.Type).ThenBy(d => d.UploadedAt)
+                .Select(d => new TeacherDocumentItem(d.Id, d.Type, d.OriginalName, d.ContentType, d.SizeBytes, d.UploadedAt, d.Status, d.ReviewNote))
+                .ToList(),
+            Requirements(profile, documents),
             application.History
                 .OrderBy(h => h.At)
                 .Select(h => new ApplicationHistoryItem(h.Status, h.At, h.ActorUserId == application.TeacherUserId, h.Note))
@@ -121,7 +177,7 @@ internal sealed class GetMyTeacherApplicationHandler(ICurrentUser current, ITeac
         var profile = await teachers.FindProfileByUserAsync(current.RequiredUserId, cancellationToken);
         var application = await teachers.FindLatestApplicationAsync(current.RequiredUserId, cancellationToken);
         return profile is not null && application is not null
-            ? TeacherApplications.ToResponse(profile, application)
+            ? await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken)
             : TeacherApplications.NotStarted;
     }
 }
@@ -177,7 +233,7 @@ internal sealed class SaveMyTeacherDetailsHandler(ICurrentUser current, ITeacher
         var updated = profile.UpdateDetails(
             command.DateOfBirth, command.CountyCode, command.PhoneNumber, command.Bio, command.YearsOfExperience, command.TscNumber,
             command.Qualifications, KenyaTime.Today(clock.UtcNow));
-        return updated.IsFailure ? updated.Error : TeacherApplications.ToResponse(profile, application);
+        return updated.IsFailure ? updated.Error : await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken);
     }
 }
 
@@ -214,6 +270,169 @@ internal sealed class SaveMyTeacherCompetencesHandler(ICurrentUser current, ITea
         }
 
         profile.SetCompetences(command.Competences);
-        return TeacherApplications.ToResponse(profile, application);
+        return await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken);
+    }
+}
+
+// ---------------------------------------------------------------- step 3: documents
+
+/// <summary>A document file as uploaded. The stream is read once, by storage, which checks its size and contents.</summary>
+public sealed record UploadMyTeacherDocument(TeacherDocumentType Type, Stream Content, string FileName) : ICommand<TeacherApplicationResponse>;
+
+internal sealed class UploadMyTeacherDocumentValidator : AbstractValidator<UploadMyTeacherDocument>
+{
+    public UploadMyTeacherDocumentValidator()
+    {
+        RuleFor(c => c.Type).IsInEnum().WithMessage("Choose what kind of document this is.");
+        RuleFor(c => c.FileName).NotEmpty().WithMessage("Choose a file to upload.");
+    }
+}
+
+internal sealed class UploadMyTeacherDocumentHandler(ICurrentUser current, ITeacherRepository teachers, IFileStorage storage, IClock clock)
+    : ICommandHandler<UploadMyTeacherDocument, TeacherApplicationResponse>
+{
+    public async Task<Result<TeacherApplicationResponse>> Handle(UploadMyTeacherDocument command, CancellationToken cancellationToken)
+    {
+        var editable = await TeacherApplications.EditableAsync(current, teachers, clock, cancellationToken);
+        if (editable.IsFailure)
+        {
+            return editable.Error;
+        }
+
+        var (profile, application) = editable.Value;
+        if (!profile.HasDetails)
+        {
+            return TeacherErrors.DetailsFirst;
+        }
+
+        var existing = await teachers.ListDocumentsAsync(application.Id, cancellationToken);
+        if (existing.Count >= TeacherDocument.MaxPerApplication)
+        {
+            return TeacherErrors.TooManyDocuments;
+        }
+
+        var stored = await storage.SaveAsync(command.Content, command.FileName, UploadPolicy.VerificationDocument, cancellationToken);
+        if (stored.IsFailure)
+        {
+            return Result.Failure<TeacherApplicationResponse>(new ValidationError(new Dictionary<string, string[]>
+            {
+                ["file"] = [stored.Error.Message],
+            }));
+        }
+
+        var file = stored.Value;
+        var document = TeacherDocument.Upload(
+            application.Id, current.RequiredUserId, command.Type, file.Key, file.ContentType, file.SizeBytes, file.Sha256, file.OriginalName, clock.UtcNow);
+        teachers.Add(document);
+        return TeacherApplications.ToResponse(profile, application, [.. existing, document]);
+    }
+}
+
+public sealed record RemoveMyTeacherDocument(Guid DocumentId) : ICommand<TeacherApplicationResponse>;
+
+internal sealed class RemoveMyTeacherDocumentHandler(ICurrentUser current, ITeacherRepository teachers, IClock clock)
+    : ICommandHandler<RemoveMyTeacherDocument, TeacherApplicationResponse>
+{
+    public async Task<Result<TeacherApplicationResponse>> Handle(RemoveMyTeacherDocument command, CancellationToken cancellationToken)
+    {
+        var editable = await TeacherApplications.EditableAsync(current, teachers, clock, cancellationToken);
+        if (editable.IsFailure)
+        {
+            return editable.Error;
+        }
+
+        var (profile, application) = editable.Value;
+        var document = await teachers.FindDocumentAsync(command.DocumentId, cancellationToken);
+        if (document is null || document.ApplicationId != application.Id)
+        {
+            return TeacherErrors.DocumentNotFound;
+        }
+
+        var removed = document.Remove(clock.UtcNow);
+        if (removed.IsFailure)
+        {
+            return removed.Error;
+        }
+
+        teachers.Remove(document);
+        var remaining = (await teachers.ListDocumentsAsync(application.Id, cancellationToken)).Where(d => d.Id != document.Id).ToList();
+        return TeacherApplications.ToResponse(profile, application, remaining);
+    }
+}
+
+/// <summary>After the removal is saved, the file goes too.</summary>
+internal sealed class DeleteRemovedDocumentFile(IFileStorage storage) : IDomainEventHandler<TeacherDocumentRemoved>
+{
+    public Task Handle(TeacherDocumentRemoved domainEvent, CancellationToken cancellationToken) =>
+        storage.DeleteAsync(domainEvent.StorageKey, cancellationToken);
+}
+
+// ---------------------------------------------------------------- step 4: submit
+
+/// <param name="Declaration">The applicant confirms the information and documents are true and their own.</param>
+[Audited("teacher.application_submit")]
+public sealed record SubmitMyTeacherApplication(bool Declaration) : ICommand<TeacherApplicationResponse>;
+
+internal sealed class SubmitMyTeacherApplicationValidator : AbstractValidator<SubmitMyTeacherApplication>
+{
+    public SubmitMyTeacherApplicationValidator() =>
+        RuleFor(c => c.Declaration).Equal(true).WithMessage("Confirm that your information and documents are true and your own.");
+}
+
+internal sealed class SubmitMyTeacherApplicationHandler(ICurrentUser current, ITeacherRepository teachers, IAuditTrail audit, IClock clock)
+    : ICommandHandler<SubmitMyTeacherApplication, TeacherApplicationResponse>
+{
+    public async Task<Result<TeacherApplicationResponse>> Handle(SubmitMyTeacherApplication command, CancellationToken cancellationToken)
+    {
+        var editable = await TeacherApplications.EditableAsync(current, teachers, clock, cancellationToken);
+        if (editable.IsFailure)
+        {
+            return editable.Error;
+        }
+
+        var (profile, application) = editable.Value;
+        var documents = await teachers.ListDocumentsAsync(application.Id, cancellationToken);
+        if (!TeacherApplications.IsComplete(profile, documents))
+        {
+            return TeacherErrors.Incomplete;
+        }
+
+        var submitted = application.Submit(clock.UtcNow);
+        if (submitted.IsFailure)
+        {
+            return submitted.Error;
+        }
+
+        audit.Record("teacher.application_submit", nameof(TeacherApplication), application.Id.ToString(), after: new { application.Submissions });
+        return TeacherApplications.ToResponse(profile, application, documents);
+    }
+}
+
+// ---------------------------------------------------------------- reviewer access to a document
+
+/// <summary>Where a document's file is, for streaming to a reviewer.</summary>
+public sealed record DocumentFile(string StorageKey, string ContentType, string FileName);
+
+/// <summary>
+/// A reviewer opens an applicant's document. Only submitted applications' documents can be opened, and
+/// every opening is written to the audit log (a command, so the log entry is saved with it).
+/// </summary>
+public sealed record OpenTeacherDocument(Guid ApplicationId, Guid DocumentId) : ICommand<DocumentFile>;
+
+internal sealed class OpenTeacherDocumentHandler(ITeacherRepository teachers, IAuditTrail audit) : ICommandHandler<OpenTeacherDocument, DocumentFile>
+{
+    public async Task<Result<DocumentFile>> Handle(OpenTeacherDocument command, CancellationToken cancellationToken)
+    {
+        var document = await teachers.FindDocumentAsync(command.DocumentId, cancellationToken);
+        var application = document is null ? null : await teachers.FindApplicationAsync(document.ApplicationId, cancellationToken);
+
+        // Drafts stay private to the applicant: reviewers see documents only once the application has been sent.
+        if (document is null || application is null || document.ApplicationId != command.ApplicationId || application.Submissions == 0)
+        {
+            return Error.NotFound("people.document_not_found", "There is no such document on a submitted application.");
+        }
+
+        audit.Record("teacher.document_view", nameof(TeacherDocument), document.Id.ToString(), after: new { document.Type, ApplicationId = application.Id });
+        return new DocumentFile(document.StorageKey, document.ContentType, document.OriginalName);
     }
 }

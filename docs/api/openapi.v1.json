@@ -2021,6 +2021,226 @@
         }
       }
     },
+    "/api/v1/me/teacher-application/documents": {
+      "post": {
+        "tags": [
+          "Teacher Arena"
+        ],
+        "summary": "Step 3: upload a document (PDF, PNG or JPEG, up to 10 MB). Its contents are checked, not just its name",
+        "operationId": "UploadMyTeacherDocument",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "type",
+                  "file"
+                ],
+                "type": "object",
+                "allOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "$ref": "#/components/schemas/TeacherDocumentType"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "$ref": "#/components/schemas/IFormFile"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/teacher-application/documents/{id}": {
+      "delete": {
+        "tags": [
+          "Teacher Arena"
+        ],
+        "summary": "Take a document off your application (not one already accepted); the file is deleted",
+        "operationId": "RemoveMyTeacherDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/teacher-application/submit": {
+      "post": {
+        "tags": [
+          "Teacher Arena"
+        ],
+        "summary": "Step 4: send your application to our reviewers (or send it again after changes)",
+        "operationId": "SubmitMyTeacherApplication",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitMyTeacherApplication"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teacher-applications/{applicationId}/documents/{documentId}/file": {
+      "get": {
+        "tags": [
+          "Staff Console: teacher applications"
+        ],
+        "summary": "Stream an applicant's document to a reviewer. Submitted applications only; every view is logged",
+        "operationId": "OpenTeacherDocument",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/profile": {
       "patch": {
         "tags": [
@@ -3663,6 +3883,10 @@
           }
         }
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "InvitationAccepted": {
         "required": [
           "email"
@@ -4741,6 +4965,21 @@
           null
         ]
       },
+      "RequiredDocument": {
+        "required": [
+          "type",
+          "provided"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/TeacherDocumentType"
+          },
+          "provided": {
+            "type": "boolean"
+          }
+        }
+      },
       "ResendVerificationRequest": {
         "required": [
           "email"
@@ -5156,6 +5395,17 @@
           }
         }
       },
+      "SubmitMyTeacherApplication": {
+        "required": [
+          "declaration"
+        ],
+        "type": "object",
+        "properties": {
+          "declaration": {
+            "type": "boolean"
+          }
+        }
+      },
       "SuspendUserRequest": {
         "required": [
           "reason"
@@ -5172,10 +5422,13 @@
           "started",
           "status",
           "isEditable",
+          "canSubmit",
           "submittedAt",
           "teacherStatus",
           "details",
           "competences",
+          "documents",
+          "requiredDocuments",
           "history"
         ],
         "type": "object",
@@ -5187,6 +5440,9 @@
             "$ref": "#/components/schemas/ApplicationStatus"
           },
           "isEditable": {
+            "type": "boolean"
+          },
+          "canSubmit": {
             "type": "boolean"
           },
           "submittedAt": {
@@ -5213,6 +5469,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TeacherCompetence"
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeacherDocumentItem"
+            }
+          },
+          "requiredDocuments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequiredDocument"
             }
           },
           "history": {
@@ -5294,6 +5562,71 @@
             }
           }
         }
+      },
+      "TeacherDocumentItem": {
+        "required": [
+          "id",
+          "type",
+          "fileName",
+          "contentType",
+          "sizeBytes",
+          "uploadedAt",
+          "status",
+          "reviewNote"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TeacherDocumentType"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TeacherDocumentStatus"
+          },
+          "reviewNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TeacherDocumentStatus": {
+        "enum": [
+          "Pending",
+          "Accepted",
+          "Rejected"
+        ]
+      },
+      "TeacherDocumentType": {
+        "enum": [
+          "NationalId",
+          "Certificate",
+          "TscCertificate",
+          "GoodConduct",
+          "Other"
+        ]
       },
       "TeacherQualification": {
         "required": [
@@ -5608,6 +5941,9 @@
     },
     {
       "name": "Teacher Arena"
+    },
+    {
+      "name": "Staff Console: teacher applications"
     },
     {
       "name": "Access"

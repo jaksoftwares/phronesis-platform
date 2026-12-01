@@ -109,3 +109,50 @@ public sealed class TeacherApplicationTests
         profile.HasCompetences.ShouldBeTrue();
     }
 }
+
+public sealed class TeacherDocumentTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+
+    private static TeacherDocument Doc() =>
+        TeacherDocument.Upload(Guid.CreateVersion7(), Guid.CreateVersion7(), TeacherDocumentType.NationalId, "verification/2026/12/x.pdf",
+            "application/pdf", 1200, new string('a', 64), "id.pdf", Now);
+
+    [Fact]
+    public void Not_accepting_a_document_needs_a_reason_and_a_verdict_is_given_once()
+    {
+        var doc = Doc();
+        doc.Review(Guid.CreateVersion7(), accepted: false, " ", Now).Error.ShouldBeOfType<ValidationError>();
+        doc.Review(Guid.CreateVersion7(), accepted: false, "The photo is unreadable.", Now).IsSuccess.ShouldBeTrue();
+
+        doc.Status.ShouldBe(TeacherDocumentStatus.Rejected);
+        doc.CountsTowardsRequirements.ShouldBeFalse();
+        doc.Review(Guid.CreateVersion7(), accepted: true, null, Now).Error.ShouldBe(TeacherDocumentErrors.AlreadyReviewed);
+    }
+
+    [Fact]
+    public void An_accepted_document_cannot_be_removed_but_others_can_and_their_file_goes_too()
+    {
+        var accepted = Doc();
+        accepted.Review(Guid.CreateVersion7(), accepted: true, null, Now);
+        accepted.Remove(Now).Error.ShouldBe(TeacherDocumentErrors.Locked);
+
+        var pending = Doc();
+        pending.Remove(Now).IsSuccess.ShouldBeTrue();
+        pending.DomainEvents.OfType<TeacherDocumentRemoved>().ShouldHaveSingleItem().StorageKey.ShouldBe("verification/2026/12/x.pdf");
+    }
+
+    [Fact]
+    public void A_tsc_certificate_is_required_only_when_a_tsc_number_is_given()
+    {
+        var today = new DateOnly(2026, 12, 1);
+        var profile = TeacherProfile.Start(Guid.CreateVersion7());
+        profile.UpdateDetails(new DateOnly(1990, 1, 1), 47, "0712345678", "Bio", 3, null, [new("BEd", "KU", 2015)], today);
+        TeacherDocumentRequirements.For(profile).ShouldNotContain(TeacherDocumentType.TscCertificate);
+
+        profile.UpdateDetails(new DateOnly(1990, 1, 1), 47, "0712345678", "Bio", 3, "123456", [new("BEd", "KU", 2015)], today);
+        TeacherDocumentRequirements.For(profile).ShouldBe([
+            TeacherDocumentType.NationalId, TeacherDocumentType.Certificate, TeacherDocumentType.TscCertificate, TeacherDocumentType.GoodConduct,
+        ]);
+    }
+}

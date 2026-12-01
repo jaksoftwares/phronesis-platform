@@ -265,7 +265,7 @@ How it is enforced:
 - [x] P3.3 Minor rules per O-02 (consent gate on purchases and live classes).
 - [ ] P3.4 Teacher profile (bio, qualifications, experience, competences per grade/subject, status: Applicant → Verified → Onboarding → Active → Suspended/Revoked). <!-- wip -->
 - [ ] P3.5 Teacher application state machine: Draft → Submitted → Under review → (Interview scheduled) → Changes requested → Approved / Rejected; resubmission rules; history. <!-- wip -->
-- [ ] P3.6 Documents: typed (ID, certificates, TSC registration, etc.), validated uploads to private storage, per-document verification status, reviewer-only access with logged views.
+- [x] P3.6 Documents: typed (ID, certificates, TSC registration, etc.), validated uploads to private storage, per-document verification status, reviewer-only access with logged views.
 - [ ] P3.7 Reviewer workflow: queue, assignment, completeness checklist, notes, interview scheduling with manual Meet link, decision with reason, notifications to applicant.
 - [ ] P3.8 Teacher agreement acceptance (conduct, safeguarding, content licence); onboarding fee step modelled as a pending requirement (activated in Phase 7).
 - [ ] P3.9 Suspension/revocation with reason, audit, and effect on permissions.

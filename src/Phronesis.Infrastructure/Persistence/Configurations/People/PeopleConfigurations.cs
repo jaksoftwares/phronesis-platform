@@ -117,3 +117,24 @@ internal sealed class TeacherApplicationConfiguration : IEntityTypeConfiguration
         builder.Navigation(a => a.History).HasField("_history").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
+
+internal sealed class TeacherDocumentConfiguration : IEntityTypeConfiguration<TeacherDocument>
+{
+    public void Configure(EntityTypeBuilder<TeacherDocument> builder)
+    {
+        builder.ToTable("teacher_documents", Schemas.People);
+        builder.HasKey(d => d.Id);
+        builder.HasOne<TeacherApplication>().WithMany().HasForeignKey(d => d.ApplicationId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(d => d.TeacherUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(d => d.Type).HasConversion<string>().HasMaxLength(30);
+        builder.Property(d => d.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(d => d.StorageKey).HasMaxLength(200);
+        builder.HasIndex(d => d.StorageKey).IsUnique();
+        builder.Property(d => d.ContentType).HasMaxLength(100);
+        builder.Property(d => d.Sha256).HasMaxLength(64).IsFixedLength();
+        builder.Property(d => d.OriginalName).HasMaxLength(255);
+        builder.Property(d => d.ReviewNote).HasMaxLength(TeacherDocument.MaxNoteLength);
+        builder.HasIndex(d => d.ApplicationId);
+        builder.Ignore(d => d.CountsTowardsRequirements);
+    }
+}

@@ -48,6 +48,12 @@ public static class Permissions
         public const string Application = "teacher.application";
     }
 
+    public static class Teachers
+    {
+        [Description("Review applications to teach: open applicants' documents (every view is logged), request changes, interview and decide.")]
+        public const string Review = "teachers.review";
+    }
+
     public static class Legal
     {
         [Description("Publish a new version of the terms of use or the privacy notice.")]

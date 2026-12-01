@@ -9,6 +9,7 @@ using Phronesis.Application.Authorization;
 using Phronesis.Application.Features;
 using Phronesis.Domain.People;
 using Phronesis.Infrastructure.Persistence;
+using Phronesis.Infrastructure.Persistence.Auditing;
 using Phronesis.Infrastructure.Persistence.Seeding;
 
 namespace Phronesis.Api.Tests.People;
@@ -153,5 +154,109 @@ public sealed class TeacherApplicationTests(IdentityFactory factory) : IClassFix
         {
             await SetReleased(true);
         }
+    }
+
+    // ---- documents and submission (slice 3.4) ----
+
+    private static readonly byte[] Pdf = [.. "%PDF-1.7\n"u8.ToArray(), .. new byte[200]];
+
+    private static async Task<HttpResponseMessage> Upload(HttpClient client, string type, byte[] bytes, string name = "document.pdf")
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(type), "type");
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new("application/pdf");
+        form.Add(file, "file", name);
+        return await client.PostAsync($"{Path}/documents", form, Ct);
+    }
+
+    private async Task<(HttpClient Client, Domain.Identity.User User)> ReadyToUpload(string? tsc = null)
+    {
+        var (teacher, user) = await factory.SignInAsAsync(Roles.Teacher);
+        (await teacher.PutAsJsonAsync($"{Path}/details", Details(tsc: tsc), Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await teacher.PutAsJsonAsync($"{Path}/competences", Competences((8, "mathematics")), Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        return (teacher, user);
+    }
+
+    private static Task<HttpResponseMessage> Submit(HttpClient client, bool declaration = true) =>
+        client.PostAsJsonAsync($"{Path}/submit", new { declaration }, Ct);
+
+    [Fact]
+    public async Task Documents_are_checked_by_their_contents_and_listed_against_what_is_required()
+    {
+        var (teacher, _) = await ReadyToUpload(tsc: "123456");
+
+        var disguised = await Body(await Upload(teacher, "NationalId", "MZ not really a PDF"u8.ToArray(), "id.pdf"));
+        disguised.GetProperty("errors").GetProperty("file")[0].GetString()!.ShouldContain("do not match");
+        (await Body(await Upload(teacher, "NationalId", Pdf, "id.exe"))).GetProperty("errors").GetProperty("file")[0].GetString()!.ShouldContain(".pdf");
+
+        var uploaded = await Upload(teacher, "NationalId", Pdf, "national-id.pdf");
+        uploaded.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var app = await Body(uploaded);
+        var doc = app.GetProperty("documents").EnumerateArray().ShouldHaveSingleItem();
+        doc.GetProperty("fileName").GetString().ShouldBe("national-id.pdf");
+        doc.GetProperty("status").GetString().ShouldBe("Pending");
+        app.GetProperty("requiredDocuments").EnumerateArray()
+            .Select(r => $"{r.GetProperty("type").GetString()}:{r.GetProperty("provided").GetBoolean()}")
+            .ShouldBe(["NationalId:True", "Certificate:False", "TscCertificate:False", "GoodConduct:False"]);
+        app.GetProperty("canSubmit").GetBoolean().ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_removed_document_takes_its_file_with_it()
+    {
+        var (teacher, _) = await ReadyToUpload();
+        var id = (await Body(await Upload(teacher, "Other", Pdf))).GetProperty("documents")[0].GetProperty("id").GetGuid();
+        var key = await InDb(db => db.Set<TeacherDocument>().Where(d => d.Id == id).Select(d => d.StorageKey).SingleAsync(Ct));
+
+        File.Exists(System.IO.Path.Combine(factory.StorageRoot, key)).ShouldBeTrue();
+        (await Body(await teacher.DeleteAsync($"{Path}/documents/{id}", Ct))).GetProperty("documents").GetArrayLength().ShouldBe(0);
+        await factory.DispatchOutboxAsync();
+        File.Exists(System.IO.Path.Combine(factory.StorageRoot, key)).ShouldBeFalse();
+
+        var (other, _) = await ReadyToUpload();
+        var theirs = (await Body(await Upload(other, "Other", Pdf))).GetProperty("documents")[0].GetProperty("id").GetGuid();
+        (await Code(await teacher.DeleteAsync($"{Path}/documents/{theirs}", Ct))).ShouldBe("people.document_not_found", "only your own documents");
+    }
+
+    [Fact]
+    public async Task An_application_is_submitted_only_when_complete_and_declared_then_reviewers_can_open_its_documents()
+    {
+        var (teacher, user) = await ReadyToUpload();
+        var (reviewer, reviewerUser) = await factory.SignInAsAsync(Roles.AcademicReviewer);
+        var idDoc = (await Body(await Upload(teacher, "NationalId", Pdf, "id.pdf"))).GetProperty("documents")[0].GetProperty("id").GetGuid();
+        await Upload(teacher, "Certificate", Pdf, "bed.pdf");
+
+        (await Code(await Submit(teacher))).ShouldBe("people.application_incomplete", "no certificate of good conduct yet");
+
+        var applicationId = await InDb(db => db.Set<TeacherApplication>().Where(a => a.TeacherUserId == user.Id).Select(a => a.Id).SingleAsync(Ct));
+        var file = $"/api/v1/admin/teacher-applications/{applicationId}/documents/{idDoc}/file";
+        (await reviewer.GetAsync(file, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "drafts stay private to the applicant");
+
+        (await Body(await Upload(teacher, "GoodConduct", Pdf, "dci.pdf"))).GetProperty("canSubmit").GetBoolean().ShouldBeTrue();
+        (await Code(await Submit(teacher, declaration: false))).ShouldBe("common.validation_failed");
+        var submitted = await Body(await Submit(teacher));
+        submitted.GetProperty("status").GetString().ShouldBe("Submitted");
+        submitted.GetProperty("isEditable").GetBoolean().ShouldBeFalse();
+        (await Code(await Upload(teacher, "Other", Pdf))).ShouldBe("people.application_not_editable");
+
+        var opened = await reviewer.GetAsync(file, Ct);
+        opened.StatusCode.ShouldBe(HttpStatusCode.OK);
+        opened.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+        opened.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        (await opened.Content.ReadAsByteArrayAsync(Ct)).ShouldBe(Pdf);
+
+        var views = await InDb(db => db.Set<AuditEntry>().Where(e => e.Action == "teacher.document_view" && e.TargetId == idDoc.ToString()).ToListAsync(Ct));
+        views.ShouldHaveSingleItem().ActorUserId.ShouldBe(reviewerUser.Id);
+        (await InDb(db => db.Set<AuditEntry>().AnyAsync(e => e.Action == "teacher.application_submit" && e.ActorUserId == user.Id, Ct))).ShouldBeTrue();
+
+        (await reviewer.GetAsync($"/api/v1/admin/teacher-applications/{Guid.CreateVersion7()}/documents/{idDoc}/file", Ct)).StatusCode
+            .ShouldBe(HttpStatusCode.NotFound, "the document must belong to the application named");
+    }
+
+    private async Task<T> InDb<T>(Func<PhronesisDbContext, Task<T>> work)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await work(scope.ServiceProvider.GetRequiredService<PhronesisDbContext>());
     }
 }

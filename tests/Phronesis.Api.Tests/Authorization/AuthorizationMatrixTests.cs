@@ -154,7 +154,12 @@ public sealed class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture
         using var request = new HttpRequestMessage(method, row.Path);
         // As the web app's browser requests do; cookie endpoints refuse requests from anywhere else.
         request.Headers.Add("Origin", ApiFactory.WebOrigin);
-        if (row.Body is not null)
+        if (row.Body is AuthorizationMatrix.FormUpload)
+        {
+            // Upload endpoints accept only multipart forms; anything else is refused by routing before authorization.
+            request.Content = new MultipartFormDataContent { { new StringContent("Other"), "type" } };
+        }
+        else if (row.Body is not null)
         {
             request.Content = JsonContent.Create(row.Body);
         }

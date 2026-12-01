@@ -1,11 +1,11 @@
 {
-  "overallPercent": 24.5,
+  "overallPercent": 25.2,
   "totalWeeks": 44,
   "totals": {
-    "done": 70,
+    "done": 71,
     "in-progress": 3,
     "blocked": 7,
-    "todo": 80
+    "todo": 79
   },
   "currentPhase": 0,
   "phases": [
@@ -432,13 +432,13 @@
       "title": "Learners, guardians, teachers & verification",
       "weeks": 4,
       "counts": {
-        "done": 5,
+        "done": 6,
         "in-progress": 3,
         "blocked": 0,
-        "todo": 5
+        "todo": 4
       },
       "total": 13,
-      "percent": 38.5,
+      "percent": 46.2,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -470,7 +470,7 @@
         {
           "id": "P3.6",
           "title": "Documents: typed (ID, certificates, TSC registration, etc.), validated uploads to private storage, per-document verification status, reviewer-only access with logged views.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P3.7",
