@@ -53,5 +53,8 @@ public interface ICurriculumCatalogue
 {
     Task<CurriculumSnapshot> CurrentAsync(CancellationToken cancellationToken);
 
+    /// <summary>Changes every time the curriculum changes; other caches key on it.</summary>
+    long Version { get; }
+
     void Invalidate();
 }

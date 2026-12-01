@@ -14,6 +14,9 @@ namespace Phronesis.Infrastructure.Academic;
 internal sealed class CachedCurriculumCatalogue(IMemoryCache cache, IServiceScopeFactory scopes) : ICurriculumCatalogue
 {
     private const string CacheKey = "curriculum:snapshot";
+    private long _version;
+
+    public long Version => Interlocked.Read(ref _version);
 
     public async Task<CurriculumSnapshot> CurrentAsync(CancellationToken cancellationToken) =>
         (await cache.GetOrCreateAsync(CacheKey, async entry =>
@@ -25,7 +28,11 @@ internal sealed class CachedCurriculumCatalogue(IMemoryCache cache, IServiceScop
             return await LoadAsync(db, cancellationToken);
         }))!;
 
-    public void Invalidate() => cache.Remove(CacheKey);
+    public void Invalidate()
+    {
+        Interlocked.Increment(ref _version);
+        cache.Remove(CacheKey);
+    }
 
     private static async Task<CurriculumSnapshot> LoadAsync(PhronesisDbContext db, CancellationToken cancellationToken)
     {
@@ -184,5 +191,197 @@ internal sealed class GradeSubjectConfiguration : IEntityTypeConfiguration<Grade
         builder.HasOne<Grade>().WithMany().HasForeignKey(o => o.GradeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Subject>().WithMany().HasForeignKey(o => o.SubjectId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(o => new { o.GradeId, o.SubjectId }).IsUnique();
+    }
+}
+
+internal sealed class EfCurriculumRepository(PhronesisDbContext db) : ICurriculumRepository
+{
+    public Task<CurriculumEntity?> FindCurriculumAsync(CancellationToken cancellationToken) =>
+        db.Set<CurriculumEntity>().OrderBy(c => c.SortOrder).FirstOrDefaultAsync(cancellationToken);
+
+    public Task<EducationLevel?> FindLevelAsync(string code, CancellationToken cancellationToken) =>
+        db.Set<EducationLevel>().SingleOrDefaultAsync(l => l.Code == code, cancellationToken);
+
+    public Task<Grade?> FindGradeAsync(int number, CancellationToken cancellationToken) =>
+        db.Set<Grade>().SingleOrDefaultAsync(g => g.Number == number, cancellationToken);
+
+    public Task<Subject?> FindSubjectAsync(string code, CancellationToken cancellationToken) =>
+        db.Set<Subject>().SingleOrDefaultAsync(s => s.Code == code, cancellationToken);
+
+    public Task<Subject?> FindSubjectByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<Subject>().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public Task<GradeSubject?> FindOfferingAsync(Guid gradeId, Guid subjectId, CancellationToken cancellationToken) =>
+        db.Set<GradeSubject>().SingleOrDefaultAsync(o => o.GradeId == gradeId && o.SubjectId == subjectId, cancellationToken);
+
+    public Task<GradeSubject?> FindOfferingByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<GradeSubject>().SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+    public Task<Strand?> FindStrandAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<Strand>().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public Task<SubStrand?> FindSubStrandAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<SubStrand>().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public Task<LearningOutcome?> FindOutcomeAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<LearningOutcome>().SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<EducationLevel>> LevelsAsync(CancellationToken cancellationToken) =>
+        await db.Set<EducationLevel>().ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Grade>> GradesAsync(CancellationToken cancellationToken) =>
+        await db.Set<Grade>().ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Subject>> SubjectsAsync(CancellationToken cancellationToken) =>
+        await db.Set<Subject>().ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Strand>> StrandsAsync(Guid offeringId, CancellationToken cancellationToken) =>
+        await db.Set<Strand>().Where(s => s.OfferingId == offeringId).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SubStrand>> SubStrandsAsync(Guid strandId, CancellationToken cancellationToken) =>
+        await db.Set<SubStrand>().Where(s => s.StrandId == strandId).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<LearningOutcome>> OutcomesAsync(Guid subStrandId, CancellationToken cancellationToken) =>
+        await db.Set<LearningOutcome>().Where(o => o.SubStrandId == subStrandId).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SubStrand>> SubStrandsOfSubjectAsync(Guid subjectId, CancellationToken cancellationToken) =>
+        await (from sub in db.Set<SubStrand>()
+               join strand in db.Set<Strand>() on sub.StrandId equals strand.Id
+               join offering in db.Set<GradeSubject>() on strand.OfferingId equals offering.Id
+               where offering.SubjectId == subjectId
+               select sub).ToListAsync(cancellationToken);
+
+    public void Add(Domain.Common.AggregateRoot item) => db.Add(item);
+}
+
+/// <summary>
+/// Outlines for browsing (open items only) are cached per grade and subject until the curriculum changes;
+/// editing reads (archived included) and the staff overview are always fresh.
+/// </summary>
+internal sealed class EfCurriculumReader(PhronesisDbContext db, IMemoryCache cache, ICurriculumCatalogue catalogue) : ICurriculumReader
+{
+    public async Task<SubjectOutline?> OutlineAsync(int grade, string subjectCode, bool includeArchived, CancellationToken cancellationToken)
+    {
+        if (includeArchived)
+        {
+            return await LoadOutlineAsync(grade, subjectCode, includeArchived: true, cancellationToken);
+        }
+
+        var key = $"curriculum:outline:{catalogue.Version}:{grade}:{subjectCode}";
+        return await cache.GetOrCreateAsync(key, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+            return await LoadOutlineAsync(grade, subjectCode, includeArchived: false, cancellationToken);
+        });
+    }
+
+    private async Task<SubjectOutline?> LoadOutlineAsync(int gradeNumber, string subjectCode, bool includeArchived, CancellationToken cancellationToken)
+    {
+        var grade = await db.Set<Grade>().AsNoTracking().SingleOrDefaultAsync(g => g.Number == gradeNumber, cancellationToken);
+        var subject = await db.Set<Subject>().AsNoTracking().SingleOrDefaultAsync(s => s.Code == subjectCode, cancellationToken);
+        if (grade is null || subject is null)
+        {
+            return null;
+        }
+
+        var offering = await db.Set<GradeSubject>().AsNoTracking().SingleOrDefaultAsync(o => o.GradeId == grade.Id && o.SubjectId == subject.Id, cancellationToken);
+        if (offering is null)
+        {
+            return null;
+        }
+
+        // Everything for this subject in every grade: prerequisites may point to another grade.
+        var rows = await (from sub in db.Set<SubStrand>().AsNoTracking()
+                          join strand in db.Set<Strand>().AsNoTracking() on sub.StrandId equals strand.Id
+                          join o in db.Set<GradeSubject>().AsNoTracking() on strand.OfferingId equals o.Id
+                          join g in db.Set<Grade>().AsNoTracking() on o.GradeId equals g.Id
+                          where o.SubjectId == subject.Id
+                          select new { Sub = sub, GradeNumber = g.Number }).ToListAsync(cancellationToken);
+        var refs = rows.ToDictionary(r => r.Sub.Id, r => new PrerequisiteRef(r.Sub.Id, r.GradeNumber, r.Sub.Number, r.Sub.Name));
+
+        var strands = await db.Set<Strand>().AsNoTracking().Where(s => s.OfferingId == offering.Id && (includeArchived || !s.IsArchived))
+            .OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
+        var strandIds = strands.Select(s => s.Id).ToList();
+        var subs = await db.Set<SubStrand>().AsNoTracking().Where(s => strandIds.Contains(s.StrandId) && (includeArchived || !s.IsArchived))
+            .OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
+        var subIds = subs.Select(s => s.Id).ToList();
+        var outcomes = await db.Set<LearningOutcome>().AsNoTracking().Where(o => subIds.Contains(o.SubStrandId) && (includeArchived || !o.IsArchived))
+            .OrderBy(o => o.SortOrder).ToListAsync(cancellationToken);
+
+        return new SubjectOutline(
+            grade.Number,
+            grade.Name,
+            subject.Code,
+            subject.Name,
+            !offering.IsArchived && !grade.IsArchived && !subject.IsArchived,
+            strands.Select(st => new StrandNode(
+                st.Id, st.Number, st.Name, st.IsArchived,
+                subs.Where(x => x.StrandId == st.Id).Select(x => new SubStrandNode(
+                    x.Id, x.Number, x.Name, x.Lessons, x.IsArchived,
+                    x.Prerequisites.Where(refs.ContainsKey).Select(id => refs[id]).ToList(),
+                    outcomes.Where(o => o.SubStrandId == x.Id).Select(o => new OutcomeNode(o.Id, o.Text, o.IsArchived)).ToList())).ToList())).ToList());
+    }
+
+    public async Task<CurriculumOverview> OverviewAsync(CancellationToken cancellationToken)
+    {
+        var curriculum = await db.Set<CurriculumEntity>().AsNoTracking().OrderBy(c => c.SortOrder).FirstOrDefaultAsync(cancellationToken);
+        var levels = await db.Set<EducationLevel>().AsNoTracking().OrderBy(l => l.SortOrder).ToListAsync(cancellationToken);
+        var grades = await db.Set<Grade>().AsNoTracking().OrderBy(g => g.SortOrder).ThenBy(g => g.Number).ToListAsync(cancellationToken);
+        var subjects = await db.Set<Subject>().AsNoTracking().OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
+        var offerings = await db.Set<GradeSubject>().AsNoTracking().ToListAsync(cancellationToken);
+        var strandCounts = await db.Set<Strand>().AsNoTracking().GroupBy(s => s.OfferingId)
+            .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+        var levelCode = levels.ToDictionary(l => l.Id, l => l.Code);
+        var subjectById = subjects.ToDictionary(s => s.Id);
+
+        return new CurriculumOverview(
+            curriculum?.Name ?? string.Empty,
+            levels.Select(l => new LevelItem(l.Code, l.Name, l.SortOrder, l.IsArchived)).ToList(),
+            grades.Select(g => new GradeItem(
+                g.Number, g.Name, levelCode.GetValueOrDefault(g.LevelId, string.Empty), g.SortOrder, g.IsArchived,
+                offerings.Where(o => o.GradeId == g.Id && subjectById.ContainsKey(o.SubjectId))
+                    .OrderBy(o => subjectById[o.SubjectId].SortOrder)
+                    .Select(o => new OfferingItem(subjectById[o.SubjectId].Code, o.IsArchived, strandCounts.GetValueOrDefault(o.Id))).ToList())).ToList(),
+            subjects.Select(s => new SubjectItem(s.Code, s.Name, s.SortOrder, s.IsArchived)).ToList());
+    }
+}
+
+internal sealed class StrandConfiguration : IEntityTypeConfiguration<Strand>
+{
+    public void Configure(EntityTypeBuilder<Strand> builder)
+    {
+        builder.ToTable("strands", Schemas.Academic);
+        builder.HasKey(s => s.Id);
+        builder.HasOne<GradeSubject>().WithMany().HasForeignKey(s => s.OfferingId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(s => s.Number).HasMaxLength(10);
+        builder.HasIndex(s => new { s.OfferingId, s.Number }).IsUnique();
+        builder.Property(s => s.Name).HasMaxLength(CurriculumRules.MaxNameLength);
+    }
+}
+
+internal sealed class SubStrandConfiguration : IEntityTypeConfiguration<SubStrand>
+{
+    public void Configure(EntityTypeBuilder<SubStrand> builder)
+    {
+        builder.ToTable("sub_strands", Schemas.Academic);
+        builder.HasKey(s => s.Id);
+        builder.HasOne<Strand>().WithMany().HasForeignKey(s => s.StrandId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(s => s.Number).HasMaxLength(10);
+        builder.HasIndex(s => new { s.StrandId, s.Number }).IsUnique();
+        builder.Property(s => s.Name).HasMaxLength(CurriculumRules.MaxNameLength);
+        builder.PrimitiveCollection(s => s.Prerequisites).HasField("_prerequisites").UsePropertyAccessMode(PropertyAccessMode.Field)
+            .HasColumnName("prerequisites");
+    }
+}
+
+internal sealed class LearningOutcomeConfiguration : IEntityTypeConfiguration<LearningOutcome>
+{
+    public void Configure(EntityTypeBuilder<LearningOutcome> builder)
+    {
+        builder.ToTable("learning_outcomes", Schemas.Academic);
+        builder.HasKey(o => o.Id);
+        builder.HasOne<SubStrand>().WithMany().HasForeignKey(o => o.SubStrandId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(o => o.Text).HasMaxLength(LearningOutcome.MaxTextLength);
+        builder.HasIndex(o => o.SubStrandId);
     }
 }

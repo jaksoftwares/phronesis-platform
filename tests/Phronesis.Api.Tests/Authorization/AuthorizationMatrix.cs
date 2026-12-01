@@ -57,6 +57,8 @@ public static class AuthorizationMatrix
 
     private static readonly RoleDefinition[] Reviewers = [Roles.SuperAdmin, Roles.AcademicReviewer];
 
+    private static readonly RoleDefinition[] CurriculumManage = [Roles.SuperAdmin, Roles.ContentManager];
+
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
     public static readonly IReadOnlyList<EndpointExpectation> Rows =
@@ -187,6 +189,23 @@ public static class AuthorizationMatrix
         Staff("PUT", "/api/v1/admin/teacher-applications/{applicationId:guid}/interview", $"/api/v1/admin/teacher-applications/{Nobody}/interview", Reviewers, body: new { at = "2030-01-01T09:00:00Z", meetLink = "" }),
         Staff("POST", "/api/v1/admin/teacher-applications/{applicationId:guid}/decision", $"/api/v1/admin/teacher-applications/{Nobody}/decision", Reviewers, body: new { decision = "Approve", note = "x" }),
         Staff("GET", "/api/v1/admin/teacher-applications/{applicationId:guid}/documents/{documentId:guid}/file", $"/api/v1/admin/teacher-applications/{Nobody}/documents/{Nobody}/file", Reviewers),
+
+        // Academic: curriculum
+        Public("GET", "/api/v1/curriculum/grades/{grade:int}/subjects/{code}", $"/api/v1/curriculum/grades/7/subjects/english"),
+        Staff("GET", "/api/v1/admin/curriculum/", "/api/v1/admin/curriculum", CurriculumManage),
+        Staff("POST", "/api/v1/admin/curriculum/levels", "/api/v1/admin/curriculum/levels", CurriculumManage, body: new { code = "", name = "" }),
+        Staff("POST", "/api/v1/admin/curriculum/grades", "/api/v1/admin/curriculum/grades", CurriculumManage, body: new { number = 0, name = "", levelCode = "" }),
+        Staff("POST", "/api/v1/admin/curriculum/subjects", "/api/v1/admin/curriculum/subjects", CurriculumManage, body: new { code = "", name = "" }),
+        Staff("PATCH", "/api/v1/admin/curriculum/{kind}/{key}", "/api/v1/admin/curriculum/subjects/no_such_subject", CurriculumManage, body: new { }),
+        Staff("PUT", "/api/v1/admin/curriculum/grades/{grade:int}/subjects/{code}", "/api/v1/admin/curriculum/grades/99/subjects/no_such", CurriculumManage, body: new { offered = true }),
+        Staff("GET", "/api/v1/admin/curriculum/grades/{grade:int}/subjects/{code}", "/api/v1/admin/curriculum/grades/7/subjects/english", CurriculumManage),
+        Staff("POST", "/api/v1/admin/curriculum/grades/{grade:int}/subjects/{code}/strands", "/api/v1/admin/curriculum/grades/99/subjects/no_such/strands", CurriculumManage, body: new { number = "1.0", name = "x" }),
+        Staff("PATCH", "/api/v1/admin/curriculum/strands/{id:guid}", $"/api/v1/admin/curriculum/strands/{Nobody}", CurriculumManage, body: new { }),
+        Staff("POST", "/api/v1/admin/curriculum/strands/{id:guid}/sub-strands", $"/api/v1/admin/curriculum/strands/{Nobody}/sub-strands", CurriculumManage, body: new { number = "1.1", name = "x" }),
+        Staff("PATCH", "/api/v1/admin/curriculum/sub-strands/{id:guid}", $"/api/v1/admin/curriculum/sub-strands/{Nobody}", CurriculumManage, body: new { setLessons = false }),
+        Staff("POST", "/api/v1/admin/curriculum/sub-strands/{id:guid}/outcomes", $"/api/v1/admin/curriculum/sub-strands/{Nobody}/outcomes", CurriculumManage, body: new { text = "x" }),
+        Staff("PATCH", "/api/v1/admin/curriculum/outcomes/{id:guid}", $"/api/v1/admin/curriculum/outcomes/{Nobody}", CurriculumManage, body: new { }),
+        Staff("PUT", "/api/v1/admin/curriculum/order", "/api/v1/admin/curriculum/order", CurriculumManage, body: new { kind = "Strand", parentId = Nobody, ids = Array.Empty<Guid>() }),
 
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),

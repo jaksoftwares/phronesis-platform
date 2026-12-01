@@ -27,6 +27,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | |
+| `curriculum.manage` | Edit the curriculum: levels, grades, subjects, strands, sub-strands and learning outcomes; import and export it. Every change is audited. | ✓ | | | | ✓ | | | | | |
 | `guardian.links` | Link learners to your account, with consent, and manage those links. | | | | | | | | | | ✓ |
 | `guardian.profile` | Keep your own parent or guardian details up to date: county and phone number. | | | | | | | | | | ✓ |
 | `learner.guardians` | Invite your parents or guardians, and choose what they see once you're 18. | | | | | | | | | ✓ | |
@@ -43,4 +44,4 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `users.suspend` | Suspend an account, with a reason, and reactivate it. | ✓ | ✓ | | | | | | | | |
 | `users.view` | Find people and see their account status, roles and sign-in details. | ✓ | ✓ | | | | ✓ | ✓ | | | |
 
-Roles without permissions yet (Finance Admin, Content Manager) gain them as their modules are built.
+Roles without permissions yet (Finance Admin) gain them as their modules are built.

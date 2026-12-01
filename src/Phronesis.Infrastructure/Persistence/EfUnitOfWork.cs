@@ -11,6 +11,16 @@ namespace Phronesis.Infrastructure.Persistence;
 /// </summary>
 internal sealed class EfUnitOfWork(PhronesisDbContext db) : IUnitOfWork
 {
+    public Task FlushAsync(CancellationToken cancellationToken)
+    {
+        if (db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("Flush only inside a command's transaction; outside it, the save would be final.");
+        }
+
+        return db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<Result<T>> ExecuteInTransaction<T>(Func<CancellationToken, Task<Result<T>>> work, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);

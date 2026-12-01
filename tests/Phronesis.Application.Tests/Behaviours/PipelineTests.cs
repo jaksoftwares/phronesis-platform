@@ -52,6 +52,12 @@ internal sealed class FakeUnitOfWork(CallLog log) : IUnitOfWork
         log.Add(result.IsSuccess ? "commit" : "rollback");
         return result;
     }
+
+    public Task FlushAsync(CancellationToken cancellationToken)
+    {
+        log.Add("flush");
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class FakeAuditTrail(CallLog log) : IAuditTrail

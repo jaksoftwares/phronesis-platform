@@ -57,6 +57,12 @@ public static class Permissions
         public const string Manage = "teachers.manage";
     }
 
+    public static class Curriculum
+    {
+        [Description("Edit the curriculum: levels, grades, subjects, strands, sub-strands and learning outcomes; import and export it. Every change is audited.")]
+        public const string Manage = "curriculum.manage";
+    }
+
     public static class Legal
     {
         [Description("Publish a new version of the terms of use or the privacy notice.")]

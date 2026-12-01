@@ -38,6 +38,12 @@ public interface ICurrentUser
 public interface IUnitOfWork
 {
     Task<Result<T>> ExecuteInTransaction<T>(Func<CancellationToken, Task<Result<T>>> work, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Writes pending changes inside the current transaction without committing, so a handler can read
+    /// back what it just changed. A failed result still rolls everything back.
+    /// </summary>
+    Task FlushAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Records an audit entry for the current command. Written in the command's transaction.</summary>

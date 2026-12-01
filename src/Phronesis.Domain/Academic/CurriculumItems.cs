@@ -35,8 +35,23 @@ public static partial class CurriculumRules
                 ["code"] = ["Use lower-case letters, digits and underscores, starting with a letter, e.g. integrated_science."],
             }));
 
+    /// <summary>How KICD numbers strands and sub-strands, e.g. <c>1.0</c>, <c>1.2</c>, <c>3.1.2</c>.</summary>
+    public static Result<string> Number(string? number, string field = "number")
+    {
+        var trimmed = number?.Trim() ?? string.Empty;
+        return NumberFormat().IsMatch(trimmed)
+            ? trimmed
+            : Result.Failure<string>(new ValidationError(new Dictionary<string, string[]>
+            {
+                [field] = ["Use the number from the curriculum design, e.g. 1.0 for a strand or 1.2 for a sub-strand."],
+            }));
+    }
+
     [GeneratedRegex("^[a-z][a-z0-9_]{1,59}$")]
     private static partial Regex CodeFormat();
+
+    [GeneratedRegex(@"^\d{1,2}(\.\d{1,2}){1,2}$")]
+    private static partial Regex NumberFormat();
 }
 
 /// <summary>Common behaviour of every item in the taxonomy: a display name, a place in its list, and archiving.</summary>
@@ -59,15 +74,49 @@ public abstract class CurriculumItem : AggregateRoot
         }
 
         Name = checkedName.Value;
+        Changed();
         return Result.Success();
     }
 
-    public void MoveTo(int sortOrder) => SortOrder = sortOrder;
+    public void MoveTo(int sortOrder)
+    {
+        SortOrder = sortOrder;
+        Changed();
+    }
 
-    public void Archive() => IsArchived = true;
+    public void Archive()
+    {
+        IsArchived = true;
+        Changed();
+    }
 
-    public void Restore() => IsArchived = false;
+    public void Restore()
+    {
+        IsArchived = false;
+        Changed();
+    }
+
+    /// <summary>A new item: raise the change so cached reads include it.</summary>
+    protected static T Announce<T>(T item)
+        where T : CurriculumItem
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        item.Changed();
+        return item;
+    }
+
+    /// <summary>One event per item per transaction is enough to refresh the cached curriculum.</summary>
+    protected void Changed()
+    {
+        if (!DomainEvents.OfType<CurriculumChanged>().Any())
+        {
+            Raise(new CurriculumChanged(DateTimeOffset.UtcNow));
+        }
+    }
 }
+
+/// <summary>Something in the curriculum changed; cached reads are refreshed.</summary>
+public sealed record CurriculumChanged(DateTimeOffset At) : DomainEvent(At);
 
 /// <summary>A curriculum, e.g. Kenya's Competency-Based Curriculum. More can be added later without code changes.</summary>
 public sealed class Curriculum : CurriculumItem
@@ -111,7 +160,7 @@ public sealed class EducationLevel : CurriculumItem
             return c.Error;
         }
 
-        return n.IsFailure ? n.Error : new EducationLevel { CurriculumId = curriculumId, Code = c.Value, Name = n.Value, SortOrder = sortOrder };
+        return n.IsFailure ? n.Error : Announce(new EducationLevel { CurriculumId = curriculumId, Code = c.Value, Name = n.Value, SortOrder = sortOrder });
     }
 }
 
@@ -139,10 +188,14 @@ public sealed class Grade : CurriculumItem
         }
 
         var n = CurriculumRules.Name(name);
-        return n.IsFailure ? n.Error : new Grade { CurriculumId = curriculumId, LevelId = levelId, Number = number, Name = n.Value, SortOrder = sortOrder };
+        return n.IsFailure ? n.Error : Announce(new Grade { CurriculumId = curriculumId, LevelId = levelId, Number = number, Name = n.Value, SortOrder = sortOrder });
     }
 
-    public void MoveToLevel(Guid levelId) => LevelId = levelId;
+    public void MoveToLevel(Guid levelId)
+    {
+        LevelId = levelId;
+        Changed();
+    }
 }
 
 /// <summary>A subject (learning area). Its code is the stable ID other modules store (D-021).</summary>
@@ -165,7 +218,7 @@ public sealed class Subject : CurriculumItem
             return c.Error;
         }
 
-        return n.IsFailure ? n.Error : new Subject { CurriculumId = curriculumId, Code = c.Value, Name = n.Value, SortOrder = sortOrder };
+        return n.IsFailure ? n.Error : Announce(new Subject { CurriculumId = curriculumId, Code = c.Value, Name = n.Value, SortOrder = sortOrder });
     }
 }
 
@@ -182,9 +235,225 @@ public sealed class GradeSubject : AggregateRoot
 
     public bool IsArchived { get; private set; }
 
-    public static GradeSubject Offer(Guid gradeId, Guid subjectId) => new() { GradeId = gradeId, SubjectId = subjectId };
+    public static GradeSubject Offer(Guid gradeId, Guid subjectId)
+    {
+        var offering = new GradeSubject { GradeId = gradeId, SubjectId = subjectId };
+        offering.Raise(new CurriculumChanged(DateTimeOffset.UtcNow));
+        return offering;
+    }
 
-    public void Archive() => IsArchived = true;
+    public void Archive()
+    {
+        IsArchived = true;
+        Raise(new CurriculumChanged(DateTimeOffset.UtcNow));
+    }
 
-    public void Restore() => IsArchived = false;
+    public void Restore()
+    {
+        IsArchived = false;
+        Raise(new CurriculumChanged(DateTimeOffset.UtcNow));
+    }
+}
+
+/// <summary>A strand of a subject in one grade (KICD: e.g. "1.0 Listening and Speaking").</summary>
+public sealed class Strand : CurriculumItem
+{
+    private Strand()
+    {
+    }
+
+    /// <summary>The grade–subject offering it belongs to.</summary>
+    public Guid OfferingId { get; private set; }
+
+    /// <summary>The design's number, e.g. <c>1.0</c>. Unique within the offering.</summary>
+    public string Number { get; private set; } = string.Empty;
+
+    public static Result<Strand> Create(Guid offeringId, string number, string name, int sortOrder)
+    {
+        var num = CurriculumRules.Number(number);
+        var n = CurriculumRules.Name(name);
+        if (num.IsFailure)
+        {
+            return num.Error;
+        }
+
+        if (n.IsFailure)
+        {
+            return n.Error;
+        }
+
+        var strand = new Strand { OfferingId = offeringId, Number = num.Value, Name = n.Value, SortOrder = sortOrder };
+        strand.Changed();
+        return strand;
+    }
+
+    public Result Renumber(string number)
+    {
+        var num = CurriculumRules.Number(number);
+        if (num.IsFailure)
+        {
+            return Result.Failure(num.Error);
+        }
+
+        Number = num.Value;
+        Changed();
+        return Result.Success();
+    }
+}
+
+/// <summary>A sub-strand (topic) within a strand, with its suggested lessons and prerequisites.</summary>
+public sealed class SubStrand : CurriculumItem
+{
+    public const int MaxLessons = 200;
+    public const int MaxPrerequisites = 20;
+
+    private readonly List<Guid> _prerequisites = [];
+
+    private SubStrand()
+    {
+    }
+
+    public Guid StrandId { get; private set; }
+
+    /// <summary>The design's number, e.g. <c>1.2</c>. Unique within the strand.</summary>
+    public string Number { get; private set; } = string.Empty;
+
+    /// <summary>Suggested number of lessons, from the curriculum design.</summary>
+    public int? Lessons { get; private set; }
+
+    /// <summary>Sub-strands a learner should cover first (same subject, any grade).</summary>
+    public IReadOnlyList<Guid> Prerequisites => _prerequisites.AsReadOnly();
+
+    public static Result<SubStrand> Create(Guid strandId, string number, string name, int? lessons, int sortOrder)
+    {
+        var num = CurriculumRules.Number(number);
+        var n = CurriculumRules.Name(name);
+        if (num.IsFailure)
+        {
+            return num.Error;
+        }
+
+        if (n.IsFailure)
+        {
+            return n.Error;
+        }
+
+        var sub = new SubStrand { StrandId = strandId, Number = num.Value, Name = n.Value, SortOrder = sortOrder };
+        var l = sub.SetLessons(lessons);
+        return l.IsFailure ? l.Error : sub;
+    }
+
+    public Result Renumber(string number)
+    {
+        var num = CurriculumRules.Number(number);
+        if (num.IsFailure)
+        {
+            return Result.Failure(num.Error);
+        }
+
+        Number = num.Value;
+        Changed();
+        return Result.Success();
+    }
+
+    public Result SetLessons(int? lessons)
+    {
+        if (lessons is < 0 or > MaxLessons)
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]>
+            {
+                ["lessons"] = [$"Enter the suggested number of lessons, from 0 to {MaxLessons}, or leave it blank."],
+            }));
+        }
+
+        Lessons = lessons;
+        Changed();
+        return Result.Success();
+    }
+
+    /// <summary>Replaces the prerequisites. The caller checks they belong to the same subject and form no cycle.</summary>
+    public Result SetPrerequisites(IEnumerable<Guid> prerequisites)
+    {
+        ArgumentNullException.ThrowIfNull(prerequisites);
+        var list = prerequisites.Distinct().ToList();
+        if (list.Contains(Id) || list.Count > MaxPrerequisites)
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]>
+            {
+                ["prerequisites"] = [$"Choose up to {MaxPrerequisites} other sub-strands."],
+            }));
+        }
+
+        _prerequisites.Clear();
+        _prerequisites.AddRange(list);
+        Changed();
+        return Result.Success();
+    }
+}
+
+/// <summary>A specific learning outcome of a sub-strand ("By the end of the sub-strand, the learner should be able to …").</summary>
+public sealed class LearningOutcome : AggregateRoot
+{
+    public const int MaxTextLength = 1000;
+
+    private LearningOutcome()
+    {
+    }
+
+    public Guid SubStrandId { get; private set; }
+
+    public string Text { get; private set; } = string.Empty;
+
+    public int SortOrder { get; private set; }
+
+    public bool IsArchived { get; private set; }
+
+    public static Result<LearningOutcome> Create(Guid subStrandId, string text, int sortOrder)
+    {
+        var outcome = new LearningOutcome { SubStrandId = subStrandId, SortOrder = sortOrder };
+        var t = outcome.Reword(text);
+        return t.IsFailure ? t.Error : outcome;
+    }
+
+    public Result Reword(string text)
+    {
+        var trimmed = text?.Trim() ?? string.Empty;
+        if (trimmed.Length is 0 or > MaxTextLength)
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]>
+            {
+                ["text"] = [$"Write the learning outcome, up to {MaxTextLength} characters."],
+            }));
+        }
+
+        Text = trimmed;
+        Changed();
+        return Result.Success();
+    }
+
+    public void MoveTo(int sortOrder)
+    {
+        SortOrder = sortOrder;
+        Changed();
+    }
+
+    public void Archive()
+    {
+        IsArchived = true;
+        Changed();
+    }
+
+    public void Restore()
+    {
+        IsArchived = false;
+        Changed();
+    }
+
+    private void Changed()
+    {
+        if (!DomainEvents.OfType<CurriculumChanged>().Any())
+        {
+            Raise(new CurriculumChanged(DateTimeOffset.UtcNow));
+        }
+    }
 }

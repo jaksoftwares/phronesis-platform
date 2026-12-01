@@ -39,4 +39,33 @@ public sealed class CurriculumItemTests
         Grade.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), 0, "Grade 0", 0).Error.ShouldBeOfType<ValidationError>();
         Grade.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), 7, "Grade 7", 7).Value.Number.ShouldBe(7);
     }
+
+    [Theory]
+    [InlineData("1.0", true)]
+    [InlineData("12.3", true)]
+    [InlineData("3.1.2", true)]
+    [InlineData("1", false)]
+    [InlineData("1.a", false)]
+    public void Strands_and_sub_strands_use_the_design_numbering(string number, bool valid) =>
+        Strand.Create(Guid.CreateVersion7(), number, "Numbers", 1).IsSuccess.ShouldBe(valid);
+
+    [Fact]
+    public void A_sub_strand_keeps_its_lessons_in_range_and_is_not_its_own_prerequisite()
+    {
+        SubStrand.Create(Guid.CreateVersion7(), "1.1", "Whole numbers", 500, 1).Error.ShouldBeOfType<ValidationError>();
+        var sub = SubStrand.Create(Guid.CreateVersion7(), "1.1", "Whole numbers", 8, 1).Value;
+
+        sub.SetPrerequisites([sub.Id]).Error.ShouldBeOfType<ValidationError>();
+        var other = Guid.CreateVersion7();
+        sub.SetPrerequisites([other, other]).IsSuccess.ShouldBeTrue();
+        sub.Prerequisites.ShouldBe([other]);
+        sub.DomainEvents.OfType<CurriculumChanged>().Count().ShouldBe(1, "one change event per item is enough");
+    }
+
+    [Fact]
+    public void A_learning_outcome_needs_words()
+    {
+        LearningOutcome.Create(Guid.CreateVersion7(), " ", 1).Error.ShouldBeOfType<ValidationError>();
+        LearningOutcome.Create(Guid.CreateVersion7(), " read and write numbers ", 1).Value.Text.ShouldBe("read and write numbers");
+    }
 }

@@ -1,11 +1,11 @@
 {
-  "overallPercent": 30.9,
+  "overallPercent": 31.6,
   "totalWeeks": 44,
   "totals": {
-    "done": 79,
+    "done": 80,
     "in-progress": 1,
     "blocked": 7,
-    "todo": 73
+    "todo": 72
   },
   "currentPhase": 0,
   "phases": [
@@ -514,13 +514,13 @@
       "title": "Curriculum & academic configuration",
       "weeks": 2,
       "counts": {
-        "done": 1,
+        "done": 2,
         "in-progress": 1,
         "blocked": 0,
-        "todo": 4
+        "todo": 3
       },
       "total": 6,
-      "percent": 16.7,
+      "percent": 33.3,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -542,7 +542,7 @@
         {
           "id": "P4.4",
           "title": "Cached public read endpoints (grades → subjects → topics).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P4.5",

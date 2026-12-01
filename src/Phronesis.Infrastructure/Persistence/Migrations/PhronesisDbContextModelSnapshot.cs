@@ -209,6 +209,152 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("grade_subjects", "academic");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Academic.LearningOutcome", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("SubStrandId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sub_strand_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_learning_outcomes");
+
+                    b.HasIndex("SubStrandId")
+                        .HasDatabaseName("ix_learning_outcomes_sub_strand_id");
+
+                    b.ToTable("learning_outcomes", "academic");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Academic.Strand", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("number");
+
+                    b.Property<Guid>("OfferingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offering_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_strands");
+
+                    b.HasIndex("OfferingId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_strands_offering_id_number");
+
+                    b.ToTable("strands", "academic");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Academic.SubStrand", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<int?>("Lessons")
+                        .HasColumnType("integer")
+                        .HasColumnName("lessons");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("number");
+
+                    b.PrimitiveCollection<Guid[]>("Prerequisites")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("prerequisites");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("StrandId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("strand_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sub_strands");
+
+                    b.HasIndex("StrandId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sub_strands_strand_id_number");
+
+                    b.ToTable("sub_strands", "academic");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Academic.Subject", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1800,6 +1946,36 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_grade_subjects_subject_subject_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Academic.LearningOutcome", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Academic.SubStrand", null)
+                        .WithMany()
+                        .HasForeignKey("SubStrandId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_learning_outcomes_sub_strand_sub_strand_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Academic.Strand", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Academic.GradeSubject", null)
+                        .WithMany()
+                        .HasForeignKey("OfferingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_strands_grade_subjects_offering_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Academic.SubStrand", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Academic.Strand", null)
+                        .WithMany()
+                        .HasForeignKey("StrandId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sub_strands_strands_strand_id");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Academic.Subject", b =>
