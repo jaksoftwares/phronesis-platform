@@ -309,6 +309,7 @@ internal sealed class EfCurriculumReader(PhronesisDbContext db, IMemoryCache cac
             .OrderBy(o => o.SortOrder).ToListAsync(cancellationToken);
 
         return new SubjectOutline(
+            offering.Id,
             grade.Number,
             grade.Name,
             subject.Code,

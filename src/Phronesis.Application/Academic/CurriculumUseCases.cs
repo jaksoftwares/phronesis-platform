@@ -57,7 +57,9 @@ public sealed record SubStrandNode(
 public sealed record StrandNode(Guid Id, string Number, string Name, bool IsArchived, IReadOnlyList<SubStrandNode> SubStrands);
 
 /// <summary>A subject as taught in one grade: its strands, sub-strands and learning outcomes, in order.</summary>
-public sealed record SubjectOutline(int Grade, string GradeName, string SubjectCode, string SubjectName, bool IsOffered, IReadOnlyList<StrandNode> Strands);
+/// <param name="OfferingId">The grade–subject offering, the parent when reordering strands.</param>
+public sealed record SubjectOutline(
+    Guid OfferingId, int Grade, string GradeName, string SubjectCode, string SubjectName, bool IsOffered, IReadOnlyList<StrandNode> Strands);
 
 public sealed record LevelItem(string Code, string Name, int SortOrder, bool IsArchived);
 

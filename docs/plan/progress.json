@@ -3,9 +3,9 @@
   "totalWeeks": 44,
   "totals": {
     "done": 80,
-    "in-progress": 1,
+    "in-progress": 2,
     "blocked": 7,
-    "todo": 72
+    "todo": 71
   },
   "currentPhase": 0,
   "phases": [
@@ -515,9 +515,9 @@
       "weeks": 2,
       "counts": {
         "done": 2,
-        "in-progress": 1,
+        "in-progress": 2,
         "blocked": 0,
-        "todo": 3
+        "todo": 2
       },
       "total": 6,
       "percent": 33.3,
@@ -547,7 +547,7 @@
         {
           "id": "P4.5",
           "title": "Frontend: Staff Console → Curriculum manager (tree editor, reorder, import wizard); public/learner subject browser components.",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P4.6",

@@ -288,7 +288,7 @@ How it is enforced:
 - [ ] P4.2 Spreadsheet import (validate → preview diff → apply) and export; audit of taxonomy changes; archive instead of delete.
 - [x] P4.3 Teacher competence mapping uses the taxonomy (migrate Phase 3 free-text if any).
 - [x] P4.4 Cached public read endpoints (grades → subjects → topics).
-- [ ] P4.5 Frontend: Staff Console → Curriculum manager (tree editor, reorder, import wizard); public/learner subject browser components.
+- [ ] P4.5 Frontend: Staff Console → Curriculum manager (tree editor, reorder, import wizard); public/learner subject browser components. <!-- wip -->
 - [ ] P4.6 Import the approved CBC taxonomy for the launch grades.
 
 **Exit criteria:** content manager imports and edits the taxonomy without developer help; learners browse grade → subject → topic; taxonomy changes audited.

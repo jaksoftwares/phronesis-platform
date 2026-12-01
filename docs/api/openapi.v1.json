@@ -7513,6 +7513,7 @@
       },
       "SubjectOutline": {
         "required": [
+          "offeringId",
           "grade",
           "gradeName",
           "subjectCode",
@@ -7522,6 +7523,10 @@
         ],
         "type": "object",
         "properties": {
+          "offeringId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "grade": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [

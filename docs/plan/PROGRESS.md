@@ -6,7 +6,7 @@
 
 | Current phase | Work items done | In progress | Blocked | Not started | Total |
 |---|---|---|---|---|---|
-| P0 — Reset & reorganisation | 80 | 1 | 7 | 72 | 160 |
+| P0 — Reset & reorganisation | 80 | 2 | 7 | 71 | 160 |
 
 ## Phases
 
@@ -51,6 +51,7 @@
 ## In progress
 
 - **P4.1** Curriculum and curriculum versions; education levels; grades; subjects; grade–subject map…
+- **P4.5** Frontend: Staff Console → Curriculum manager (tree editor, reorder, import wizard); publi…
 
 ## Open decisions due (gate at or before the next phase)
 
