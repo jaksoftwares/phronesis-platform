@@ -107,6 +107,9 @@ public sealed class CurriculumImportTests(IdentityFactory factory) : IClassFixtu
         changes.ShouldContain(c => c.StartsWith("Added Subject Imported Science", StringComparison.Ordinal));
         changes.ShouldContain(c => c.Contains("strand 2.0 Energy", StringComparison.Ordinal));
         changes.ShouldContain(c => c.Contains("prerequisites", StringComparison.Ordinal));
+        var offered = preview.GetProperty("changes").EnumerateArray().Single(c => c.GetProperty("what").GetString()!.EndsWith("offered in the grade", StringComparison.Ordinal));
+        offered.GetProperty("detail").GetString().ShouldBe(Source, "a new offering's source is shown with it");
+        changes.ShouldNotContain(c => c.EndsWith(": source", StringComparison.Ordinal), "setting a new offering's source is not a change");
         (await manager.GetAsync($"{Admin}/grades/7/subjects/{code}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "a preview changes nothing");
 
         (await Code(await Apply(manager, file, "stale"))).ShouldBe("curriculum.import_changed");

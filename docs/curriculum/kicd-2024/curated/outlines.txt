@@ -1,0 +1,264 @@
+# Hand-curated outlines, transcribed from each design's "Summary of strands and sub-strands" table where the
+# automatic extraction was incomplete. Format:
+#   @ <design>            start a design (replaces the automatic extraction for it)
+#   n.0 Strand name       a strand
+#     n.m Sub-strand | L  a sub-strand with its suggested lessons (L may be blank)
+#   ! note                something a reviewer should know (kept in the review notes)
+
+@ Chemistry-Grade-10
+1.0 Inorganic Chemistry
+  1.1 Introduction to Chemistry | 6
+  1.2 The Atom | 24
+  1.3 The Periodic Table | 28
+  1.4 Chemical Bonding | 24
+  1.5 Periodicity | 32
+2.0 Physical Chemistry
+  2.1 Acids and Bases | 28
+  2.2 Introduction to Salts | 30
+3.0 Organic Chemistry
+! The design lists strand 3.0 Organic Chemistry (8 lessons) without sub-strands or a body section.
+
+@ Electrical-Technology-Grade-10
+1.0 Fundamentals of Electrical Technology
+  1.1 Introduction to Electrical Technology | 10
+  1.2 D.C. Electric Circuits | 18
+  1.3 Capacitors and Capacitance | 8
+  1.4 Cells and Batteries | 10
+2.0 Electrical Machines
+  2.1 Magnetism | 14
+  2.2 Electromagnetism | 15
+  2.3 Measuring Instruments | 14
+3.0 Electrical Installation
+  3.1 Generation, Transmission and Distribution of Electricity | 14
+  3.2 Equipment at the Intake Point | 12
+  3.3 Final Circuits | 18
+4.0 Electronics
+  4.1 Semiconductor Theory | 15
+  4.2 Semiconductor Diodes | 16
+  4.3 Transistors | 16
+! The summary numbers sub-strands 1.10.1, 1.10.2 and so on; the body numbers them 1.1, 1.2, which are used here.
+
+@ General-Science-Grade-10
+1.0 Introduction to General Science
+  1.1 Introduction to General Science | 6
+2.0 Living Things and Environment
+  2.1 The Cell | 6
+  2.2 Nutrition in Animals | 8
+  2.3 Transport in Plants | 8
+  2.4 Respiration | 6
+  2.5 Plant Growth and Development | 10
+  2.6 Microorganisms | 10
+3.0 Matter and Chemical Reactions
+  3.1 The Periodic Table | 8
+  3.2 Chemical Families | 8
+  3.3 Chemical Bonding | 10
+  3.4 Acids, Bases and Salts | 8
+  3.5 Rates of Reactions | 12
+4.0 General Physics
+  4.1 Turning Effect of Force | 11
+  4.2 Linear Motion with Constant Acceleration | 9
+  4.3 Waves | 10
+  4.4 Magnetism and Electromagnetic Induction | 10
+! The summary also has a stray line "2.1 Properties of Waves 10" under strand 2.0 (2.1 is The Cell, and the body has no such sub-strand); it is left out. The stated 150 lessons count it; the sub-strands here add up to 140.
+
+@ Physics-Grade-10
+1.0 Mechanics and Thermal Physics
+  1.1 Introduction to Physics | 6
+  1.2 Pressure | 16
+  1.3 Mechanical Properties of Materials | 10
+  1.4 Temperature and Thermal Expansion | 10
+  1.5 Moments and Equilibrium | 15
+  1.6 Energy, Work, Power and Machines | 16
+2.0 Waves and Optics
+  2.1 Properties of Waves | 16
+  2.2 Radioactivity and Stability of Isotopes | 16
+3.0 Electricity and Magnetism
+  3.1 Electrostatics | 10
+  3.2 Current Electricity | 18
+  3.3 Introduction to Electronics | 6
+4.0 Environmental and Space Physics
+  4.1 Greenhouse Effect and Climate Change | 5
+  4.2 Introduction to Space Physics | 6
+
+@ Geography-Grade-10
+1.0 Practical Geography
+  1.1 Introduction to Geography | 8
+  1.2 Map Reading and Interpretation | 13
+  1.3 Statistical Methods | 12
+  1.4 Geographic Information System | 13
+2.0 Natural Systems and Processes
+  2.1 Rocks | 18
+  2.2 Earth Movements | 6
+  2.3 Folding | 12
+  2.4 Vulcanicity | 13
+  2.5 Earthquakes | 10
+3.0 Human and Economic Activities
+  3.1 Agriculture | 15
+  3.2 Mining | 20
+  3.3 Energy | 20
+  3.4 Industry | 20
+! The summary gives sub-strand names without numbers; numbers follow the body's order (1.1 Introduction to Geography and so on).
+
+@ Integrated-Science-Grade-8
+1.0 Mixtures, Elements and Compounds
+  1.1 Elements and Compounds | 18
+  1.2 Physical and Chemical Changes | 22
+  1.3 Classes of Fire | 20
+2.0 Living Things and the Environment
+  2.1 The Cell | 20
+  2.2 Movement of Materials in and out of the Cell | 16
+  2.3 Reproduction in Human Beings | 18
+3.0 Force and Energy
+  3.1 Transformation of Energy | 20
+  3.2 Pressure | 16
+
+@ Metal-Technology-Grade-10
+1.0 Fundamentals of Metal Technology
+  1.1 Introduction to Metal Technology | 4
+  1.2 Safety at the Workshop | 8
+2.0 Tools and Materials in Metal Technology
+  2.1 Hand Tools and Bench Tools | 20
+  2.2 Measuring and Marking Out Tools | 20
+  2.3 Ferrous and Non-ferrous Metals | 20
+  2.4 Project | 18
+3.0 Related Drawing in Metal Technology
+  3.1 Scales and Conventions | 15
+  3.2 Pictorial Drawing | 20
+4.0 Metal Joining and Finishing Processes
+  4.1 Methods of Joining Sheet Metal | 20
+  4.2 Sheet Metal Processes | 15
+  4.3 Project | 20
+! The summary gives names without numbers; numbers follow the body (STRAND 1.0 to 4.0, 1.1, 1.2 and so on).
+
+@ Creative-Arts-Sports-Grade-9
+1.0 Foundations of Creative Arts and Sports
+  1.1 Careers in Creative Arts and Sports | 10
+  1.2 Components of Creative Arts and Sports | 10
+2.0 Creating and Performing in Creative Arts and Sports
+  2.1 Drawing and Painting | 12
+  2.2 Rhythm | 12
+  2.3 Athletics and Mosaic | 14
+  2.4 Melody | 12
+  2.5 Rugby | 12
+  2.6 Photography | 10
+  2.7 Descant Recorder | 10
+  2.8 Play | 12
+  2.9 Basketball and Logo Design | 14
+  2.10 Indigenous Kenyan Craft | 10
+  2.11.1 Swimming (Optional) | 10
+  2.11.2 Kenyan Indigenous Games (Optional) | 10
+3.0 Appreciation in Creative Arts and Sports
+  3.1 Analysis of Creative Arts and Sports | 12
+! Learners do one of the two optional sub-strands (2.11.1 or 2.11.2); the summary numbers the second 2.12.2, the body 2.11.2, used here.
+
+@ Music-Dance-Grade-10
+1.0 Foundations of Music and Dance
+  1.1 Rhythm | 11
+  1.2 Melody in Major Keys | 11
+  1.3 Transposition | 11
+  1.4 Setting Text to Music | 11
+  1.5 Two-Part Harmony | 11
+  1.6 Music Notation Software | 12
+  1.7 Dance Production | 12
+2.0 Performing and Displaying
+  2.1 Kenyan Folk Songs | 11
+  2.2 Western Style Solo Songs | 11
+  2.3 Kenyan Indigenous Musical Instruments | 11
+  2.4 Western Musical Instruments (Solo Performer) | 11
+  2.5 Contemporary Dances - Kenyan | 11
+3.0 Critical Appreciation
+  3.1 Kenyan Folk Songs | 11
+  3.2 Classical Music (Medieval and Renaissance) | 11
+  3.3 Music and Dance in Socio-Cultural Context | 11
+! The design states 180 lessons in total, but its sub-strands add up to 167.
+
+@ Power-Mechanics-Grade-10
+1.0 Fundamentals of Power Mechanics Technology
+  1.1 Overview of Power Mechanics as a Learning Area | 10
+  1.2 Evolution of the Automobile | 10
+  1.3 Power Mechanics Workshop Layout | 12
+  1.4 General Workshop Rules and Regulations | 10
+2.0 Related Technical Drawing
+  2.1 Diagonal Scale | 12
+  2.2 Loci | 16
+  2.3 Tangency | 14
+  2.4 Blending of Lines and Curves | 16
+3.0 Vehicle Systems
+  3.1 Road Wheels | 10
+  3.2 Vehicle Body | 14
+  3.3 Vehicle Chassis | 10
+  3.4 Vehicle Body Joining Processes | 16
+4.0 Engines
+  4.1 Introduction to Engines | 10
+  4.2 Types of Engines | 12
+  4.3 Classifications of Engines | 8
+! The summary gives lessons per strand (42, 58, 50, 30); per sub-strand figures come from the body and add up to those.
+
+@ Theatre-Film-Grade-10
+1.0 Creating
+  1.1 Play Writing | 25
+  1.2 Poetry Writing | 15
+2.0 Production
+  2.1 Acting | 35
+  2.2 Theatre Directing | 35
+  2.3 Theatre Design | 25
+3.0 Theatre, Film and Society
+  3.1 Theatre Adjudication | 20
+  3.2 Theatre and Community | 25
+! The summary numbers Play Writing 1.0; the body numbers it 1.1, used here.
+
+@ Islamic-Religious-Education-Grade-8
+1.0 Qur'an
+  1.1 Modes of Preservation of the Qur'an | 4
+  1.2 Divisions of the Qur'an | 6
+  1.3 Selected Verses (Al-Luqman 12-19) | 8
+2.0 Hadith
+  2.1 Ulum al-Hadith | 7
+  2.2 Selected Hadith | 6
+3.0 Pillars of Iman
+  3.1 Belief in Revealed Scriptures | 7
+  3.2 Ulul-Azm Prophets | 5
+4.0 Devotional Acts
+  4.1 Prayers on Special Occasions | 5
+  4.2 Hajj and Umrah | 7
+5.0 Akhlaq (Moral Teachings)
+  5.1 Commanding Good and Forbidding Evil | 6
+  5.2 Virtues in Islam | 6
+  5.3 Prohibitions in Islam | 16
+6.0 Muamalat (Social Relations)
+  6.1 Divorce | 4
+  6.2 Types of Divorce | 5
+  6.3 Trade and Finance in Islam | 6
+  6.4 Human Rights | 6
+7.0 Islamic Heritage and Civilisation
+  7.1 The Rightly Guided Caliphs | 16
+
+@ IRE-Grade-10
+1.0 Study of the Qur'an and Hadith
+  1.1 Compilation and Standardisation of the Qur'an | 6
+  1.2 Diacriticalisation of the Qur'an | 3
+  1.3 Types of Verses | 8
+  1.4 Asbabu al-Nuzuul (Reasons for Revelation) | 5
+  1.5 Selected Verses: Surah al-Furqan (Q. 25:61-77) | 11
+  1.6 Ulum al-Hadith: Isnad and Matn | 5
+  1.7 Selected Hadith | 12
+2.0 Fiqh and Muamalat
+  2.1 Prayers on Special Occasions | 8
+  2.2 Funeral Rites | 8
+  2.3 Administration of Zakat | 10
+  2.4 Types of Divorce | 7
+  2.5 Care for Widows | 4
+  2.6 Governance in Islam | 10
+  2.7 Labour Relations in Islam | 5
+  2.8 Ethics of Da'wa (Propagation) | 7
+3.0 Akhlaq (Moral Teachings)
+  3.1 Foods and Drinks | 10
+  3.2 Virtues: Islamic Clothing and Adornment | 5
+  3.3 Virtues: Manners of Walking | 5
+  3.4 Virtues: Honesty | 5
+  3.5 Prohibitions in Islam | 8
+4.0 Islamic History and Civilisation
+  4.1 Muslim Dynasties: Rise of the Umayyad Dynasty | 12
+  4.2 Islam in Tanzania and Uganda | 18
+  4.3 Muslim Scholars | 8
+! Long sub-strand names are shortened to their heading (e.g. 2.2 Funeral Rites; the design adds "ghusul, kafan, swalah, dafan").

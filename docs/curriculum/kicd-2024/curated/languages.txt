@@ -1,0 +1,519 @@
+# Name corrections for body-extracted designs: "~ <design> <number> <name>" replaces just that name
+# (the body's sub-strand cell runs into the key-topics column for these designs).
+~ Islamic-Religious-Education-Grade-7 1.2 Selected Chapters (Surah)
+~ Islamic-Religious-Education-Grade-7 2.1 Ulumul Hadith
+~ Islamic-Religious-Education-Grade-7 2.2 Selected Hadith
+~ Islamic-Religious-Education-Grade-7 3.2 Shirk
+~ Islamic-Religious-Education-Grade-7 4.1 Swalah
+~ Islamic-Religious-Education-Grade-7 4.2 Zakat
+~ Islamic-Religious-Education-Grade-7 4.3 Saum
+~ Islamic-Religious-Education-Grade-7 5.2 Virtues in Islam
+~ Islamic-Religious-Education-Grade-7 5.3 Prohibitions in Islam
+~ Islamic-Religious-Education-Grade-7 6.1 Marriage
+~ Islamic-Religious-Education-Grade-7 6.3 Contemporary Issues
+~ Social-Studies-Grade-8 1.0 Social Studies and Personal Management
+~ Social-Studies-Grade-8 3.2 Early Civilisation
+~ Social-Studies-Grade-8 3.6 Peaceful Conflict Resolution
+~ Social-Studies-Grade-8 4.2 Weather and Climate
+~ Social-Studies-Grade-8 4.4 Historical Sites and Monuments in Africa
+~ Social-Studies-Grade-9 1.2 Pre-career Support Systems
+~ Social-Studies-Grade-9 3.1 Socio-Economic Practices of Early Humans
+~ Social-Studies-Grade-9 3.2 Indigenous Knowledge Systems in African Societies
+~ Social-Studies-Grade-9 3.4 Population Structure
+~ Social-Studies-Grade-9 3.6 Healthy Relationships
+~ Social-Studies-Grade-9 4.2 Internal Land Forming Processes
+~ Social-Studies-Grade-9 4.3 Multi-purpose River Projects in Africa
+~ Social-Studies-Grade-9 4.5 World Heritage Sites in Africa
+~ Social-Studies-Grade-9 5.2 Civic Engagement in Governance
+
+# Foreign and indigenous language designs. Their summaries list sub-strand names without numbers (the body
+# repeats sub-strands theme by theme); sub-strands are numbered here in the summary's order.
+
+@ Arabic-Grade-7
+1.0 Listening and Speaking
+  1.1 Listening for Gist | 2
+  1.2 Imitative Speaking: Pronunciation | 6
+  1.3 Phonological Awareness: Pronunciation | 6
+  1.4 Listening for Information | 2
+  1.5 Conversational Skills | 2
+2.0 Reading
+  2.1 Reading Aloud: Fluency | 8
+  2.2 Reading for Comprehension | 6
+  2.3 Reading for Information | 2
+  2.4 Extensive Reading: Library Skills | 2
+3.0 Writing
+  3.1 Guided Writing: Handwriting | 2
+  3.2 Guided Writing: Spelling | 2
+  3.3 Guided Writing: Paragraph Writing | 6
+  3.4 Guided Writing: Sequencing Ideas | 2
+  3.5 Guided Writing: Imaginative Composition | 2
+  3.6 Mechanics of Writing: Punctuation | 2
+  3.7 Guided Writing: Poetry | 2
+! The summary lists sub-strands without numbers; they are numbered here in its order.
+
+@ Arabic-Grade-8
+1.0 Listening and Speaking
+  1.1 Listening for Gist: Main Idea | 2
+  1.2 Phonological Awareness | 6
+  1.3 Imitative Speaking | 4
+  1.4 Self Expression | 2
+  1.5 Public Presentation | 2
+  1.6 Conversational Skills | 2
+2.0 Reading
+  2.1 Guided Reading: Reading Fluency | 4
+  2.2 Guided Reading: Reading Aloud | 4
+  2.3 Guided Reading: Reading Comprehension | 8
+  2.4 Guided Reading: Extensive Reading | 2
+3.0 Writing
+  3.1 Guided Writing | 2
+  3.2 Guided Writing: Neatness and Legibility | 2
+  3.3 Guided Writing: Paragraph Writing | 2
+  3.4 Guided Writing: Descriptive Writing | 2
+  3.5 Guided Writing: Mechanics of Writing | 2
+  3.6 Guided Writing: Poetry | 2
+  3.7 Guided Writing: Creative Writing | 4
+  3.8 Guided Writing: Essay Writing | 2
+! The summary lists sub-strands without numbers; they are numbered here in its order.
+
+@ Arabic-Grade-9
+1.0 Listening and Speaking
+  1.1 Interactive Speaking | 6
+  1.2 Listening for Information | 4
+  1.3 Active Speaking | 2
+  1.4 Oral Expression | 4
+  1.5 Active Listening | 2
+2.0 Reading
+  2.1 Guided Reading: Reading Fluency | 6
+  2.2 Guided Reading: Reading Aloud | 2
+  2.3 Guided Reading: Reading Comprehension | 2
+  2.4 Reading for Information | 6
+  2.5 Extensive Reading: Library Skills | 2
+3.0 Writing
+  3.1 Guided Writing: Paragraph Writing | 2
+  3.2 Guided Writing: Handwriting | 4
+  3.3 Guided Writing | 6
+  3.4 Guided Writing: Imaginative Composition | 2
+  3.5 Guided Writing: Summary Writing | 2
+  3.6 Guided Writing: Poetry | 2
+! The summary lists sub-strands without numbers; they are numbered here in its order.
+
+@ Arabic-Grade-10
+1.0 Listening and Speaking
+  1.1 Listening Comprehension | 7
+  1.2 Oral Presentation | 7
+  1.3 Speaking Fluency | 7
+  1.4 Attentive Listening | 7
+  1.5 Selective Listening | 7
+  1.6 Listening for Gist | 7
+2.0 Reading
+  2.1 Reading Comprehension | 7
+  2.2 Reading Fluency | 7
+  2.3 Reading for Information | 7
+  2.4 Intensive Reading: Poetry | 7
+  2.5 Extensive Reading | 7
+  2.6 Intensive Reading: Prose | 7
+3.0 Writing
+  3.1 Handwriting | 8
+  3.2 Mechanics of Writing: Spelling | 8
+  3.3 Paragraph Writing: Sequencing of Ideas | 8
+  3.4 Descriptive Writing | 8
+  3.5 Creative Writing | 8
+  3.6 Functional Writing (Friendly Letters) | 8
+4.0 Grammar
+  4.1 Word Classes (Nouns) | 8
+  4.2 Word Classes (Pronouns and Conjunctions) | 8
+  4.3 Word Classes (Pronouns and Articles) | 8
+  4.4 Word Classes (Adverbs, Prepositions and Adjectives) | 8
+  4.5 Tenses and Verbs | 8
+  4.6 Sentence Patterns | 8
+! The summary lists strands and sub-strands without numbers; they are numbered here in its order. It spells 4.4 "Propositions"; "Prepositions" is used here.
+
+@ French-Grade-7
+1.0 Listening and Speaking
+  1.1 Interactive Speaking |
+  1.2 Oral Expression |
+  1.3 Interactive Listening |
+  1.4 Active Listening |
+  1.5 Listening for Information |
+2.0 Reading
+  2.1 Reading Aloud |
+  2.2 Reading for Understanding |
+  2.3 Guided Reading |
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary gives lessons per strand (Listening and Speaking 27, Reading 18, Writing 9, plus 6 for showcasing). It numbers two sub-strands 1.3 and two 2.2; they are numbered in order here.
+
+@ French-Grade-8
+1.0 Listening and Speaking
+  1.1 Interactive Speaking |
+  1.2 Oral Expression |
+  1.3 Interactive Listening |
+  1.4 Active Listening |
+  1.5 Listening for Information |
+2.0 Reading
+  2.1 Reading Aloud |
+  2.2 Reading for Understanding |
+  2.3 Guided Reading |
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary gives lessons per strand (Listening and Speaking 27, Reading 18, Writing 9, plus 6 for showcasing). It numbers two sub-strands 1.3 and two 2.2; they are numbered in order here.
+
+@ French-Grade-9
+1.0 Listening and Speaking
+  1.1 Interactive Speaking |
+  1.2 Oral Expression |
+  1.3 Interactive Listening |
+  1.4 Active Listening |
+  1.5 Listening for Information |
+2.0 Reading
+  2.1 Reading Aloud |
+  2.2 Reading for Understanding |
+  2.3 Guided Reading |
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary gives lessons per strand (Listening and Speaking 27, Reading 18, Writing 9, plus 6 for showcasing). It numbers two sub-strands 1.3 and two 2.2; they are numbered in order here.
+
+@ French-Grade-10
+1.0 Listening and Speaking
+  1.1 Informational Listening |
+  1.2 Responsive Listening |
+  1.3 Comprehensive Listening |
+  1.4 Intensive Listening |
+  1.5 Discriminative Listening |
+  1.6 Informative Speaking |
+  1.7 Situational Speaking |
+  1.8 Persuasive Speaking |
+2.0 Reading
+  2.1 Extensive Reading |
+  2.2 Reading for Comprehension |
+  2.3 Reading for Vocabulary |
+  2.4 Critical Reading |
+3.0 Writing
+  3.1 Descriptive Writing |
+  3.2 Expository Writing |
+  3.3 Process Writing |
+  3.4 Persuasive Writing |
+  3.5 Informative Writing |
+4.0 Grammar
+  4.1 Infinitives, Pronouns and Conjunctions |
+  4.2 Prepositions, Adjectives and Imperatives |
+  4.3 Verbs, Negation and Comparison |
+  4.4 Verbs: Infinitives and Imperatives, Pronominal and Reflexive Verbs, Nouns, Voice |
+  4.5 Pronouns: En + Nom |
+  4.6 Qualitative Adjectives, Vocabulary |
+  4.7 Infinitive and Imperative Forms |
+  4.8 Adjectives, Articles, Nouns and Pronouns |
+  4.9 Adjectives, Articles, Interjections and Nouns |
+! The summary gives lessons per strand (48, 42, 48, 42) and numbers the strands 1.1 to 1.4; they are 1.0 to 4.0 here. It lists "Extensive reading" twice; it appears once here.
+
+@ German-Grade-7
+1.0 Listening and Speaking
+  1.1 Active Listening |
+  1.2 Listening for Information |
+  1.3 Interactive Speaking |
+  1.4 Oral Expression |
+2.0 Reading
+  2.1 Reading Comprehension |
+  2.2 Reading Aloud (Articulation) |
+  2.3 Reading Aloud (Fluency) |
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary gives lessons per strand (Listening and Speaking 27, Reading 18, Writing 9, plus 6 for showcasing) and lists no writing sub-strands; the body's writing sub-strands are all Guided Writing.
+
+@ German-Grade-8
+1.0 Listening and Speaking
+  1.1 Active Listening |
+  1.2 Listening for Information |
+  1.3 Interactive Speaking |
+  1.4 Oral Expression |
+2.0 Reading
+  2.1 Reading Comprehension |
+  2.2 Reading Aloud (Articulation) |
+  2.3 Reading Aloud (Fluency) |
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary gives lessons per strand (Listening and Speaking 27, Reading 18, Writing 9, plus 6 for showcasing). Guided Writing covers German orthography rules, vocabulary, creative writing and functional writing.
+
+@ German-Grade-9
+1.0 Listening and Speaking
+  1.1 Active Listening |
+  1.2 Listening for Information |
+  1.3 Interactive Speaking |
+  1.4 Oral Expression |
+2.0 Reading
+  2.1 Reading Comprehension |
+  2.2 Reading Aloud (Articulation) |
+  2.3 Reading Aloud (Fluency) |
+  2.4 Extensive Reading |
+  2.5 Speed Reading |
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary gives lessons per strand (Listening and Speaking 27, Reading 18, Writing 9, plus 6 for showcasing). Guided Writing covers German orthography rules, vocabulary, creative writing and functional writing.
+
+@ German-Grade-10
+1.0 Listening and Speaking
+  1.1 Dialogic Listening |
+  1.2 Pronunciation and Intonation |
+  1.3 Conversational Skills |
+  1.4 Biased Listening |
+  1.5 Listening for Gist |
+  1.6 Sentence Melody |
+  1.7 Vocabulary and Expression |
+  1.8 Listening for Details |
+2.0 Reading
+  2.1 Extensive Reading |
+  2.2 Reading for Comprehension |
+  2.3 Scanning |
+3.0 Writing
+  3.1 Descriptive Writing |
+  3.2 Writing for Enjoyment |
+  3.3 Functional Writing |
+4.0 Grammar
+  4.1 Conjugation of Verbs |
+  4.2 Personal Pronouns |
+  4.3 Possessive Pronouns |
+  4.4 Question Words |
+  4.5 Definite, Indefinite and Negative Articles |
+  4.6 Plural Forms |
+  4.7 Adjectives (Predicate) |
+! The summary gives lessons per strand (48, 42, 48, 42) and numbers the strands 1.1 to 1.4; they are 1.0 to 4.0 here. It lists "Extensive reading" twice; it appears once here.
+
+@ Mandarin-Grade-7
+1.0 Listening and Speaking
+  1.1 Oral Expression | 12
+  1.2 Phonological Awareness | 6
+  1.3 Listening for Information | 6
+  1.4 Interactive Speaking | 2
+2.0 Reading
+  2.1 Reading Aloud | 6
+  2.2 Reading for Understanding | 4
+  2.3 Guided Reading | 4
+  2.4 Reading for Fluency | 2
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary lists sub-strands without numbers; they are numbered here in its order. Its sub-strands add up to 51 lessons; with 6 for showcasing the design states 60.
+
+@ Mandarin-Grade-8
+1.0 Listening and Speaking
+  1.1 Active Listening | 6
+  1.2 Oral Expression | 9
+  1.3 Listening for Information | 6
+  1.4 Interactive Speaking | 6
+2.0 Reading
+  2.1 Reading for Understanding | 6
+  2.2 Reading for Fluency | 14
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary lists sub-strands without numbers; they are numbered here in its order. Its sub-strands add up to 56 lessons; with 6 for showcasing the design states 60.
+
+@ Mandarin-Grade-9
+1.0 Listening and Speaking
+  1.1 Oral Expression | 18
+  1.2 Active Listening | 3
+  1.3 Interactive Speaking | 6
+2.0 Reading
+  2.1 Reading for Comprehension | 2
+  2.2 Reading for Information | 2
+  2.3 Reading for Understanding | 6
+  2.4 Reading for Fluency | 8
+3.0 Writing
+  3.1 Guided Writing | 9
+! The summary lists sub-strands without numbers; they are numbered here in its order.
+
+@ Mandarin-Grade-10
+1.0 Listening and Speaking
+  1.1 Phonological Awareness | 16
+  1.2 Oral Presentations | 16
+  1.3 Listening for Comprehension | 8
+  1.4 Speaking Fluency | 12
+2.0 Reading
+  2.1 Reading Fluency | 28
+  2.2 Reading Comprehension | 10
+3.0 Writing
+  3.1 Orthography | 20
+  3.2 Writing Mechanics | 20
+  3.3 Creative Writing | 10
+  3.4 Descriptive Writing | 8
+4.0 Grammar
+  4.1 Grammar | 32
+! The summary lists sub-strands without numbers and places Grammar (32 lessons) after Writing; the design's contents list Grammar as strand 4.0.
+
+@ Indigenous-Languages-Grade-7
+1.0 Listening and Speaking
+  1.1 Listening for Information | 4
+  1.2 Listening for Comprehension | 2
+  1.3 Attentive Listening | 2
+  1.4 Conversational Skills | 4
+  1.5 Intensive Listening | 2
+  1.6 Storytelling | 2
+  1.7 Presentation Skills | 2
+2.0 Reading
+  2.1 Reading Comprehension | 4
+  2.2 Extensive Reading | 4
+  2.3 Reading for Information | 8
+  2.4 Intensive Reading | 2
+3.0 Writing
+  3.1 Social Writing (SMS) | 2
+  3.2 Essay Writing (Expository Essay) | 4
+  3.3 Creative Writing (Dialogue, Narrative) | 4
+  3.4 Writing for Information | 6
+  3.5 Functional Writing (Letter of Request) | 2
+! The summary lists strands and sub-strands without numbers; they are numbered here in its order.
+
+@ Indigenous-Languages-Grade-8
+1.0 Listening and Speaking
+  1.1 Listening for Information | 2
+  1.2 Listening for Comprehension | 2
+  1.3 Attentive Listening | 2
+  1.4 Public Speaking (Impromptu Speech) | 2
+  1.5 Storytelling | 4
+  1.6 Self Expression (Interviews) | 2
+  1.7 Presentation Skills (Debate, Songs) | 4
+2.0 Reading
+  2.1 Reading Comprehension | 4
+  2.2 Extensive Reading (Library Skills, Grade Appropriate Texts) | 4
+  2.3 Reading for Information | 8
+  2.4 Intensive Reading | 2
+3.0 Writing
+  3.1 Essay Writing | 4
+  3.2 Social Writing (Cards) | 2
+  3.3 Creative Writing | 4
+  3.4 Writing for Information | 6
+  3.5 Functional Writing (Posters) | 2
+! The summary lists strands and sub-strands without numbers; they are numbered here in its order.
+
+@ Indigenous-Languages-Grade-9
+1.0 Listening and Speaking
+  1.1 Listening for Information | 2
+  1.2 Listening for Comprehension | 2
+  1.3 Fluency (Pronunciation) | 2
+  1.4 Conversational Skills (Negotiation) | 2
+  1.5 Presentation Skills (Debate, Public Speaking) | 6
+  1.6 Intensive Listening | 2
+  1.7 Storytelling (Legends) | 2
+2.0 Reading
+  2.1 Reading Comprehension | 6
+  2.2 Extensive Reading | 6
+  2.3 Reading for Information (Plays, Visuals) | 4
+  2.4 Intensive Reading | 2
+3.0 Writing
+  3.1 Handwriting | 2
+  3.2 Social Writing (Emails) | 2
+  3.3 Creative Writing (Poems, Plays, Short Stories) | 6
+  3.4 Essay Writing (Descriptive Essay) | 2
+  3.5 Writing for Information | 2
+  3.6 Assessment of Writing | 2
+  3.7 Functional Writing (Application Letters) | 2
+! The summary lists strands and sub-strands without numbers; they are numbered here in its order.
+
+@ Indigenous-Language-Grade-10
+1.0 Listening and Speaking
+  1.1 Fluency in Narration | 7
+  1.2 Conversational Skills | 13
+  1.3 Listening for Comprehension | 6
+  1.4 Oral Presentation | 12
+  1.5 Critical Listening | 7
+  1.6 Listening for Information | 6
+  1.7 Attentive Listening | 6
+2.0 Reading
+  2.1 Extensive Reading | 26
+  2.2 Reading for Information | 6
+  2.3 Reading for Comprehension | 13
+  2.4 Study Skills | 6
+3.0 Writing
+  3.1 Orthography | 6
+  3.2 Mechanics of Writing | 6
+  3.3 Functional Writing | 15
+  3.4 Creative Writing | 31
+  3.5 Expository Writing | 8
+! The summary lists strands and sub-strands without numbers; they are numbered here in its order. Its strand totals are 57, 56 and 60 (180), but the Reading sub-strands add up to 51 and the Writing ones to 66.
+
+@ English-Grade-10
+1.0 Listening and Speaking
+  1.1 Extensive Listening | 3
+  1.2 Etiquette | 4
+  1.3 Critical Listening | 3
+  1.4 Pronunciation and Conversational Skills | 4
+  1.5 Intensive Listening | 4
+  1.6 Non-verbal Cues | 3
+  1.7 Selective Listening | 3
+  1.8 Pronunciation and Conversational Skills | 4
+  1.9 Interactive Listening | 3
+  1.10 Pronunciation and Conducting Meetings | 4
+  1.11 Responsive Listening | 3
+  1.12 Pronunciation and Syllabic Stress | 4
+  1.13 Critical Listening | 4
+  1.14 Pronunciation and Emphatic Stress | 4
+  1.15 Intensive Listening/Viewing | 4
+  1.16 Speaking Fluency | 3
+  1.17 Selective Listening | 3
+  1.18 Speaking Fluency | 4
+2.0 Reading
+  2.1 Reading Fluency | 4
+  2.2 Extensive Reading | 4
+  2.3 Extensive Reading | 4
+  2.4 Study Skills | 4
+  2.5 Intensive Reading | 4
+  2.6 Reading Fluency | 4
+  2.7 Intensive Reading | 4
+  2.8 Extensive Listening | 4
+  2.9 Critical Reading | 4
+3.0 Grammar in Use
+  3.1 Word Classes | 5
+  3.2 Word Classes | 5
+  3.3 Word Classes | 5
+  3.4 Phrases | 4
+  3.5 Phrases | 5
+  3.6 Clauses | 4
+  3.7 Clauses | 4
+  3.8 Sentence Structure | 4
+  3.9 Sentences | 4
+4.0 Writing
+  4.1 Sentence Fluency | 4
+  4.2 Mechanics of Writing: Spelling | 4
+  4.3 Elements of Effective Writing | 4
+  4.4 Mechanics of Writing: Punctuation | 5
+  4.5 The Writing Process | 4
+  4.6 Creative Writing | 5
+  4.7 Functional Writing | 4
+  4.8 Functional Writing | 5
+  4.9 Functional Writing | 5
+! The summary letters sub-strands a), b), c) and so on; they are numbered in that order here. Several names repeat because the design takes the same skill up again under a later theme.
+
+@ Literature-in-English-Grade-10
+1.0 Oral Literature
+  1.1 Introduction to Oral Literature | 4
+  1.2 Oral Narratives | 8
+  1.3 Songs/Oral Poetry | 10
+  1.4 Short Forms of Oral Literature | 4
+  1.5 Modern Forms of Oral Literature | 4
+  1.6 Oral Literature Fieldwork (Project) | 4
+2.0 Poetry
+  2.1 Introduction to Poetry | 4
+  2.2 Appreciation of Poetry | 37
+3.0 Fiction and Non-Fiction
+  3.1 Fiction |
+  3.2 Non-Fiction |
+! The summary lists sub-strands without numbers and gives 34 lessons for Oral Literature, 4 and 37 for Poetry, and a total of 105. Oral Literature figures per sub-strand come from the body, theme by theme, and add up to 34. Fiction and Non-Fiction have no figure in the summary.
+
+@ Creative-Arts-Sports-Grade-8
+1.0 Foundations of Creative Arts and Sports
+  1.1 Roles of Creative Arts and Sports | 8
+  1.2 Components of Creative Arts and Sports | 8
+2.0 Creating and Performing in Creative Arts and Sports
+  2.1 Drawing and Painting | 10
+  2.2 Rhythm | 10
+  2.3 Athletics and Montage | 12
+  2.4 Melody | 10
+  2.5 Netball | 12
+  2.6 Fabric Decoration | 10
+  2.7 Descant Recorder | 10
+  2.8 Verse | 10
+  2.9 Volleyball | 12
+  2.10 Kenyan Folk Dance | 10
+  2.11 Indigenous Kenyan Craft: Basketry | 10
+  2.12.1 Swimming (Optional) | 10
+  2.12.2 Kenyan Indigenous Games (Optional) | 10
+3.0 Appreciation in Creative Arts and Sports
+  3.1 Analysis of Creative Arts and Sports | 8
+! Learners do one of the two optional sub-strands (2.12.1 or 2.12.2); the stated 150 lessons count one of them.

@@ -223,9 +223,11 @@ internal sealed class CurriculumImporter(ICurriculumRepository repository)
 
             var gradeEntity = grades[o.Grade];
             var offering = newSubjects.ContainsKey(o.SubjectCode) ? null : await repository.FindOfferingAsync(gradeEntity.Id, subject.Id, ct);
+            var newOffering = offering is null;
             if (offering is null)
             {
-                changes.Add(new ImportChange("Added", $"{label}: offered in the grade", null));
+                // A new offering's source is part of adding it, not a change.
+                changes.Add(new ImportChange("Added", $"{label}: offered in the grade", o.Source));
                 offering = GradeSubject.Offer(gradeEntity.Id, subject.Id);
                 if (!dryRun)
                 {
@@ -243,7 +245,11 @@ internal sealed class CurriculumImporter(ICurriculumRepository repository)
 
             if (o.Source != offering.Source && o.Source is not null)
             {
-                changes.Add(new ImportChange("Changed", $"{label}: source", o.Source));
+                if (!newOffering)
+                {
+                    changes.Add(new ImportChange("Changed", $"{label}: source", o.Source));
+                }
+
                 if (!dryRun)
                 {
                     offering.SetSource(o.Source);

@@ -1,0 +1,536 @@
+@ English-Grade-7
+1.0 Listening and Speaking
+  1.1 Oral skills - polite language | 2
+  1.2 Oral presentations-oral narratives | 2
+  1.3 Listening for Main Idea | 2
+  1.4 Selective listening | 2
+  1.5 Sounds and word stress | 2
+  1.6 Conversational skills | 2
+  1.7 Listening for details | 2
+  1.8 Explanatory Narratives | 2
+  1.9 Consonant and vowel sounds | 2
+  1.10 Delivering speeches | 2
+  1.11 Interviews | 2
+  1.12 Views and Opinions | 2
+  1.13 Extensive Listening | 2
+  1.14 Sounds and Intonation | 2
+  1.15 Oral Reports | 2
+2.0 Reading 1
+  2.1 Independent reading | 2
+  2.2 Simple poems | 2
+  2.3 Information and meaning | 2
+  2.4 Intensive reading | 2
+  2.5 Synonyms and antonyms | 2
+  2.6 Reading fluency | 2
+  2.7 Independent reading-Visuals | 2
+  2.8 Main idea from supporting details | 2
+  2.9 Grade appropriate fiction materials | 2
+  2.10 Study skills - note making | 2
+  2.11 Non-fiction materials | 2
+  2.12 Reading comprehension | 2
+  2.13 Comprehension strategies | 2
+  2.14 Study skills - summary | 2
+  2.15 Reading Fluency | 2
+3.0 Grammar
+  3.1 Word classes -Nouns | 2
+  3.2 Word classes- Nouns | 2
+  3.3 Verbs and tense-regular and irregular verbs | 2
+  3.4 Verbs and tense-simple present past | 2
+  3.5 Comparative and superlative adjectives | 2
+  3.6 Adverbs | 2
+  3.7 Personal and possessive Pronouns | 2
+  3.8 Simple prepositions | 2
+  3.9 Conjunctions | 2
+  3.10 Determiners | 2
+  3.11 Formation of Adjectives | 2
+  3.12 Phrasal verbs | 2
+  3.13 Simple sentences | 2
+  3.14 Subject -verb agreement | 2
+  3.15 Affirmative and Negative Sentences | 2
+4.0 Reading 2
+  4.1 Intensive reading-trickster narrative | 2
+  4.2 Class reader - Previewing a text | 2
+  4.3 Reading poetry | 2
+  4.4 Class reader - Main characters | 2
+  4.5 Intensive reading - Oral narratives | 2
+  4.6 Oral literature -songs | 2
+  4.7 Class reader -Characters | 2
+  4.8 Intensive reading-Poetry | 2
+  4.9 Class reader-sequence of events | 2
+  4.10 Character traits-Monster Narratives | 2
+  4.11 Intensive reading-Dilemma Narratives | 2
+  4.12 Reading for Main idea | 2
+  4.13 Praise songs-Purpose and occasion | 2
+  4.14 Features of style-Identification use | 2
+  4.15 Poetry | 2
+5.0 Writing
+  5.1 Handwriting - Legibility | 2
+  5.2 Punctuation marks | 2
+  5.3 Narrative paragraphs | 2
+  5.4 Paragraphing using examples | 2
+  5.5 Friendly letter | 2
+  5.6 Commonly misspelt words | 2
+  5.7 The writing process-Narrative composition | 2
+  5.8 Composition-Self assessment | 2
+  5.9 Narrative Composition | 2
+  5.10 Packing and Shopping lists | 2
+  5.11 Spelling Antonyms, Synonyms Numbers | 2
+  5.12 Writing process-Dialogues | 2
+  5.13 Narrative Composition | 2
+  5.14 Descriptive writing | 2
+  5.15 Functional Writing - Notices Posters | 2
+! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).
+! The summary gives lessons per strand (Listening and Speaking 30, Reading 1 and 2 60, Grammar 30, Writing 30); each sub-strand in the body is labelled 2 lessons, used here.
+
+@ English-Grade-8
+1.0 Listening and Speaking
+  1.1 Polite Language (telephone etiquette) | 2
+  1.2 Oral presentations - songs | 2
+  1.3 Listening comprehension | 2
+  1.4 Selective listening | 2
+  1.5 Pronunciation | 2
+  1.6 Conversational skills - disagreeing politely | 2
+  1.7 Listening for details-responding appropriately | 2
+  1.8 Oral Narratives - myths | 2
+  1.9 Pronunciation - sounds and stress | 2
+  1.10 Oral Presentations | 2
+  1.11 Interviews | 2
+  1.12 Listening to respond - attitude | 2
+  1.13 Extensive Listening - poems | 2
+  1.14 Pronunciation and Intonation - silent consonant sounds | 2
+  1.15 Oral reports - events | 2
+2.0 Reading 1
+  2.1 Independent reading | 2
+  2.2 Simple poems | 2
+  2.3 Intensive reading - given texts | 2
+  2.4 Intensive reading - reading strategies | 2
+  2.5 Study skills-Reference materials | 2
+  2.6 Reading fluency - poem | 2
+  2.7 Intensive reading - visuals | 2
+  2.8 Intensive reading - poem | 2
+  2.9 Extensive reading - fiction -Characters | 2
+  2.10 Study skills - note making | 2
+  2.11 Extensive Reading - non-fiction materials | 2
+  2.12 Reading comprehension | 2
+  2.13 Intensive Reading - comprehension strategies | 2
+  2.14 Study skills - summary and note making | 2
+  2.15 Reading Fluency | 2
+3.0 Grammar
+  3.1 Word classes - compound Nouns | 2
+  3.2 Word classes - collective Nouns | 2
+  3.3 Primary auxiliaries | 2
+  3.4 Verbs and tenses | 2
+  3.5 Adjectives | 2
+  3.6 Adverbs | 2
+  3.7 Pronouns | 2
+  3.8 Simple prepositions | 2
+  3.9 Conjunctions | 2
+  3.10 Determiners and Quantifiers | 2
+  3.11 Adverbs | 2
+  3.12 Adverbs | 2
+  3.13 Compound Sentences | 2
+  3.14 Active and Passive voice | 2
+  3.15 Interrogative Sentences | 2
+4.0 Reading 2
+  4.1 Intensive reading - class reader - sequencing events | 2
+  4.2 Class reader - setting (time and place) | 2
+  4.3 Intensive reading - poetry | 2
+  4.4 Class reader - characters | 2
+  4.5 Class reader - style (dialogue and repetition) | 2
+  4.6 Class reader - main idea | 2
+  4.7 Class Reader - relationship between characters | 2
+  4.8 Intensive reading - poetry | 2
+  4.9 Intensive reading-Similes and Metaphors | 2
+  4.10 Class reader - relating events to real life | 2
+  4.11 Class reader - lessons learnt | 2
+  4.12 Class reader - writing about characters | 2
+  4.13 Class reader - style (personification, flashback) | 2
+  4.14 Class reader - relating ideas to real life | 2
+  4.15 Poems | 2
+5.0 Writing
+  5.1 Handwriting - Legibility | 2
+  5.2 Punctuation marks | 2
+  5.3 Narrative paragraphs | 2
+  5.4 Paragraphing using examples | 2
+  5.5 Friendly letter | 2
+  5.6 Commonly misspelt words | 2
+  5.7 The writing process - narrative composition | 2
+  5.8 Composition - self assessment | 2
+  5.9 Narrative Composition | 2
+  5.10 Packing and Shopping lists | 2
+  5.11 Spelling Antonyms ,Synonyms and Numbers | 2
+  5.12 Writing process - dialogues | 2
+  5.13 Narrative Composition | 2
+  5.14 Descriptive writing | 2
+  5.15 Functional Writing - notices, posters | 2
+! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).
+! The summary gives lessons per strand (Listening and Speaking 30, Reading 1 and 2 60, Grammar 30, Writing 30); each sub-strand in the body is labelled 2 lessons, used here.
+
+@ English-Grade-9
+1.0 Listening and Speaking
+  1.1 Polite Language -Euphemism | 2
+  1.2 Oral Literature-Short forms | 2
+  1.3 Listening comprehension - Grade appropriate texts (main idea and specific details | 2
+  1.4 Selective listening | 2
+  1.5 Pronunciation | 2
+  1.6 Conversational skills -Negotiation skills | 2
+  1.7 Listening for details | 2
+  1.8 Oral Poetry | 2
+  1.9 Diphthongs and sentence stress | 2
+  1.10 Impromptu Speeches | 2
+  1.11 Conversation skills- Job Interviews | 2
+  1.12 Listening to respond-Expressing feelings | 2
+  1.13 Extensive listening- Speeches | 2
+  1.14 Intonation in sentences-question tags | 2
+  1.15 Oral reports- News (role play) 2 | 2
+2.0 Reading 1
+  2.1 Independent reading-Grade appropriate texts | 2
+  2.2 Intensive reading-Simple poems | 2
+  2.3 Reading for information and meaning | 2
+  2.4 Intensive reading-Key events | 2
+  2.5 Reference materials | 2
+  2.6 Reading fluency | 2
+  2.7 Intensive reading-Interpretation and evaluation | 2
+  2.8 Reading for interpretation | 2
+  2.9 Extensive reading- Grade appropriate fiction | 2
+  2.10 Study skills - Note making | 2
+  2.11 Extensive Reading -Fiction | 2
+  2.12 Intensive Reading-Comprehension Strategies | 2
+  2.13 Intensive Reading - Visualising and | 2
+  2.14 Summarising-argumentative texts | 2
+  2.15 Reading Fluency | 2
+3.0 Grammar
+  3.1 Gender neutral language | 2
+  3.2 Nouns and quantifiers | 2
+  3.3 Modal auxialiaries | 2
+  3.4 Present and Past Perfect Aspect | 2
+  3.5 Order of Adjectives | 2
+  3.6 Comparison of Adverbs | 2
+  3.7 Relative Pronouns, Interrogative Pronouns | 2
+  3.8 Complex Prepositions | 2
+  3.9 Conjunctions-Correlative conjunctions | 2
+  3.10 Determiners - Numerals and Ordinals | 2
+  3.11 Nouns | 2
+  3.12 Phrasal verbs | 2
+  3.13 Complex Sentences | 2
+  3.14 Direct and Indirect Speech | 2
+  3.15 Imperatives (Commands, requests) and exclamatory sentences | 2
+4.0 Reading 2
+  4.1 Class reader - Structure and setting | 2
+  4.2 Class reader- Plot | 2
+  4.3 Poems -Structure | 2
+  4.4 Class reader -characters | 2
+  4.5 Class reader - Style | 2
+  4.6 Class reader- Themes | 2
+  4.7 Class Reader- (Intensive reading) characters | 2
+  4.8 Poetry-Characters | 2
+  4.9 Class reader -Style | 2
+  4.10 Class reader- Play (project) | 2
+  4.11 Class reader- Lessons learnt | 2
+  4.12 Class reader-Characterisation | 2
+  4.13 Class reader - Style | 2
+  4.14 Class reader- Relating characters and themes to real life | 2
+  4.15 Intensive reading-Poems | 2
+5.0 Writing
+  5.1 Legibility and neatness | 2
+  5.2 Punctuation marks | 2
+  5.3 Structure of a paragraph | 2
+  5.4 Descriptive Paragraph Narrative and Descriptive Paragraphs | 2
+  5.5 Letter of application | 2
+  5.6 Spelling | 2
+  5.7 The writing process -Steps | 2
+  5.8 Assessing writing | 2
+  5.9 Narrative Composition | 2
+  5.10 Filling forms-Application forms | 2
+  5.11 Mechanics of writing-Abbreviations and Acronyms | 2
+  5.12 The Writing process | 2
+  5.13 Creative writing: Idioms | 2
+  5.14 Descriptive writing | 2
+  5.15 Emails | 2
+! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).
+! The summary gives lessons per strand (Listening and Speaking 30, Reading 1 and 2 60, Grammar 30, Writing 30); each sub-strand in the body is labelled 2 lessons, used here.
+
+@ Kiswahili-Grade-7
+1.0 Kusikiliza na Kuzungumza
+  1.1 Kusikiliza na Kujibu: Mazungumzo | 2
+  1.2 Kusikiliza kwa Kina: Sauti /dh/ na /th/ | 2
+  1.3 Tanzu za Fasihi: Fasihi andishi na simulizi | 2
+  1.4 Nyimbo: Nyimbo za Watoto na Bembelezi | 2
+  1.5 Mazungumzo Mahususi | 2
+  1.6 Kusikiliza kwa Kufasiri | 2
+  1.7 Kusikiliza kwa Ufahamu: Ufahamu wa kusikiliza | 2
+  1.8 Kuzungumza ili Kupasha Habari | 2
+  1.9 Kusikiliza kwa Kina: Sauti /d/ na /nd/ | 2
+  1.10 Nyimbo: Nyimbo za Kazi na Nyimbo za Dini | 2
+  1.11 Kuzungumza kwa Kuambatanisha na Vitendo/Ishara | 2
+  1.12 Kusikiliza kwa Makini | 2
+  1.13 Wahusika katika Nyimbo | 2
+  1.14 Lugha katika Nyimbo | 2
+  1.15 Kusikiliza Habari na Kujibu | 2
+2.0 Kusoma
+  2.1 Kusoma kwa Ufahamu: Kifungu cha Simulizi | 2
+  2.2 Kusoma kwa Mapana: Matini ya kujichagulia | 2
+  2.3 Kusoma kwa Kina: Novela | 2
+  2.4 Kusoma kwa Ufasaha | 2
+  2.5 Kusoma kwa Ufahamu | 2
+  2.6 Kusoma kwa Kina: Maudhui na Dhamira | 2
+  2.7 Ufupisho | 2
+  2.8 Kusoma kwa Kina: Mandhari na Ploti | 2
+  2.9 Kusoma kwa Ufahamu: Kifungu cha Kushawishi | 2
+  2.10 Kusoma kwa Kina: Wahusika | 2
+  2.11 Kusoma kwa Mapana: Matini ya kujichagulia | 2
+  2.12 Kusoma kwa Ufasaha | 2
+  2.13 Kusoma kwa Kina: Mbinu za Lugha | 2
+  2.14 Kusoma kwa Ufahamu: Kifungu cha Mjadala | 2
+  2.15 Ufupisho | 2
+3.0 Kuandika
+  3.1 Viakifishi: Herufi kubwa na Kikomo | 2
+  3.2 Barua ya Kirafiki ya Kutoa Mwaliko | 2
+  3.3 Insha za Kubuni | 2
+  3.4 Insha za Kubuni: Masimulizi | 2
+  3.5 Insha ya Maelekezo | 2
+  3.6 Insha za Kubuni: Picha | 2
+  3.7 Insha za Kubuni: Maelezo | 2
+  3.8 Viakifishi: Mabano na Kistari Kifupi | 2
+  3.9 Insha za Kubuni: Masimulizi | 2
+  3.10 Barua ya Kuomba Msamaha | 2
+  3.11 Insha za Kubuni: Maelezo | 2
+  3.12 Hotuba ya Kupasha Habari | 2
+  3.13 Insha za Kubuni: Maelezo | 2
+  3.14 Insha ya Maelekezo | 2
+  3.15 Kuandika Kidijitali: Baruapepe | 2
+4.0 Sarufi
+  4.1 Aina za nomino: Nomino za Makundi na Nomino za Dhahania | 2
+  4.2 Vihusishi: Vihusishi vya -a Unganifu na Vihusishi vya Sababu | 2
+  4.3 Aina za nomino: Nomino za Wingi na Nomino za Vitenzi-jina | 2
+  4.4 Nyakati na Hali: Wakati uliopo, Wakati uliopita na Wakati ujao | 2
+  4.5 Nyakati na Hali: Wakati uliopita hali ya kuendelea na Wakati ujao hali ya kuendelea | 2
+  4.6 Vitenzi: Vitenzi Vikuu na Vitenzi Visaidizi | 2
+  4.7 Vitenzi Vishirikishi | 2
+  4.8 Ngeli na Upatanisho wa Kisarufi: Ngeli ya A-WA na Ngeli ya U-I | 2
+  4.9 Ngeli na Upatanisho wa Kisarufi: Ngeli ya KI-VI na LI-YA | 2
+  4.10 Vinyume vya Maneno | 2
+  4.11 Mnyambuliko wa Vitenzi: Kauli ya Kutenda, Kutendea na Kutendwa | 2
+  4.12 Aina za Sentensi: Sentensi Sahili | 2
+  4.13 Ukanushaji kwa Kuzingatia Nyakati | 2
+  4.14 Ukubwa wa Nomino | 2
+  4.15 Usemi Halisi na Usemi wa Taarifa | 2
+! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).
+
+@ Kiswahili-Grade-8
+1.0 Kusikiliza na Kuzungumza
+  1.1 Kusikiliza na Kujibu: Mahojiano | 2
+  1.2 Kusikiliza kwa Kina: Sauti /g/ na /gh/ | 2
+  1.3 Hadithi: Mighani | 2
+  1.4 Hadithi: Visasili | 2
+  1.5 Kusikiliza Maagizo | 2
+  1.6 Kusikiliza kwa Kufasiri | 2
+  1.7 Usikilizaji Husishi | 2
+  1.8 Uzungumzaji wa Papo kwa Hapo | 2
+  1.9 Kusikiliza kwa Kina: Sauti /ch/ na /sh/ | 2
+  1.10 Hadithi: Hurafa na Hekaya | 2
+  1.11 Kuzungumza kwa Kutumia Vidokezo vya Hoja | 2
+  1.12 Kusikiliza kwa Makini | 2
+  1.13 Hadithi: Wahusika | 2
+  1.14 Hadithi: Matumizi ya Lugha | 2
+  1.15 Usikilizaji Husishi | 2
+2.0 Kusoma
+  2.1 Kusoma kwa Ufahamu: Simulizi | 2
+  2.2 Kusoma kwa Mapana: Matini ya kujichagulia | 2
+  2.3 Kusoma kwa Kina: Tamthilia | 2
+  2.4 Kusoma kwa Ufasaha | 2
+  2.5 Kusoma kwa Ufahamu | 2
+  2.6 Kusoma kwa Kina: Maudhui na Dhamira | 2
+  2.7 Ufupisho | 2
+  2.8 Kusoma kwa Kina: Mandhari na Ploti | 2
+  2.9 Kusoma kwa Ufahamu: Kifungu cha Kushawishi | 2
+  2.10 Kusoma kwa Kina: Wahusika katika Tamthilia | 2
+  2.11 Kusoma kwa Mapana: Matini ya kujichagulia | 2
+  2.12 Kusoma kwa Ufasaha | 2
+  2.13 Kusoma kwa Kina: Mbinu za Lugha | 2
+  2.14 Kusoma kwa Ufahamu | 2
+  2.15 Ufupisho | 2
+3.0 Kuandika
+  3.1 Viakifishi: Alama ya hisi na Ritifaa | 2
+  3.2 Barua ya Kirafiki: Barua ya kirafiki ya kutoa shukrani | 2
+  3.3 Insha za Kubuni: Masimulizi | 2
+  3.4 Insha za Kubuni: Masimulizi | 2
+  3.5 Insha ya Maelekezo | 2
+  3.6 Insha za Kubuni: Insha ya mdokezo | 2
+  3.7 Insha za Kubuni: Maelezo | 2
+  3.8 Viakifishi: Mtajo na mshazari | 2
+  3.9 Insha za Kubuni: Masimulizi | 2
+  3.10 Barua ya Kuomba Msaada | 2
+  3.11 Insha za Kubuni: Maelezo | 2
+  3.12 Insha za Kiuamilifu: Hotuba ya kutoa ufafanuzi | 2
+  3.13 Insha za Kubuni: Maelezo | 2
+  3.14 Insha za Maelekezo | 2
+  3.15 Baruapepe ya Kiofisi | 2
+4.0 Sarufi
+  4.1 Viwakilishi: Viwakilishi vya Nafsi, Viwalikishi Vionyeshi na Viwakilishi vya Idadi | 2
+  4.2 Viwakilishi: Viwalikishi vya Sifa, Viwalikishi vya Pekee na Viwalikishi Viulizi | 2
+  4.3 Viwakilishi: Vimilikishi na Visisitizi | 2
+  4.4 Nyakati na Hali: Hali ya mazoea na Hali timilifu | 2
+  4.5 Nyakati na Hali: Wakati uliopita hali timilifu na Wakati ujao hali timilifu | 2
+  4.6 Vivumishi vya Sifa na Viashiria | 2
+  4.7 Vivumishi Vimilikishi na vya Idadi | 2
+  4.8 Ngeli na Upatanisho wa Kisarufi: Ngeli ya I-ZI, na I-I | 2
+  4.9 Ngeli na Upatanisho wa Kisarufi: Ngeli ya U-U na U-YA | 2
+  4.10 Vinyume vya Vitenzi na Vielezi | 2
+  4.11 Mnyambuliko wa Vitenzi: Kauli ya: Kutendeka, Kutendewa na Kutendatenda | 2
+  4.12 Aina za Sentensi: Sentensi changamano | 2
+  4.13 Ukanushaji kwa Kuzingatia Hali: Hali ya mazoea na Hali timilifu | 2
+  4.14 Udogo wa Nomino | 2
+  4.15 Usemi Halisi na Usemi wa Taarifa | 2
+! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).
+
+@ Kiswahili-Grade-9
+1.0 Kusikiliza na Kuzungumza
+  1.1 Kusikiliza na Kujibu: Mjadala | 2
+  1.2 Kusikiliza kwa Kina: Sauti /b/ na /mb/ | 2
+  1.3 Semi: tashbihi, sitiari na methali | 2
+  1.4 Semi: Vitendawili na nahau | 2
+  1.5 Ufahamu wa Kusikiliza | 2
+  1.6 Kusikiliza kwa Kufasiri | 2
+  1.7 Kusikiliza kwa Kutathmini | 2
+  1.8 Uzungumzaji wa Kushawishi | 2
+  1.9 Kusikiliza kwa Kina: Sauti /j/ na /nj/ | 2
+  1.10 Mazungumzo: Malumbano ya Utani | 2
+  1.11 Uzungumzaji katika Sherehe | 2
+  1.12 Ufahamu wa Kusikiliza | 2
+  1.13 Mazungumzo: Mawaidha | 2
+  1.14 Mazungumzo: Mawaidha | 2
+  1.15 Kusikiliza kwa Kutathmini | 2
+2.0 Kusoma
+  2.1 Kusoma kwa Ufahamu: Simulizi | 2
+  2.2 Kusoma kwa Mapana: Matini ya kujichagulia | 2
+  2.3 Kusoma kwa Kina: Ushairi | 2
+  2.4 Kusoma kwa Ufasaha | 2
+  2.5 Kusoma kwa Ufahamu | 2
+  2.6 Kusoma kwa Kina: Ushairi | 2
+  2.7 Ufupisho | 2
+  2.8 Kusoma kwa Kina: Ushairi | 2
+  2.9 Kusoma kwa Ufahamu: Kifungu cha Kushawishi | 2
+  2.10 Kusoma kwa Kina: Ushairi | 2
+  2.11 Kusoma kwa Mapana: Matini ya kujichagulia | 2
+  2.12 Kusoma kwa Ufasaha | 2
+  2.13 Kusoma kwa Kina: Ushairi | 2
+  2.14 Kusoma kwa Ufahamu | 2
+  2.15 Ufupisho | 2
+3.0 Kuandika
+  3.1 Viakifishi: Koloni na Semi koloni | 2
+  3.2 Insha za Kiuamilifu: Barua ya Kirafiki | 2
+  3.3 Insha za Kubuni: Masimulizi | 2
+  3.4 Insha za Kubuni: Masimulizi | 2
+  3.5 Insha za Kiuamilifu: Shajara | 2
+  3.6 Insha za Kubuni: Methali | 2
+  3.7 Insha za Kubuni: Maelezo | 2
+  3.8 Viakifishi: Mabano na Kistari Kifupi | 2
+  3.9 Insha za Kubuni: Masimulizi | 2
+  3.10 Barua ya Kuomba Kazi | 2
+  3.11 Insha za Kubuni: Maelezo | 2
+  3.12 Hotuba ya Kushawishi | 2
+  3.13 Insha za Kubuni: Maelezo | 2
+  3.14 Insha za Kiuamilifu: Shajara | 2
+  3.15 Kujibu Baruapepe | 2
+4.0 Sarufi
+  4.1 Vihusishi: Vihusishi vya Mahali na Vihusishi vya Wakati | 2
+  4.2 Vihusishi: Vihusishi vya -a Unganifu na Vihusishi vya Sababu | 2
+  4.3 Vihusishi: Vihusishi Vilinganishi na Kihusishi na | 2
+  4.4 Nyakati na Hali: -ki- ya masharti na -ka- ya kufuatana kwa vitendo | 2
+  4.5 Hali za Masharti: Hali ya masharti -nge- na Hali ya masharti - ngali | 2
+  4.6 Vielezi: Vielezi vya Namna na Vielezi vya Wakati | 2
+  4.7 Vielezi: Vielezi vya Mahali na Vielezi vya Idadi | 2
+  4.8 Ngeli na Upatanisho wa Kisarufi: Ngeli ya U-ZI na Ngeli ya | 2
+  4.9 Ngeli na Upatanisho wa Kisarufi: Ngeli ya LI, KU, PA-KU-MU | 2
+  4.10 Vinyume vya Vihusishi | 2
+  4.11 Mnyambuliko wa Vitenzi: Kauli ya: Kutendana, Kutendeana na Kutendesha | 2
+  4.12 Aina za Sentensi: Sentensi tata | 2
+  4.13 Ukanushaji: Hali ya masharti -nge-, -ngali- na -ki | 2
+  4.14 Udogo na Ukubwa wa Nomino | 2
+  4.15 Usemi Halisi na Usemi wa Taarifa | 2
+! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).
+
+@ Kiswahili-Lugha-Gredi-10
+1.0 Kusikiliza na Kuzungumza
+  1.1 Ufahamu wa Kusikiliza: Ujumbe na fani katika matini simulizi | 4
+  1.2 Matamshi Bora: Sauti /b/, /mb/, /bw/, /mbw/ | 4
+  1.3 Kuzungumza kwa Kupasha Habari | 4
+  1.4 Kusikiliza kwa Kupata Habari | 4
+  1.5 Kusikiliza kwa Kupambanua | 4
+  1.6 Uzungumzaji wa Papo kwa Hapo | 4
+  1.7 Kuzungumza kwa Ufasaha: Mjadala | 4
+  1.8 Kusikiliza na Kuzungumza: Ushawishi kuhusu ukweli fulani | 4
+  1.9 Usikilizaji husishi | 4
+  1.10 Kuhakiki Matini ya Kusikiliza | 4
+2.0 Kusoma
+  2.1 Kusoma kwa Ufasaha: Kifungu cha maelezo | 4
+  2.2 Kusoma kwa Ufahamu: Kifungu simulizi | 4
+  2.3 Ufupisho: Kifungu cha kupasha habari | 4
+  2.4 Kusoma kwa Mapana: Matini ya kujichagulia | 4
+  2.5 Kusoma kwa Kina: Usomaji wa kurashia | 4
+  2.6 Kusoma kwa Ufasaha: Kifungu cha maelezo | 4
+  2.7 Kusoma kwa Ufahamu: Kifungu simulizi | 4
+  2.8 Ufupisho: Kifungu cha kupasha habari | 4
+  2.9 Kusoma kwa Mapana: Matini ya kujichagulia | 4
+  2.10 Kusoma kwa Kina: Usomaji wa kuduhushi | 4
+3.0 Kuandika
+  3.1 Viakifishi: herufi kubwa, nukta, kipumuo, alama za mtajo | 6
+  3.2 Insha za kiuamilifu: Barua ya Kirafiki | 4
+  3.3 Insha ya Wasifu | 4
+  3.4 Insha za Kiuamilifu: Ratiba | 4
+  3.5 Kuhariri Matini | 6
+  3.6 Uandishi wa kiuamilifu: Notisi | 4
+  3.7 Insha za kiuamilifu: Shajara | 4
+  3.8 Insha ya masimulizi: Picha | 4
+  3.9 Insha fafanuzi | 4
+  3.10 Tafsiri | 5
+4.0 Matumizi ya Lugha
+  4.1 Aina za Maneno: Nomino, Vitenzi, Viwakilishi, Vivumishi | 6
+  4.2 Ngeli za Nomino: Ngeli ya A-WA, U-I, KI-VI na I-ZI | 6
+  4.3 Nyakati na Hali: Wakati uliopo, Wakati uliopita, Wakati ujao | 4
+  4.4 Mnyambuliko wa Vitenzi: Kutenda, Kutendea, Kutendwa, Kutendewa | 6
+  4.5 Ukanushaji: Wakati uliopo, Wakati uliopita, Wakati ujao | 5
+  4.6 Aina za Maneno: Vielezi, Viunganishi, Vihusishi, Vihisishi | 6
+  4.7 Uundaji wa maneno | 4
+  4.8 Kinyume: Nomino, Vitenzi, Vivumishi | 6
+  4.9 Sentensi: Sahili, Ambatano na Changamano | 4
+  4.10 Isimujamii: Sajili na kaida za matumizi ya lugha | 8
+! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).
+! The summary lists 9.1.1 twice; the second, "Kusikiliza kwa Kujenga Mahusiano", is left out.
+
+@ Fasihi-ya-Kiswahili-Gredi-10
+1.0 Fasihi Simulizi
+  1.1 Misingi ya fasihi simulizi | 6
+  1.2 Hadithi: hekaya na hurafa | 2
+  1.3 Semi: utangulizi | 4
+  1.4 Ushairi simulizi: utangulizi | 4
+  1.5 Mazungumzo: utangulizi | 8
+  1.6 Maigizo: utangulizi | 6
+  1.7 Hadithi: Ngano za mazimwi na mighani | 4
+  1.8 Semi: misemo na nahau | 4
+  1.9 Nyimbo: utangulizi | 4
+  1.10 Ushairi simulizi: maghani ya kawaida | 6
+2.0 Ushairi
+  2.1 Uainishaji wa Mashairi: utangulizi | 3
+  2.2 Makundi ya mashairi : huru na ya arudhi | 4
+  2.3 Uchambuzi wa mashairi: maudhui na dhamira | 4
+  2.4 Uchambuzi wa mashairi: maudhui na dhamira | 2
+  2.5 Ushairi: mandhari na wahusika | 6
+  2.6 Uchambuzi wa ushairi: utangulizi | 5
+  2.7 Ushairi: mbinu za lugha | 4
+  2.8 Ushairi: mbinu za lugha | 4
+  2.9 Uchambuzi wa ushairi: uhuru wa mshairi | 5
+  2.10 Uchambuzi wa ushairi: uhuru wa mshairi | 3
+3.0 Bunilizi
+  3.1 Utangulizi wa Bunilizi | 6
+  3.2 Tamthilia: maudhui na dhamira | 10
+  3.3 Tamthilia: wahusika na mandhari | 10
+  3.4 Tamthilia: muundo na mtindo | 12
+  3.5 Tamthilia: muundo na mtindo | 12
+  3.6 Riwaya: maudhui na dhamira | 10
+  3.7 Riwaya: wahusika na mandhari | 10
+  3.8 Riwaya: muundo na mtindo | 8
+  3.9 Riwaya: muundo na mtindo | 8
+  3.10 utunzi wa fasihi bunilizi | 4
+! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).

@@ -32,6 +32,7 @@ When documents disagree, the order of precedence is: decision log → implementa
 | `adr/` | Architecture decision records |
 | `audit/` | Dated audits and reviews |
 | `runbooks/` | Operational procedures |
+| `curriculum/` | Curriculum datasets for import, with their sources and how they were made (`kicd-2024/`: Grades 7–10 from KICD's designs) |
 | `archive/` | Superseded documents, kept for history only |
 
 ## Conventions
