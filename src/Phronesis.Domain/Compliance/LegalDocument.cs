@@ -2,11 +2,22 @@ using Phronesis.Domain.Common;
 
 namespace Phronesis.Domain.Compliance;
 
-/// <summary>Documents everyone must accept. The teacher agreement (Phase 3) is accepted by teachers only.</summary>
+/// <summary>Legal documents Phronesis publishes. See <see cref="LegalDocumentKinds"/> for who accepts which.</summary>
 public enum LegalDocumentKind
 {
     Terms,
     Privacy,
+
+    /// <summary>Conduct, safeguarding and the content licence. Accepted by approved teachers during onboarding.</summary>
+    TeacherAgreement,
+}
+
+public static class LegalDocumentKinds
+{
+    /// <summary>Accepted by everyone, at sign-up and again whenever a new version is published.</summary>
+    public static readonly IReadOnlyList<LegalDocumentKind> ForEveryone = [LegalDocumentKind.Terms, LegalDocumentKind.Privacy];
+
+    public static bool IsForEveryone(LegalDocumentKind kind) => ForEveryone.Contains(kind);
 }
 
 /// <summary>

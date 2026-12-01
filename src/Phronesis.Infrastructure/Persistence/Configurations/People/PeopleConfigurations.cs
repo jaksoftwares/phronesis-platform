@@ -76,6 +76,10 @@ internal sealed class TeacherProfileConfiguration : IEntityTypeConfiguration<Tea
         builder.HasIndex(t => t.Status);
         builder.Ignore(t => t.HasDetails);
         builder.Ignore(t => t.HasCompetences);
+        builder.Ignore(t => t.CanTeach);
+        builder.Ignore(t => t.IsBlocked);
+        builder.Property(t => t.StatusBeforeSuspension).HasConversion<string>().HasMaxLength(20);
+        builder.Property(t => t.StandingReason).HasMaxLength(TeacherProfile.MaxReasonLength);
 
         builder.OwnsMany(t => t.Qualifications, q =>
         {

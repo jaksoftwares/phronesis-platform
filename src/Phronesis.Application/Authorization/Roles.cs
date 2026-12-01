@@ -43,6 +43,7 @@ public static class Roles
             Authorization.Permissions.Roles.View,
             Authorization.Permissions.Security.ViewEvents,
             Authorization.Permissions.Staff.Manage,
+            Authorization.Permissions.Teachers.Manage,
             Authorization.Permissions.Users.Suspend,
             Authorization.Permissions.Users.View,
         ]);
@@ -85,7 +86,7 @@ public static class Roles
         "Safeguarding concerns, restrictions and incident handling.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Users.View]);
+        [Authorization.Permissions.Teachers.Manage, Authorization.Permissions.Users.View]);
 
     public static readonly RoleDefinition Teacher = new(
         "teacher",

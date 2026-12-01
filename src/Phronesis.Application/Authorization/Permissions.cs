@@ -52,6 +52,9 @@ public static class Permissions
     {
         [Description("Review applications to teach: open applicants' documents (every view is logged), request changes, interview and decide.")]
         public const string Review = "teachers.review";
+
+        [Description("Suspend a teacher, reinstate them, or revoke their approval for good, always with a reason the teacher is told.")]
+        public const string Manage = "teachers.manage";
     }
 
     public static class Legal

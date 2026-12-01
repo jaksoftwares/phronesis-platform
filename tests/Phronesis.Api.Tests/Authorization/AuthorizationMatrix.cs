@@ -57,6 +57,8 @@ public static class AuthorizationMatrix
 
     private static readonly RoleDefinition[] Reviewers = [Roles.SuperAdmin, Roles.AcademicReviewer];
 
+    private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
+
     public static readonly IReadOnlyList<EndpointExpectation> Rows =
     [
         // Platform
@@ -173,6 +175,9 @@ public static class AuthorizationMatrix
         Staff("POST", "/api/v1/me/teacher-application/documents", "/api/v1/me/teacher-application/documents", [Roles.Teacher], body: FormUpload.Instance),
         Staff("DELETE", "/api/v1/me/teacher-application/documents/{id:guid}", $"/api/v1/me/teacher-application/documents/{Nobody}", [Roles.Teacher]),
         Staff("POST", "/api/v1/me/teacher-application/submit", "/api/v1/me/teacher-application/submit", [Roles.Teacher], body: new { declaration = false }),
+        Staff("POST", "/api/v1/me/teacher-application/agreement", "/api/v1/me/teacher-application/agreement", [Roles.Teacher], body: new { version = 1 }),
+        Staff("GET", "/api/v1/admin/teachers/{userId:guid}", $"/api/v1/admin/teachers/{Nobody}", TeachersManage),
+        Staff("POST", "/api/v1/admin/teachers/{userId:guid}/standing", $"/api/v1/admin/teachers/{Nobody}/standing", TeachersManage, body: new { action = "Suspend", reason = "x" }),
         Staff("GET", "/api/v1/admin/teacher-applications/", "/api/v1/admin/teacher-applications", Reviewers),
         Staff("GET", "/api/v1/admin/teacher-applications/{applicationId:guid}", $"/api/v1/admin/teacher-applications/{Nobody}", Reviewers),
         Staff("POST", "/api/v1/admin/teacher-applications/{applicationId:guid}/assign", $"/api/v1/admin/teacher-applications/{Nobody}/assign", Reviewers),

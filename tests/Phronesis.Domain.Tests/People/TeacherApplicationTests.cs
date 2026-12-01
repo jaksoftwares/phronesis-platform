@@ -226,3 +226,70 @@ public sealed class TeacherReviewTests
         app.Notes.ShouldHaveSingleItem().AuthorUserId.ShouldBe(Reviewer);
     }
 }
+
+public sealed class TeacherStandingTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+    private static readonly Guid Admin = Guid.CreateVersion7();
+
+    private static TeacherProfile Verified()
+    {
+        var profile = TeacherProfile.Start(Guid.CreateVersion7());
+        profile.MarkVerified();
+        return profile;
+    }
+
+    [Fact]
+    public void A_teacher_becomes_active_only_with_both_the_agreement_and_the_fee_in_either_order()
+    {
+        TeacherProfile.Start(Guid.CreateVersion7()).AcceptAgreement(1, Now).Error.ShouldBe(TeacherStandingErrors.NotAwaitingAgreement);
+
+        var agreementFirst = Verified();
+        agreementFirst.AcceptAgreement(1, Now).IsSuccess.ShouldBeTrue();
+        agreementFirst.Status.ShouldBe(TeacherStatus.Onboarding);
+        agreementFirst.CanTeach.ShouldBeFalse();
+        agreementFirst.RecordOnboardingFee(Now);
+        agreementFirst.Status.ShouldBe(TeacherStatus.Active);
+        agreementFirst.CanTeach.ShouldBeTrue();
+
+        var feeFirst = Verified();
+        feeFirst.RecordOnboardingFee(Now);
+        feeFirst.Status.ShouldBe(TeacherStatus.Verified);
+        feeFirst.AcceptAgreement(2, Now);
+        feeFirst.Status.ShouldBe(TeacherStatus.Active);
+        feeFirst.AgreementVersion.ShouldBe(2);
+    }
+
+    [Fact]
+    public void Suspension_needs_a_reason_and_reinstating_returns_the_teacher_where_they_were()
+    {
+        var teacher = Verified();
+        teacher.AcceptAgreement(1, Now);
+
+        teacher.Suspend(Admin, " ", Now).Error.ShouldBeOfType<ValidationError>();
+        teacher.Suspend(Admin, "Complaint under investigation.", Now).IsSuccess.ShouldBeTrue();
+        teacher.IsBlocked.ShouldBeTrue();
+        teacher.Suspend(Admin, "Again", Now).Error.ShouldBe(TeacherStandingErrors.CannotSuspend);
+
+        teacher.Reinstate(Admin, "Investigation closed; no concerns.", Now).IsSuccess.ShouldBeTrue();
+        teacher.Status.ShouldBe(TeacherStatus.Onboarding);
+        teacher.StandingReason.ShouldBe("Investigation closed; no concerns.");
+        teacher.DomainEvents.OfType<TeacherStandingChanged>().Select(e => e.To).ShouldBe([TeacherStatus.Suspended, TeacherStatus.Onboarding]);
+    }
+
+    [Fact]
+    public void Revocation_is_final()
+    {
+        TeacherProfile.Start(Guid.CreateVersion7()).Revoke(Admin, "No", Now).Error.ShouldBe(TeacherStandingErrors.CannotRevoke);
+
+        var teacher = Verified();
+        teacher.Suspend(Admin, "Investigating", Now);
+        teacher.Revoke(Admin, "Safeguarding breach confirmed.", Now).IsSuccess.ShouldBeTrue();
+
+        teacher.Status.ShouldBe(TeacherStatus.Revoked);
+        teacher.Reinstate(Admin, "Mistake", Now).Error.ShouldBe(TeacherStandingErrors.NotSuspended);
+        teacher.Revoke(Admin, "Again", Now).Error.ShouldBe(TeacherStandingErrors.CannotRevoke);
+        teacher.RecordOnboardingFee(Now);
+        teacher.CanTeach.ShouldBeFalse();
+    }
+}

@@ -263,12 +263,12 @@ How it is enforced:
 - [x] P3.1 Learner profile (admission number, date of birth, curriculum, current grade, **county**, status); one canonical learner ID used everywhere (fixes H-02). County is also captured for guardians, teachers and store buyers to support national operations reporting (P10.7). Store buyers' county is captured with the buyer account (P7.13).
 - [x] P3.2 Guardian profile; guardian–learner links with relationship, primary payer flag, consent record and visibility permissions; link invitations in both directions with expiry.
 - [x] P3.3 Minor rules per O-02 (consent gate on purchases and live classes).
-- [ ] P3.4 Teacher profile (bio, qualifications, experience, competences per grade/subject, status: Applicant → Verified → Onboarding → Active → Suspended/Revoked). <!-- wip -->
+- [x] P3.4 Teacher profile (bio, qualifications, experience, competences per grade/subject, status: Applicant → Verified → Onboarding → Active → Suspended/Revoked).
 - [x] P3.5 Teacher application state machine: Draft → Submitted → Under review → (Interview scheduled) → Changes requested → Approved / Rejected; resubmission rules; history.
 - [x] P3.6 Documents: typed (ID, certificates, TSC registration, etc.), validated uploads to private storage, per-document verification status, reviewer-only access with logged views.
 - [x] P3.7 Reviewer workflow: queue, assignment, completeness checklist, notes, interview scheduling with manual Meet link, decision with reason, notifications to applicant.
-- [ ] P3.8 Teacher agreement acceptance (conduct, safeguarding, content licence); onboarding fee step modelled as a pending requirement (activated in Phase 7).
-- [ ] P3.9 Suspension/revocation with reason, audit, and effect on permissions.
+- [x] P3.8 Teacher agreement acceptance (conduct, safeguarding, content licence); onboarding fee step modelled as a pending requirement (activated in Phase 7).
+- [x] P3.9 Suspension/revocation with reason, audit, and effect on permissions.
 
 **Frontend**
 - [x] P3.F1 Learner onboarding (grade, subjects); guardian onboarding and linking flows; consent screens.

@@ -2197,6 +2197,171 @@
         }
       }
     },
+    "/api/v1/me/teacher-application/agreement": {
+      "post": {
+        "tags": [
+          "Teacher Arena"
+        ],
+        "summary": "Onboarding: accept the current teacher agreement (approved teachers only)",
+        "operationId": "AcceptTeacherAgreement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptTeacherAgreement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherApplicationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teachers/{userId}": {
+      "get": {
+        "tags": [
+          "Staff Console: teachers"
+        ],
+        "summary": "A teacher's standing: status, onboarding and the latest suspension or revocation",
+        "operationId": "GetTeacherStanding",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherStandingResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/teachers/{userId}/standing": {
+      "post": {
+        "tags": [
+          "Staff Console: teachers"
+        ],
+        "summary": "Suspend, reinstate or revoke a teacher, with the reason the teacher is told",
+        "operationId": "ChangeTeacherStanding",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherStandingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/teacher-applications": {
       "get": {
         "tags": [
@@ -3844,6 +4009,22 @@
           }
         }
       },
+      "AcceptTeacherAgreement": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "AcceptedAgreement": {
         "required": [
           "kind",
@@ -4699,7 +4880,8 @@
       "LegalDocumentKind": {
         "enum": [
           "Terms",
-          "Privacy"
+          "Privacy",
+          "TeacherAgreement"
         ]
       },
       "LegalDocumentResponse": {
@@ -6054,6 +6236,28 @@
           }
         }
       },
+      "StandingAction": {
+        "enum": [
+          "Suspend",
+          "Reinstate",
+          "Revoke"
+        ]
+      },
+      "StandingRequest": {
+        "required": [
+          "action",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/StandingAction"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "SubjectResponse": {
         "required": [
           "code",
@@ -6233,6 +6437,22 @@
               {
                 "$ref": "#/components/schemas/InterviewResponse"
               }
+            ]
+          },
+          "onboarding": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TeacherOnboardingResponse"
+              }
+            ]
+          },
+          "standingReason": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -6513,6 +6733,46 @@
           "Other"
         ]
       },
+      "TeacherOnboardingResponse": {
+        "required": [
+          "agreementVersion",
+          "agreementTitle",
+          "agreementAccepted",
+          "agreementAcceptedAt",
+          "feePaid"
+        ],
+        "type": "object",
+        "properties": {
+          "agreementVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "agreementTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "agreementAccepted": {
+            "type": "boolean"
+          },
+          "agreementAcceptedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "feePaid": {
+            "type": "boolean"
+          }
+        }
+      },
       "TeacherQualification": {
         "required": [
           "title",
@@ -6534,6 +6794,76 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "TeacherStandingResponse": {
+        "required": [
+          "userId",
+          "status",
+          "canTeach",
+          "agreementAcceptedAt",
+          "onboardingFeePaidAt",
+          "reason",
+          "changedAt",
+          "changedBy",
+          "canSuspend",
+          "canReinstate",
+          "canRevoke"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TeacherStatus"
+          },
+          "canTeach": {
+            "type": "boolean"
+          },
+          "agreementAcceptedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "onboardingFeePaidAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "changedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canSuspend": {
+            "type": "boolean"
+          },
+          "canReinstate": {
+            "type": "boolean"
+          },
+          "canRevoke": {
+            "type": "boolean"
           }
         }
       },
@@ -6826,6 +7156,9 @@
     },
     {
       "name": "Teacher Arena"
+    },
+    {
+      "name": "Staff Console: teachers"
     },
     {
       "name": "Staff Console: teacher applications"

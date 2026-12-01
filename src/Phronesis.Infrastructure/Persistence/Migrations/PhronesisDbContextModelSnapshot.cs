@@ -1096,6 +1096,14 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("AgreementAcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("agreement_accepted_at");
+
+                    b.Property<int?>("AgreementVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("agreement_version");
+
                     b.Property<string>("Bio")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -1114,17 +1122,39 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date_of_birth");
 
+                    b.Property<DateTimeOffset?>("OnboardingFeePaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("onboarding_fee_paid_at");
+
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("phone_number");
 
+                    b.Property<DateTimeOffset?>("StandingChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("standing_changed_at");
+
+                    b.Property<Guid?>("StandingChangedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("standing_changed_by");
+
+                    b.Property<string>("StandingReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("standing_reason");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
+
+                    b.Property<string>("StatusBeforeSuspension")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status_before_suspension");
 
                     b.Property<string>("TscNumber")
                         .HasMaxLength(10)

@@ -1,11 +1,11 @@
 {
-  "overallPercent": 28,
+  "overallPercent": 30.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 75,
-    "in-progress": 1,
+    "done": 78,
+    "in-progress": 0,
     "blocked": 7,
-    "todo": 77
+    "todo": 75
   },
   "currentPhase": 0,
   "phases": [
@@ -432,15 +432,15 @@
       "title": "Learners, guardians, teachers & verification",
       "weeks": 4,
       "counts": {
-        "done": 10,
-        "in-progress": 1,
+        "done": 13,
+        "in-progress": 0,
         "blocked": 0,
-        "todo": 2
+        "todo": 0
       },
       "total": 13,
-      "percent": 76.9,
+      "percent": 100,
       "exited": false,
-      "state": "In progress",
+      "state": "Awaiting exit review",
       "items": [
         {
           "id": "P3.1",
@@ -460,7 +460,7 @@
         {
           "id": "P3.4",
           "title": "Teacher profile (bio, qualifications, experience, competences per grade/subject, status: Applicant → Verified → Onboarding → Active → Suspended/Revoked).",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P3.5",
@@ -480,12 +480,12 @@
         {
           "id": "P3.8",
           "title": "Teacher agreement acceptance (conduct, safeguarding, content licence); onboarding fee step modelled as a pending requirement (activated in Phase 7).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P3.9",
           "title": "Suspension/revocation with reason, audit, and effect on permissions.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P3.F1",

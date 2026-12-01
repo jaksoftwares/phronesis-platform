@@ -1,5 +1,7 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Compliance;
+using Phronesis.Domain.Compliance;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.People;
 
@@ -42,6 +44,9 @@ public static class TeacherErrors
         "people.too_many_documents",
         $"An application can carry up to {TeacherDocument.MaxPerApplication} documents. Remove one you no longer need first.");
 
+    public static readonly Error Blocked = Error.Forbidden(
+        "people.teacher_blocked", "Your teaching account is suspended or revoked, so it can't be changed. Contact Phronesis support.");
+
     public static readonly Error Incomplete = Error.Conflict(
         "people.application_incomplete", "Some parts of your application are still missing. Complete each step, then submit.");
 }
@@ -71,6 +76,16 @@ public sealed record TeacherDocumentItem(
 /// <param name="Provided">At least one document of this type that hasn't been turned down.</param>
 public sealed record RequiredDocument(TeacherDocumentType Type, bool Provided);
 
+/// <summary>What an approved teacher still has to do before teaching.</summary>
+/// <param name="AgreementVersion">The current teacher agreement, or null while Phronesis hasn't published one.</param>
+/// <param name="FeePaid">The onboarding fee is confirmed (Phase 7 payments).</param>
+public sealed record TeacherOnboardingResponse(
+    int? AgreementVersion,
+    string? AgreementTitle,
+    bool AgreementAccepted,
+    DateTimeOffset? AgreementAcceptedAt,
+    bool FeePaid);
+
 /// <param name="ByYou">You made this move (started or submitted); otherwise a reviewer did.</param>
 /// <param name="Note">The reviewer's reason, for changes requested and decisions.</param>
 public sealed record ApplicationHistoryItem(ApplicationStatus Status, DateTimeOffset At, bool ByYou, string? Note);
@@ -91,7 +106,9 @@ public sealed record TeacherApplicationResponse(
     IReadOnlyList<TeacherDocumentItem> Documents,
     IReadOnlyList<RequiredDocument> RequiredDocuments,
     IReadOnlyList<ApplicationHistoryItem> History,
-    InterviewResponse? Interview);
+    InterviewResponse? Interview,
+    TeacherOnboardingResponse? Onboarding = null,
+    string? StandingReason = null);
 
 internal static class TeacherApplications
 {
@@ -132,7 +149,22 @@ internal static class TeacherApplications
                 .OrderBy(h => h.At)
                 .Select(h => new ApplicationHistoryItem(h.Status, h.At, h.ActorUserId == application.TeacherUserId, h.Note))
                 .ToList(),
-            application is { Status: ApplicationStatus.InterviewScheduled, InterviewAt: { } at, MeetLink: { } link } ? new InterviewResponse(at, link) : null);
+            application is { Status: ApplicationStatus.InterviewScheduled, InterviewAt: { } at, MeetLink: { } link } ? new InterviewResponse(at, link) : null,
+            null,
+            profile.IsBlocked ? profile.StandingReason : null);
+
+    /// <summary>Onboarding, once the application is approved (and while the teacher is active or suspended).</summary>
+    public static async Task<TeacherOnboardingResponse?> OnboardingAsync(TeacherProfile profile, AgreementStatus agreements, CancellationToken cancellationToken)
+    {
+        if (profile.Status is TeacherStatus.Applicant or TeacherStatus.Revoked)
+        {
+            return null;
+        }
+
+        var agreement = await agreements.CurrentAsync(LegalDocumentKind.TeacherAgreement, cancellationToken);
+        return new TeacherOnboardingResponse(
+            agreement?.Version, agreement?.Title, profile.AgreementAcceptedAt is not null, profile.AgreementAcceptedAt, profile.OnboardingFeePaidAt is not null);
+    }
 
     /// <summary>The applicant's profile and open application, created on first use.</summary>
     public static async Task<Result<(TeacherProfile Profile, TeacherApplication Application)>> EditableAsync(
@@ -158,6 +190,11 @@ internal static class TeacherApplications
             teachers.Add(application);
         }
 
+        if (profile.IsBlocked)
+        {
+            return TeacherErrors.Blocked;
+        }
+
         return application.IsEditable ? (profile, application) : ApplicationErrors.NotEditable;
     }
 }
@@ -166,7 +203,7 @@ internal static class TeacherApplications
 
 public sealed record GetMyTeacherApplication : IQuery<TeacherApplicationResponse>;
 
-internal sealed class GetMyTeacherApplicationHandler(ICurrentUser current, ITeacherRepository teachers)
+internal sealed class GetMyTeacherApplicationHandler(ICurrentUser current, ITeacherRepository teachers, AgreementStatus agreements)
     : IQueryHandler<GetMyTeacherApplication, TeacherApplicationResponse>
 {
     public async Task<Result<TeacherApplicationResponse>> Handle(GetMyTeacherApplication query, CancellationToken cancellationToken)
@@ -178,9 +215,13 @@ internal sealed class GetMyTeacherApplicationHandler(ICurrentUser current, ITeac
 
         var profile = await teachers.FindProfileByUserAsync(current.RequiredUserId, cancellationToken);
         var application = await teachers.FindLatestApplicationAsync(current.RequiredUserId, cancellationToken);
-        return profile is not null && application is not null
-            ? await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken)
-            : TeacherApplications.NotStarted;
+        if (profile is null || application is null)
+        {
+            return TeacherApplications.NotStarted;
+        }
+
+        var response = await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken);
+        return response with { Onboarding = await TeacherApplications.OnboardingAsync(profile, agreements, cancellationToken) };
     }
 }
 
@@ -436,5 +477,46 @@ internal sealed class OpenTeacherDocumentHandler(ITeacherRepository teachers, IA
 
         audit.Record("teacher.document_view", nameof(TeacherDocument), document.Id.ToString(), after: new { document.Type, ApplicationId = application.Id });
         return new DocumentFile(document.StorageKey, document.ContentType, document.OriginalName);
+    }
+}
+
+// ---------------------------------------------------------------- onboarding: the teacher agreement
+
+/// <param name="Version">The version the teacher read; it must still be the current one.</param>
+[Audited("teacher.agreement_accept")]
+public sealed record AcceptTeacherAgreement(int Version) : ICommand<TeacherApplicationResponse>;
+
+internal sealed class AcceptTeacherAgreementHandler(
+    ICurrentUser current, ITeacherRepository teachers, AgreementStatus agreements, IRequestContext request, IClock clock)
+    : ICommandHandler<AcceptTeacherAgreement, TeacherApplicationResponse>
+{
+    public async Task<Result<TeacherApplicationResponse>> Handle(AcceptTeacherAgreement command, CancellationToken cancellationToken)
+    {
+        if (!current.Roles.Contains(Authorization.Roles.Teacher.Key))
+        {
+            return TeacherErrors.NotATeacher;
+        }
+
+        var profile = await teachers.FindProfileByUserAsync(current.RequiredUserId, cancellationToken);
+        var application = await teachers.FindLatestApplicationAsync(current.RequiredUserId, cancellationToken);
+        if (profile is null || application is null)
+        {
+            return TeacherStandingErrors.NotAwaitingAgreement;
+        }
+
+        var now = clock.UtcNow;
+        var accepted = profile.AcceptAgreement(command.Version, now);
+        if (accepted.IsFailure)
+        {
+            return accepted.Error;
+        }
+
+        if (await agreements.AcceptOneAsync(current.RequiredUserId, LegalDocumentKind.TeacherAgreement, command.Version, now, request.IpAddress, request.UserAgent, cancellationToken) is { } error)
+        {
+            return error;
+        }
+
+        var response = await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken);
+        return response with { Onboarding = await TeacherApplications.OnboardingAsync(profile, agreements, cancellationToken) };
     }
 }

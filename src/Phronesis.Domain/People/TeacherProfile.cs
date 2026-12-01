@@ -43,6 +43,7 @@ public sealed partial class TeacherProfile : AggregateRoot
     public const int MaxQualifications = 10;
     public const int MaxCompetences = 30;
     public const int MaxTextLength = 150;
+    public const int MaxReasonLength = 1000;
 
     private readonly List<TeacherQualification> _qualifications = [];
     private readonly List<TeacherCompetence> _competences = [];
@@ -80,6 +81,30 @@ public sealed partial class TeacherProfile : AggregateRoot
     public IReadOnlyList<TeacherCompetence> Competences => _competences.AsReadOnly();
 
     public TeacherStatus Status { get; private set; }
+
+    /// <summary>The teacher agreement version accepted at onboarding (the acceptance itself is kept with the legal documents).</summary>
+    public int? AgreementVersion { get; private set; }
+
+    public DateTimeOffset? AgreementAcceptedAt { get; private set; }
+
+    /// <summary>Recorded when the onboarding fee is confirmed (Phase 7 payments).</summary>
+    public DateTimeOffset? OnboardingFeePaidAt { get; private set; }
+
+    /// <summary>The reason given for the latest suspension, reinstatement or revocation.</summary>
+    public string? StandingReason { get; private set; }
+
+    public DateTimeOffset? StandingChangedAt { get; private set; }
+
+    public Guid? StandingChangedBy { get; private set; }
+
+    /// <summary>Where the teacher stood before a suspension, so reinstating returns them there.</summary>
+    public TeacherStatus? StatusBeforeSuspension { get; private set; }
+
+    /// <summary>Teaching and publishing need an active teacher (business rules: verification and onboarding complete).</summary>
+    public bool CanTeach => Status == TeacherStatus.Active;
+
+    /// <summary>Suspended or revoked: the teacher can't change anything until reinstated.</summary>
+    public bool IsBlocked => Status is TeacherStatus.Suspended or TeacherStatus.Revoked;
 
     public static TeacherProfile Start(Guid userId)
     {
@@ -157,6 +182,88 @@ public sealed partial class TeacherProfile : AggregateRoot
         }
     }
 
+    /// <summary>The approved teacher accepts the teacher agreement; onboarding then waits for the fee.</summary>
+    public Result AcceptAgreement(int version, DateTimeOffset at)
+    {
+        if (Status != TeacherStatus.Verified)
+        {
+            return Result.Failure(TeacherStandingErrors.NotAwaitingAgreement);
+        }
+
+        AgreementVersion = version;
+        AgreementAcceptedAt = at;
+        Status = TeacherStatus.Onboarding;
+        TryActivate(at);
+        return Result.Success();
+    }
+
+    /// <summary>The onboarding fee was confirmed (Phase 7). Activates the teacher once the agreement is accepted too.</summary>
+    public void RecordOnboardingFee(DateTimeOffset at)
+    {
+        OnboardingFeePaidAt ??= at;
+        TryActivate(at);
+    }
+
+    public Result Suspend(Guid by, string reason, DateTimeOffset at)
+    {
+        if (Status is not (TeacherStatus.Verified or TeacherStatus.Onboarding or TeacherStatus.Active))
+        {
+            return Result.Failure(TeacherStandingErrors.CannotSuspend);
+        }
+
+        StatusBeforeSuspension = Status;
+        return ChangeStanding(TeacherStatus.Suspended, by, reason, at);
+    }
+
+    public Result Reinstate(Guid by, string reason, DateTimeOffset at)
+    {
+        if (Status != TeacherStatus.Suspended || StatusBeforeSuspension is not { } previous)
+        {
+            return Result.Failure(TeacherStandingErrors.NotSuspended);
+        }
+
+        StatusBeforeSuspension = null;
+        return ChangeStanding(previous, by, reason, at);
+    }
+
+    /// <summary>Permanent. The teacher keeps their account but can never teach on Phronesis again.</summary>
+    public Result Revoke(Guid by, string reason, DateTimeOffset at)
+    {
+        if (Status is TeacherStatus.Applicant or TeacherStatus.Revoked)
+        {
+            return Result.Failure(TeacherStandingErrors.CannotRevoke);
+        }
+
+        StatusBeforeSuspension = null;
+        return ChangeStanding(TeacherStatus.Revoked, by, reason, at);
+    }
+
+    private Result ChangeStanding(TeacherStatus to, Guid by, string reason, DateTimeOffset at)
+    {
+        var trimmed = reason?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return Result.Failure(TeacherStandingErrors.ReasonRequired);
+        }
+
+        var from = Status;
+        Status = to;
+        StandingReason = trimmed[..Math.Min(trimmed.Length, MaxReasonLength)];
+        StandingChangedAt = at;
+        StandingChangedBy = by;
+        Raise(new TeacherStandingChanged(UserId, from, to, StandingReason, at));
+        return Result.Success();
+    }
+
+    private void TryActivate(DateTimeOffset at)
+    {
+        if (Status == TeacherStatus.Onboarding && AgreementAcceptedAt is not null && OnboardingFeePaidAt is not null)
+        {
+            Status = TeacherStatus.Active;
+            Raise(new TeacherStandingChanged(UserId, TeacherStatus.Onboarding, TeacherStatus.Active, null, at));
+        }
+    }
+
     public void SetCompetences(IEnumerable<TeacherCompetence> competences)
     {
         ArgumentNullException.ThrowIfNull(competences);
@@ -170,3 +277,26 @@ public sealed partial class TeacherProfile : AggregateRoot
     [GeneratedRegex(@"^\d{4,10}$")]
     private static partial Regex TscFormat();
 }
+
+public static class TeacherStandingErrors
+{
+    public static readonly Error NotAwaitingAgreement = Error.Conflict(
+        "people.teacher_not_awaiting_agreement", "The teacher agreement is accepted once your application is approved.");
+
+    public static readonly Error CannotSuspend = Error.Conflict(
+        "people.teacher_cannot_suspend", "Only approved teachers can be suspended.");
+
+    public static readonly Error NotSuspended = Error.Conflict(
+        "people.teacher_not_suspended", "This teacher isn't suspended.");
+
+    public static readonly Error CannotRevoke = Error.Conflict(
+        "people.teacher_cannot_revoke", "Only approved teachers can have their approval revoked; reject an application instead.");
+
+    public static readonly ValidationError ReasonRequired = new(new Dictionary<string, string[]>
+    {
+        ["reason"] = ["Give the reason. The teacher is told, and it is kept in the record."],
+    });
+}
+
+/// <param name="Reason">Null when the change follows from onboarding (becoming active).</param>
+public sealed record TeacherStandingChanged(Guid TeacherUserId, TeacherStatus From, TeacherStatus To, string? Reason, DateTimeOffset At) : DomainEvent(At);

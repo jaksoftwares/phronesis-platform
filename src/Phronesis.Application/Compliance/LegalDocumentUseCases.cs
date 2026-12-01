@@ -26,13 +26,14 @@ public interface ILegalDocumentRepository
     void Add(AgreementAcceptance acceptance);
 }
 
-/// <summary>URL slugs for document kinds: <c>terms</c>, <c>privacy</c>.</summary>
+/// <summary>URL slugs for document kinds: <c>terms</c>, <c>privacy</c>, <c>teacher-agreement</c>.</summary>
 public static class LegalDocumentSlugs
 {
     public static string Of(LegalDocumentKind kind) => kind switch
     {
         LegalDocumentKind.Terms => "terms",
         LegalDocumentKind.Privacy => "privacy",
+        LegalDocumentKind.TeacherAgreement => "teacher-agreement",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
@@ -40,6 +41,7 @@ public static class LegalDocumentSlugs
     {
         "terms" => LegalDocumentKind.Terms,
         "privacy" => LegalDocumentKind.Privacy,
+        "teacher-agreement" => LegalDocumentKind.TeacherAgreement,
         _ => null,
     };
 }
@@ -64,7 +66,7 @@ public static class LegalErrors
 
     public static readonly Error OutdatedVersion = new ValidationError(new Dictionary<string, string[]>
     {
-        ["agreements"] = ["The terms or privacy notice have just been updated. Please read the current version and accept it."],
+        ["agreements"] = ["This document has just been updated. Please read the current version and accept it."],
     });
 }
 
@@ -163,7 +165,7 @@ public sealed class AgreementStatus(ILegalDocumentRepository documents)
 {
     public async Task<IReadOnlyList<PendingAgreement>> PendingForAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var current = await documents.CurrentOfEachKindAsync(cancellationToken);
+        var current = await ForEveryoneAsync(cancellationToken);
         if (current.Count == 0)
         {
             return [];
@@ -185,7 +187,7 @@ public sealed class AgreementStatus(ILegalDocumentRepository documents)
         Guid userId, IReadOnlyDictionary<LegalDocumentKind, int> versions, DateTimeOffset at, string? ip, string? userAgent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(versions);
-        var current = (await documents.CurrentOfEachKindAsync(cancellationToken)).ToDictionary(d => d.Kind);
+        var current = (await ForEveryoneAsync(cancellationToken)).ToDictionary(d => d.Kind);
         var accepted = await documents.AcceptedDocumentIdsAsync(userId, cancellationToken);
         var pending = current.Values.Where(d => !accepted.Contains(d.Id)).ToList();
 
@@ -203,6 +205,40 @@ public sealed class AgreementStatus(ILegalDocumentRepository documents)
 
         return null;
     }
+
+    /// <summary>The current version of one document, e.g. the teacher agreement; null if never published.</summary>
+    public async Task<LegalDocument?> CurrentAsync(LegalDocumentKind kind, CancellationToken cancellationToken) =>
+        (await documents.CurrentOfEachKindAsync(cancellationToken)).FirstOrDefault(d => d.Kind == kind);
+
+    /// <summary>
+    /// Records acceptance of one document that only some people accept (the teacher agreement). The version
+    /// must be the current one, or the person read an older text and nothing is recorded.
+    /// </summary>
+    public async Task<Error?> AcceptOneAsync(
+        Guid userId, LegalDocumentKind kind, int version, DateTimeOffset at, string? ip, string? userAgent, CancellationToken cancellationToken)
+    {
+        var current = await CurrentAsync(kind, cancellationToken);
+        if (current is null)
+        {
+            return LegalErrors.NotPublished;
+        }
+
+        if (current.Version != version)
+        {
+            return LegalErrors.OutdatedVersion;
+        }
+
+        if (!(await documents.AcceptedDocumentIdsAsync(userId, cancellationToken)).Contains(current.Id))
+        {
+            documents.Add(AgreementAcceptance.Record(userId, current, at, ip, userAgent));
+        }
+
+        return null;
+    }
+
+    // Only the terms and privacy notice are everyone's; the teacher agreement is accepted at onboarding.
+    private async Task<IReadOnlyList<LegalDocument>> ForEveryoneAsync(CancellationToken cancellationToken) =>
+        (await documents.CurrentOfEachKindAsync(cancellationToken)).Where(d => LegalDocumentKinds.IsForEveryone(d.Kind)).ToList();
 }
 
 public sealed record AgreementVersion(LegalDocumentKind Kind, int Version);

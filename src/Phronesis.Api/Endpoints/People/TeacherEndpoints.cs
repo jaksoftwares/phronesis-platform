@@ -76,6 +76,35 @@ internal sealed class TeacherEndpoints : IEndpointModule
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        application.MapPost("/agreement", async (AcceptTeacherAgreement body, ICommandHandler<AcceptTeacherAgreement, TeacherApplicationResponse> handler, CancellationToken ct) =>
+                (await handler.Handle(body, ct)).ToOk())
+            .WithName("AcceptTeacherAgreement")
+            .WithSummary("Onboarding: accept the current teacher agreement (approved teachers only)")
+            .Produces<TeacherApplicationResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        var teachers = api.MapGroup("/admin/teachers")
+            .WithTags("Staff Console: teachers")
+            .RequireFeature(Features.TeacherApplications)
+            .RequirePermission(Permissions.Teachers.Manage);
+
+        teachers.MapGet("/{userId:guid}", async (Guid userId, IQueryHandler<GetTeacherStanding, TeacherStandingResponse> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetTeacherStanding(userId), ct)).ToOk())
+            .WithName("GetTeacherStanding")
+            .WithSummary("A teacher's standing: status, onboarding and the latest suspension or revocation")
+            .Produces<TeacherStandingResponse>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        teachers.MapPost("/{userId:guid}/standing", async (Guid userId, StandingRequest body, ICommandHandler<ChangeTeacherStanding, TeacherStandingResponse> handler, CancellationToken ct) =>
+                (await handler.Handle(new ChangeTeacherStanding(userId, body.Action, body.Reason), ct)).ToOk())
+            .WithName("ChangeTeacherStanding")
+            .WithSummary("Suspend, reinstate or revoke a teacher, with the reason the teacher is told")
+            .Produces<TeacherStandingResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         var review = api.MapGroup("/admin/teacher-applications")
             .WithTags("Staff Console: teacher applications")
             .RequireFeature(Features.TeacherApplications)
@@ -185,3 +214,5 @@ public sealed record NoteRequest(string Text);
 public sealed record InterviewRequest(DateTimeOffset At, string MeetLink);
 
 public sealed record DecisionRequest(ReviewDecision Decision, string Note);
+
+public sealed record StandingRequest(StandingAction Action, string Reason);
