@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<ISeeder, Academic.CurriculumSeeder>();
         services.AddScoped<Application.Academic.ICurriculumRepository, Academic.EfCurriculumRepository>();
         services.AddScoped<Application.Academic.ICurriculumReader, Academic.EfCurriculumReader>();
+        services.AddSingleton<Application.Academic.ICurriculumSpreadsheet, Academic.ClosedXmlCurriculumSpreadsheet>();
 
         services.AddScoped<IIdentityRepository, EfIdentityRepository>();
         services.AddScoped<IAccessGrantsReader, EfAccessGrantsReader>();

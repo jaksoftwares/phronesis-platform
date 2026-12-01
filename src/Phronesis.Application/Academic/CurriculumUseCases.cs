@@ -41,6 +41,11 @@ public interface ICurriculumRepository
     /// <summary>Every sub-strand of a subject, across its grades (for prerequisites).</summary>
     Task<IReadOnlyList<SubStrand>> SubStrandsOfSubjectAsync(Guid subjectId, CancellationToken cancellationToken);
 
+    /// <summary>Every sub-strand of a subject with the grade it is taught in.</summary>
+    Task<IReadOnlyList<(SubStrand Sub, int Grade)>> SubStrandsWithGradeAsync(Guid subjectId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CurriculumVersion>> VersionsAsync(CancellationToken cancellationToken);
+
     void Add(AggregateRoot item);
 }
 
@@ -59,7 +64,8 @@ public sealed record StrandNode(Guid Id, string Number, string Name, bool IsArch
 /// <summary>A subject as taught in one grade: its strands, sub-strands and learning outcomes, in order.</summary>
 /// <param name="OfferingId">The grade–subject offering, the parent when reordering strands.</param>
 public sealed record SubjectOutline(
-    Guid OfferingId, int Grade, string GradeName, string SubjectCode, string SubjectName, bool IsOffered, IReadOnlyList<StrandNode> Strands);
+    Guid OfferingId, int Grade, string GradeName, string SubjectCode, string SubjectName, bool IsOffered, IReadOnlyList<StrandNode> Strands,
+    string? Source = null);
 
 public sealed record LevelItem(string Code, string Name, int SortOrder, bool IsArchived);
 

@@ -90,7 +90,8 @@ internal static class EdgeSecurity
             .AllowCredentials()
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Authorization", "Content-Type", "Idempotency-Key", "If-Match", CorrelationIdMiddleware.Header)
-            .WithExposedHeaders(CorrelationIdMiddleware.Header, "ETag", "Retry-After", "Location")
+            // Content-Disposition carries the name of downloaded files (curriculum spreadsheets).
+            .WithExposedHeaders(CorrelationIdMiddleware.Header, "ETag", "Retry-After", "Location", "Content-Disposition")
             .SetPreflightMaxAge(TimeSpan.FromHours(1))));
 
         var proxies = configuration.GetSection(NetworkSettings.Section).Get<NetworkSettings>()?.TrustedProxies ?? [];

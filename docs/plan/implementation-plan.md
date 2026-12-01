@@ -284,8 +284,8 @@ How it is enforced:
 
 **Gate:** O-01 (official taxonomy and launch grades).
 
-- [ ] P4.1 Curriculum and curriculum versions; education levels; grades; subjects; grade–subject mapping; strands; sub-strands (topics); learning objectives; ordering; prerequisites. Nothing hard-coded (data-driven per `docs/specs/backend-foundation-specification.md` §10). <!-- wip -->
-- [ ] P4.2 Spreadsheet import (validate → preview diff → apply) and export; audit of taxonomy changes; archive instead of delete.
+- [x] P4.1 Curriculum and curriculum versions; education levels; grades; subjects; grade–subject mapping; strands; sub-strands (topics); learning objectives; ordering; prerequisites. Nothing hard-coded (data-driven per `docs/specs/backend-foundation-specification.md` §10).
+- [x] P4.2 Spreadsheet import (validate → preview diff → apply) and export; audit of taxonomy changes; archive instead of delete.
 - [x] P4.3 Teacher competence mapping uses the taxonomy (migrate Phase 3 free-text if any).
 - [x] P4.4 Cached public read endpoints (grades → subjects → topics).
 - [ ] P4.5 Frontend: Staff Console → Curriculum manager (tree editor, reorder, import wizard); public/learner subject browser components. <!-- wip -->

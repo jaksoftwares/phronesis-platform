@@ -235,6 +235,21 @@ public sealed class GradeSubject : AggregateRoot
 
     public bool IsArchived { get; private set; }
 
+    public const int MaxSourceLength = 300;
+
+    /// <summary>Where this grade's outline for the subject comes from, e.g. the KICD curriculum design (D-023).</summary>
+    public string? Source { get; private set; }
+
+    public void SetSource(string? source)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(source) ? null : source.Trim()[..Math.Min(source.Trim().Length, MaxSourceLength)];
+        if (trimmed != Source)
+        {
+            Source = trimmed;
+            Raise(new CurriculumChanged(DateTimeOffset.UtcNow));
+        }
+    }
+
     public static GradeSubject Offer(Guid gradeId, Guid subjectId)
     {
         var offering = new GradeSubject { GradeId = gradeId, SubjectId = subjectId };
@@ -455,5 +470,88 @@ public sealed class LearningOutcome : AggregateRoot
         {
             Raise(new CurriculumChanged(DateTimeOffset.UtcNow));
         }
+    }
+}
+
+/// <summary>
+/// A recorded state of the curriculum: each spreadsheet import makes a new version, with who at Phronesis
+/// approved the content (D-023), the file it came from and what it changed.
+/// </summary>
+public sealed class CurriculumVersion : AggregateRoot
+{
+    public const int MaxApproverLength = 120;
+    public const int MaxNotesLength = 2000;
+
+    private CurriculumVersion()
+    {
+    }
+
+    public Guid CurriculumId { get; private set; }
+
+    /// <summary>1, 2, 3…</summary>
+    public int Number { get; private set; }
+
+    /// <summary>The person at Phronesis who approved the content, as they wish to be named.</summary>
+    public string ApprovedBy { get; private set; } = string.Empty;
+
+    public DateOnly ApprovedOn { get; private set; }
+
+    public string? Notes { get; private set; }
+
+    public string FileName { get; private set; } = string.Empty;
+
+    public string FileSha256 { get; private set; } = string.Empty;
+
+    public Guid ImportedBy { get; private set; }
+
+    public DateTimeOffset ImportedAt { get; private set; }
+
+    public int Added { get; private set; }
+
+    public int Changed { get; private set; }
+
+    public int Archived { get; private set; }
+
+    public static Result<CurriculumVersion> Record(
+        Guid curriculumId, int number, string approvedBy, DateOnly approvedOn, string? notes, string fileName, string fileSha256,
+        Guid importedBy, DateTimeOffset importedAt, int added, int changed, int archived)
+    {
+        var approver = approvedBy?.Trim() ?? string.Empty;
+        var errors = new Dictionary<string, string[]>();
+        if (approver.Length is 0 or > MaxApproverLength)
+        {
+            errors["approvedBy"] = ["Name the person at Phronesis who approved this content."];
+        }
+
+        if (approvedOn > DateOnly.FromDateTime(importedAt.UtcDateTime).AddDays(1))
+        {
+            errors["approvedOn"] = ["The approval date can't be in the future."];
+        }
+
+        if (notes?.Length > MaxNotesLength)
+        {
+            errors["notes"] = [$"Keep the notes to {MaxNotesLength} characters."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return new ValidationError(errors);
+        }
+
+        return new CurriculumVersion
+        {
+            CurriculumId = curriculumId,
+            Number = number,
+            ApprovedBy = approver,
+            ApprovedOn = approvedOn,
+            Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
+            FileName = fileName,
+            FileSha256 = fileSha256,
+            ImportedBy = importedBy,
+            ImportedAt = importedAt,
+            Added = added,
+            Changed = changed,
+            Archived = archived,
+        };
     }
 }

@@ -1,11 +1,11 @@
 {
-  "overallPercent": 31.6,
+  "overallPercent": 33.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 80,
-    "in-progress": 2,
+    "done": 82,
+    "in-progress": 1,
     "blocked": 7,
-    "todo": 71
+    "todo": 70
   },
   "currentPhase": 0,
   "phases": [
@@ -514,25 +514,25 @@
       "title": "Curriculum & academic configuration",
       "weeks": 2,
       "counts": {
-        "done": 2,
-        "in-progress": 2,
+        "done": 4,
+        "in-progress": 1,
         "blocked": 0,
-        "todo": 2
+        "todo": 1
       },
       "total": 6,
-      "percent": 33.3,
+      "percent": 66.7,
       "exited": false,
       "state": "In progress",
       "items": [
         {
           "id": "P4.1",
           "title": "Curriculum and curriculum versions; education levels; grades; subjects; grade–subject mapping; strands; sub-strands (topics); learning objectives; ordering; prerequisites. Nothing hard-coded (data-driven per `docs/specs/backend-foundation-specification.md` §10).",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P4.2",
           "title": "Spreadsheet import (validate → preview diff → apply) and export; audit of taxonomy changes; archive instead of delete.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P4.3",

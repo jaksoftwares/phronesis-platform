@@ -205,6 +205,11 @@ public static class AuthorizationMatrix
         Staff("PATCH", "/api/v1/admin/curriculum/sub-strands/{id:guid}", $"/api/v1/admin/curriculum/sub-strands/{Nobody}", CurriculumManage, body: new { setLessons = false }),
         Staff("POST", "/api/v1/admin/curriculum/sub-strands/{id:guid}/outcomes", $"/api/v1/admin/curriculum/sub-strands/{Nobody}/outcomes", CurriculumManage, body: new { text = "x" }),
         Staff("PATCH", "/api/v1/admin/curriculum/outcomes/{id:guid}", $"/api/v1/admin/curriculum/outcomes/{Nobody}", CurriculumManage, body: new { }),
+        Staff("GET", "/api/v1/admin/curriculum/spreadsheet/template", "/api/v1/admin/curriculum/spreadsheet/template", CurriculumManage),
+        Staff("GET", "/api/v1/admin/curriculum/spreadsheet/export", "/api/v1/admin/curriculum/spreadsheet/export", CurriculumManage),
+        Staff("POST", "/api/v1/admin/curriculum/import/preview", "/api/v1/admin/curriculum/import/preview", CurriculumManage, body: FormUpload.Instance),
+        Staff("POST", "/api/v1/admin/curriculum/import/apply", "/api/v1/admin/curriculum/import/apply", CurriculumManage, body: FormUpload.Instance),
+        Staff("GET", "/api/v1/admin/curriculum/versions", "/api/v1/admin/curriculum/versions", CurriculumManage),
         Staff("PUT", "/api/v1/admin/curriculum/order", "/api/v1/admin/curriculum/order", CurriculumManage, body: new { kind = "Strand", parentId = Nobody, ids = Array.Empty<Guid>() }),
 
         // Access: roles and permissions

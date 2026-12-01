@@ -191,6 +191,7 @@ internal sealed class GradeSubjectConfiguration : IEntityTypeConfiguration<Grade
         builder.HasOne<Grade>().WithMany().HasForeignKey(o => o.GradeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Subject>().WithMany().HasForeignKey(o => o.SubjectId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(o => new { o.GradeId, o.SubjectId }).IsUnique();
+        builder.Property(o => o.Source).HasMaxLength(GradeSubject.MaxSourceLength);
     }
 }
 
@@ -250,6 +251,18 @@ internal sealed class EfCurriculumRepository(PhronesisDbContext db) : ICurriculu
                join offering in db.Set<GradeSubject>() on strand.OfferingId equals offering.Id
                where offering.SubjectId == subjectId
                select sub).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<(SubStrand Sub, int Grade)>> SubStrandsWithGradeAsync(Guid subjectId, CancellationToken cancellationToken) =>
+        (await (from sub in db.Set<SubStrand>()
+                join strand in db.Set<Strand>() on sub.StrandId equals strand.Id
+                join offering in db.Set<GradeSubject>() on strand.OfferingId equals offering.Id
+                join grade in db.Set<Grade>() on offering.GradeId equals grade.Id
+                where offering.SubjectId == subjectId
+                select new { Sub = sub, grade.Number }).ToListAsync(cancellationToken))
+        .Select(x => (x.Sub, x.Number)).ToList();
+
+    public async Task<IReadOnlyList<CurriculumVersion>> VersionsAsync(CancellationToken cancellationToken) =>
+        await db.Set<CurriculumVersion>().ToListAsync(cancellationToken);
 
     public void Add(Domain.Common.AggregateRoot item) => db.Add(item);
 }
@@ -320,7 +333,8 @@ internal sealed class EfCurriculumReader(PhronesisDbContext db, IMemoryCache cac
                 subs.Where(x => x.StrandId == st.Id).Select(x => new SubStrandNode(
                     x.Id, x.Number, x.Name, x.Lessons, x.IsArchived,
                     x.Prerequisites.Where(refs.ContainsKey).Select(id => refs[id]).ToList(),
-                    outcomes.Where(o => o.SubStrandId == x.Id).Select(o => new OutcomeNode(o.Id, o.Text, o.IsArchived)).ToList())).ToList())).ToList());
+                    outcomes.Where(o => o.SubStrandId == x.Id).Select(o => new OutcomeNode(o.Id, o.Text, o.IsArchived)).ToList())).ToList())).ToList(),
+            offering.Source);
     }
 
     public async Task<CurriculumOverview> OverviewAsync(CancellationToken cancellationToken)

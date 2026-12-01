@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Phronesis.Api.Authorization;
 using Phronesis.Api.Errors;
 using Phronesis.Application.Abstractions;
@@ -116,6 +117,62 @@ internal sealed class CurriculumEndpoints : IEndpointModule
         admin.MapPatch("/outcomes/{id:guid}", async (Guid id, UpdateOutcomeRequest body, ICommandHandler<UpdateOutcome, SubjectOutline> handler, CancellationToken ct) =>
                 (await handler.Handle(new UpdateOutcome(id, body.Text, body.Archived), ct)).ToOk())
             .WithName("UpdateOutcome").WithSummary("Reword, archive or restore a learning outcome").Produces<SubjectOutline>().ProducesValidationProblem();
+
+        const string Xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+        admin.MapGet("/spreadsheet/template", async (IQueryHandler<GetCurriculumTemplate, SpreadsheetFile> handler, CancellationToken ct) =>
+            {
+                var file = (await handler.Handle(new GetCurriculumTemplate(), ct)).Value;
+                return Results.File(file.Content, Xlsx, file.FileName);
+            })
+            .WithName("GetCurriculumTemplate").WithSummary("The empty spreadsheet template, with a Read me sheet explaining every column")
+            .Produces(StatusCodes.Status200OK, contentType: Xlsx);
+
+        admin.MapGet("/spreadsheet/export", async (IQueryHandler<ExportCurriculum, SpreadsheetFile> handler, CancellationToken ct) =>
+            {
+                var file = (await handler.Handle(new ExportCurriculum(), ct)).Value;
+                return Results.File(file.Content, Xlsx, file.FileName);
+            })
+            .WithName("ExportCurriculum").WithSummary("The whole curriculum as it stands, in the import format (archived items left out)")
+            .Produces(StatusCodes.Status200OK, contentType: Xlsx);
+
+        // Bearer-token API (no cookies): antiforgery adds nothing. Uploads are read into memory, capped at 5 MB.
+        admin.MapPost("/import/preview", async (IFormFile file, IQueryHandler<PreviewCurriculumImport, ImportPreview> handler, CancellationToken ct) =>
+            {
+                await using var content = file.OpenReadStream();
+                return (await handler.Handle(new PreviewCurriculumImport(content, file.FileName), ct)).ToOk();
+            })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(6 * 1024 * 1024))
+            .WithName("PreviewCurriculumImport")
+            .WithSummary("Check a spreadsheet and list every change it would make, without changing anything")
+            .Produces<ImportPreview>()
+            .ProducesValidationProblem();
+
+        admin.MapPost("/import/apply", async (
+                IFormFile file,
+                [FromForm] string fingerprint,
+                [FromForm] string approvedBy,
+                [FromForm] DateOnly approvedOn,
+                [FromForm] string? notes,
+                ICommandHandler<ApplyCurriculumImport, CurriculumVersionItem> handler,
+                CancellationToken ct) =>
+            {
+                await using var content = file.OpenReadStream();
+                return (await handler.Handle(new ApplyCurriculumImport(content, file.FileName, fingerprint, approvedBy, approvedOn, notes), ct)).ToOk();
+            })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(6 * 1024 * 1024))
+            .WithName("ApplyCurriculumImport")
+            .WithSummary("Apply a previewed spreadsheet and record it as a new curriculum version, with who approved it")
+            .Produces<CurriculumVersionItem>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        admin.MapGet("/versions", async (IQueryHandler<ListCurriculumVersions, IReadOnlyList<CurriculumVersionItem>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListCurriculumVersions(), ct)).ToOk())
+            .WithName("ListCurriculumVersions").WithSummary("Imported curriculum versions, newest first, with who approved each")
+            .Produces<IReadOnlyList<CurriculumVersionItem>>();
 
         admin.MapPut("/order", async (ReorderRequest body, ICommandHandler<ReorderCurriculum, SubjectOutline> handler, CancellationToken ct) =>
                 (await handler.Handle(new ReorderCurriculum(body.Kind, body.ParentId, body.Ids), ct)).ToOk())
