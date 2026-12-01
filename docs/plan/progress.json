@@ -1,9 +1,9 @@
 {
-  "overallPercent": 33.1,
+  "overallPercent": 33.9,
   "totalWeeks": 44,
   "totals": {
-    "done": 82,
-    "in-progress": 1,
+    "done": 83,
+    "in-progress": 0,
     "blocked": 7,
     "todo": 70
   },
@@ -514,13 +514,13 @@
       "title": "Curriculum & academic configuration",
       "weeks": 2,
       "counts": {
-        "done": 4,
-        "in-progress": 1,
+        "done": 5,
+        "in-progress": 0,
         "blocked": 0,
         "todo": 1
       },
       "total": 6,
-      "percent": 66.7,
+      "percent": 83.3,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -547,7 +547,7 @@
         {
           "id": "P4.5",
           "title": "Frontend: Staff Console → Curriculum manager (tree editor, reorder, import wizard); public/learner subject browser components.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P4.6",
