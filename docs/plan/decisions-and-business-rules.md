@@ -36,6 +36,8 @@ Related: [Implementation plan](implementation-plan.md) · [Target architecture](
 | D-020 | 2026-12-01 | **Minors (closes O-02):** learners under 18 may sign up themselves, but need a linked guardian who has given consent before buying anything or joining live classes. Guardians see progress, attendance and payments. Either may pay. | Owner decision at the start of Phase 3; enforced by the consent gate (P3.3). |
 
 | D-021 | 2026-12-01 | **Subjects before Phase 4:** Phase 3 seeds Grades 7–12 and the CBC learning areas as reference data, used by learner onboarding and teacher competences. Phase 4 adds strands and replaces the list with the taxonomy Phronesis supplies (O-01), keeping the same subject IDs. | Owner decision; avoids free-text competences that would need cleaning up. |
+| D-022 | 2026-12-01 | **Launch grades (closes O-01, part 1):** Grades 7–12 launch together, Junior and Senior School. | Owner decision at the Phase 4 gate; the proposed default was Grades 7–9 first. |
+| D-023 | 2026-12-01 | **Taxonomy source (closes O-01, part 2):** Phronesis has no taxonomy spreadsheet, so the development team researches the CBC taxonomy (strands, sub-strands, learning outcomes per grade and subject) from KICD's published curriculum designs and delivers it as a spreadsheet in the Phase 4 template, citing the source design for every row. It is loaded through the same import as any later update, and is reviewed and approved by Phronesis' academic team before release; the approver and date are recorded with the curriculum version. | Owner decision at the Phase 4 gate (revised the same day: originally Phronesis was to supply the spreadsheet). |
 
 New decisions are appended with the next ID. Superseded decisions are marked, never deleted.
 
@@ -45,7 +47,7 @@ New decisions are appended with the next ID. Superseded decisions are marked, ne
 
 | ID | Question | Proposed default (used if not decided by the gate) | Gate |
 |---|---|---|---|
-| O-01 | Official CBC taxonomy for launch grades (subjects, strands, sub-strands per grade) and which grades launch first. | Grades 7–9 (Junior School) first; 10–12 in a later content release. Taxonomy imported from a spreadsheet Phronesis supplies. | Phase 4 |
+| ~~O-01~~ | Official CBC taxonomy for launch grades (subjects, strands, sub-strands per grade) and which grades launch first. | Decided: see D-022 and D-023. | Phase 4 |
 | ~~O-02~~ | Minors: must learners under 18 be linked to a guardian? Who creates the account and who pays? What may guardians see? | Decided: see D-020. | Phase 3 |
 | O-03 | Teacher money flow: onboarding fee amount and refundability, licence fee, earnings and payouts in MVP? | Onboarding fee + monthly licence collected via manual Paybill. Earnings recorded as a ledger in MVP; payouts made manually outside the platform and recorded by finance. | Phase 7 |
 | O-04 | Plans and entitlements (see §3). | Option C (hybrid). | Phase 7 |

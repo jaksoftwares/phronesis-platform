@@ -1,6 +1,7 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Compliance;
+using Phronesis.Application.Academic;
 using Phronesis.Domain.Compliance;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.People;
@@ -286,12 +287,16 @@ public sealed record SaveMyTeacherCompetences(IReadOnlyList<TeacherCompetence> C
 
 internal sealed class SaveMyTeacherCompetencesValidator : AbstractValidator<SaveMyTeacherCompetences>
 {
-    public SaveMyTeacherCompetencesValidator() =>
+    public SaveMyTeacherCompetencesValidator(ICurriculumCatalogue catalogue) =>
         RuleFor(c => c.Competences).Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Choose at least one subject you can teach, and the grades.")
             .Must(list => list.Count <= TeacherProfile.MaxCompetences)
             .WithMessage($"Choose up to {TeacherProfile.MaxCompetences} grade and subject pairs: the ones you teach best.")
-            .Must(list => list.All(c => CurriculumCatalogue.FindSubject(c.SubjectCode)?.Grades.Contains(c.Grade) == true))
+            .MustAsync(async (list, ct) =>
+            {
+                var curriculum = await catalogue.CurrentAsync(ct);
+                return list.All(c => curriculum.IsOffered(c.Grade, c.SubjectCode));
+            })
             .WithMessage("Choose subjects offered in each grade.");
 }
 

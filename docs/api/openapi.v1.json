@@ -4474,7 +4474,7 @@
             "type": "string"
           },
           "level": {
-            "$ref": "#/components/schemas/SchoolLevel"
+            "type": "string"
           },
           "subjects": {
             "type": "array",
@@ -4957,6 +4957,21 @@
           "publishedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "LevelResponse": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -5649,6 +5664,7 @@
       "ReferenceDataResponse": {
         "required": [
           "counties",
+          "levels",
           "grades"
         ],
         "type": "object",
@@ -5657,6 +5673,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/County"
+            }
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LevelResponse"
             }
           },
           "grades": {
@@ -6043,12 +6065,6 @@
             }
           }
         }
-      },
-      "SchoolLevel": {
-        "enum": [
-          "JuniorSchool",
-          "SeniorSchool"
-        ]
       },
       "SecurityEventItem": {
         "required": [

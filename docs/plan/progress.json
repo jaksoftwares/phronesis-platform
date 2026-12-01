@@ -1,11 +1,11 @@
 {
-  "overallPercent": 30.1,
+  "overallPercent": 30.9,
   "totalWeeks": 44,
   "totals": {
-    "done": 78,
-    "in-progress": 0,
+    "done": 79,
+    "in-progress": 1,
     "blocked": 7,
-    "todo": 75
+    "todo": 73
   },
   "currentPhase": 0,
   "phases": [
@@ -514,20 +514,20 @@
       "title": "Curriculum & academic configuration",
       "weeks": 2,
       "counts": {
-        "done": 0,
-        "in-progress": 0,
+        "done": 1,
+        "in-progress": 1,
         "blocked": 0,
-        "todo": 6
+        "todo": 4
       },
       "total": 6,
-      "percent": 0,
+      "percent": 16.7,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P4.1",
           "title": "Curriculum and curriculum versions; education levels; grades; subjects; grade–subject mapping; strands; sub-strands (topics); learning objectives; ordering; prerequisites. Nothing hard-coded (data-driven per `docs/specs/backend-foundation-specification.md` §10).",
-          "status": "todo"
+          "status": "in-progress"
         },
         {
           "id": "P4.2",
@@ -537,7 +537,7 @@
         {
           "id": "P4.3",
           "title": "Teacher competence mapping uses the taxonomy (migrate Phase 3 free-text if any).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P4.4",

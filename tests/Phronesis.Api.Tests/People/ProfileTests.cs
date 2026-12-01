@@ -110,7 +110,7 @@ public sealed class ProfileTests(ApiFactory factory) : IClassFixture<ApiFactory>
         data.GetProperty("counties").GetArrayLength().ShouldBe(47);
         var grade7 = data.GetProperty("grades")[0];
         grade7.GetProperty("number").GetInt32().ShouldBe(7);
-        grade7.GetProperty("level").GetString().ShouldBe("JuniorSchool");
+        grade7.GetProperty("level").GetString().ShouldBe("junior_school");
         grade7.GetProperty("subjects").EnumerateArray().Select(s => s.GetProperty("code").GetString()).ShouldContain("integrated_science");
     }
 }

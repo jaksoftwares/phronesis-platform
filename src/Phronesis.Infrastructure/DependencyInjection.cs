@@ -44,6 +44,8 @@ public static class DependencyInjection
 
         services.AddScoped<IRoleReadRepository, EfRoleReadRepository>();
         services.AddScoped<ISeeder, AccessCatalogueSeeder>();
+        services.AddSingleton<Application.Academic.ICurriculumCatalogue, Academic.CachedCurriculumCatalogue>();
+        services.AddScoped<ISeeder, Academic.CurriculumSeeder>();
 
         services.AddScoped<IIdentityRepository, EfIdentityRepository>();
         services.AddScoped<IAccessGrantsReader, EfAccessGrantsReader>();

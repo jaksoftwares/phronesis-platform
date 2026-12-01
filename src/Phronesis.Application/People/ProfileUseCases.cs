@@ -1,5 +1,6 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Academic;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.People;
 
@@ -47,23 +48,29 @@ public static class PeopleErrors
 
 public sealed record SubjectResponse(string Code, string Name);
 
-public sealed record GradeResponse(int Number, string Name, SchoolLevel Level, IReadOnlyList<SubjectResponse> Subjects);
+public sealed record LevelResponse(string Code, string Name);
 
-/// <summary>Counties, grades and each grade's subjects, for the onboarding forms.</summary>
-public sealed record ReferenceDataResponse(IReadOnlyList<County> Counties, IReadOnlyList<GradeResponse> Grades);
+/// <param name="Level">The school level's code, e.g. <c>junior_school</c>.</param>
+public sealed record GradeResponse(int Number, string Name, string Level, IReadOnlyList<SubjectResponse> Subjects);
+
+/// <summary>Counties, school levels, grades and each grade's subjects, for the onboarding forms. Only what can be chosen now.</summary>
+public sealed record ReferenceDataResponse(IReadOnlyList<County> Counties, IReadOnlyList<LevelResponse> Levels, IReadOnlyList<GradeResponse> Grades);
 
 public sealed record GetReferenceData : IQuery<ReferenceDataResponse>;
 
-internal sealed class GetReferenceDataHandler : IQueryHandler<GetReferenceData, ReferenceDataResponse>
+internal sealed class GetReferenceDataHandler(ICurriculumCatalogue catalogue) : IQueryHandler<GetReferenceData, ReferenceDataResponse>
 {
-    private static readonly ReferenceDataResponse Data = new(
-        Counties.All,
-        CurriculumCatalogue.Grades
-            .Select(g => new GradeResponse(g.Number, g.Name, g.Level, CurriculumCatalogue.SubjectsFor(g.Number).Select(s => new SubjectResponse(s.Code, s.Name)).ToList()))
-            .ToList());
-
-    public Task<Result<ReferenceDataResponse>> Handle(GetReferenceData query, CancellationToken cancellationToken) =>
-        Task.FromResult(Result.Success(Data));
+    public async Task<Result<ReferenceDataResponse>> Handle(GetReferenceData query, CancellationToken cancellationToken)
+    {
+        var curriculum = await catalogue.CurrentAsync(cancellationToken);
+        var grades = curriculum.Grades.Where(g => curriculum.IsOpenGrade(g.Number)).ToList();
+        return new ReferenceDataResponse(
+            Counties.All,
+            curriculum.Levels.Where(l => !l.IsArchived && grades.Exists(g => g.LevelCode == l.Code)).Select(l => new LevelResponse(l.Code, l.Name)).ToList(),
+            grades.Select(g => new GradeResponse(
+                    g.Number, g.Name, g.LevelCode, curriculum.SubjectsFor(g.Number).Select(s => new SubjectResponse(s.Code, s.Name)).ToList()))
+                .ToList());
+    }
 }
 
 // ---------------------------------------------------------------- learner
@@ -98,12 +105,16 @@ public sealed record SaveMyLearnerProfile(DateOnly DateOfBirth, int Grade, int C
 
 internal sealed class SaveMyLearnerProfileValidator : AbstractValidator<SaveMyLearnerProfile>
 {
-    public SaveMyLearnerProfileValidator()
+    public SaveMyLearnerProfileValidator(ICurriculumCatalogue catalogue)
     {
-        RuleFor(c => c.Grade).Must(g => CurriculumCatalogue.FindGrade(g) is not null).WithMessage("Choose a grade from 7 to 12.");
+        RuleFor(c => c.Grade).MustAsync(async (g, ct) => (await catalogue.CurrentAsync(ct)).IsOpenGrade(g)).WithMessage("Choose your grade.");
         RuleFor(c => c.CountyCode).Must(c => Counties.Find(c) is not null).WithMessage("Choose your county.");
         RuleFor(c => c.Subjects).Cascade(CascadeMode.Stop).NotEmpty().WithMessage("Choose at least one subject.")
-            .Must((c, subjects) => subjects.All(code => CurriculumCatalogue.FindSubject(code)?.Grades.Contains(c.Grade) == true))
+            .MustAsync(async (c, subjects, ct) =>
+            {
+                var curriculum = await catalogue.CurrentAsync(ct);
+                return subjects.All(code => curriculum.IsOffered(c.Grade, code));
+            })
             .WithMessage("Choose subjects offered in your grade.");
     }
 }
