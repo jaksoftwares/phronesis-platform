@@ -69,12 +69,14 @@ internal sealed class GetReferenceDataHandler : IQueryHandler<GetReferenceData, 
 // ---------------------------------------------------------------- learner
 
 /// <param name="Id">The canonical learner ID.</param>
+/// <param name="NeedsGuardianConsent">Under 18 with no linked guardian who has given consent (D-020): purchases and live classes wait.</param>
 public sealed record LearnerProfileResponse(
-    Guid Id, string AdmissionNumber, DateOnly DateOfBirth, int Grade, int CountyCode, IReadOnlyList<string> Subjects, LearnerStatus Status, bool IsMinor);
+    Guid Id, string AdmissionNumber, DateOnly DateOfBirth, int Grade, int CountyCode, IReadOnlyList<string> Subjects, LearnerStatus Status, bool IsMinor,
+    bool NeedsGuardianConsent);
 
 public sealed record GetMyLearnerProfile : IQuery<LearnerProfileResponse>;
 
-internal sealed class GetMyLearnerProfileHandler(ICurrentUser current, IPeopleRepository people, IClock clock)
+internal sealed class GetMyLearnerProfileHandler(ICurrentUser current, IPeopleRepository people, GuardianConsent consent, IClock clock)
     : IQueryHandler<GetMyLearnerProfile, LearnerProfileResponse>
 {
     public async Task<Result<LearnerProfileResponse>> Handle(GetMyLearnerProfile query, CancellationToken cancellationToken)
@@ -85,7 +87,7 @@ internal sealed class GetMyLearnerProfileHandler(ICurrentUser current, IPeopleRe
         }
 
         return await people.FindLearnerByUserAsync(current.RequiredUserId, cancellationToken) is { } p
-            ? LearnerProfiles.ToResponse(p, KenyaTime.Today(clock.UtcNow))
+            ? await LearnerProfiles.ToResponseAsync(p, KenyaTime.Today(clock.UtcNow), consent, cancellationToken)
             : PeopleErrors.NoProfile;
     }
 }
@@ -107,7 +109,7 @@ internal sealed class SaveMyLearnerProfileValidator : AbstractValidator<SaveMyLe
 }
 
 internal sealed class SaveMyLearnerProfileHandler(
-    ICurrentUser current, IPeopleRepository people, IAdmissionNumbers admissionNumbers, IClock clock)
+    ICurrentUser current, IPeopleRepository people, IAdmissionNumbers admissionNumbers, GuardianConsent consent, IClock clock)
     : ICommandHandler<SaveMyLearnerProfile, LearnerProfileResponse>
 {
     public async Task<Result<LearnerProfileResponse>> Handle(SaveMyLearnerProfile command, CancellationToken cancellationToken)
@@ -122,7 +124,7 @@ internal sealed class SaveMyLearnerProfileHandler(
         if (await people.FindLearnerByUserAsync(current.RequiredUserId, cancellationToken) is { } existing)
         {
             var updated = existing.Update(command.DateOfBirth, command.Grade, command.CountyCode, command.Subjects, today);
-            return updated.IsFailure ? updated.Error : LearnerProfiles.ToResponse(existing, today);
+            return updated.IsFailure ? updated.Error : await LearnerProfiles.ToResponseAsync(existing, today, consent, cancellationToken);
         }
 
         var created = LearnerProfile.Create(
@@ -133,14 +135,15 @@ internal sealed class SaveMyLearnerProfileHandler(
         }
 
         people.Add(created.Value);
-        return LearnerProfiles.ToResponse(created.Value, today);
+        return await LearnerProfiles.ToResponseAsync(created.Value, today, consent, cancellationToken);
     }
 }
 
 internal static class LearnerProfiles
 {
-    public static LearnerProfileResponse ToResponse(LearnerProfile p, DateOnly today) =>
-        new(p.Id, p.AdmissionNumber, p.DateOfBirth, p.Grade, p.CountyCode, p.SubjectCodes, p.Status, p.IsMinorOn(today));
+    public static async Task<LearnerProfileResponse> ToResponseAsync(LearnerProfile p, DateOnly today, GuardianConsent consent, CancellationToken cancellationToken) =>
+        new(p.Id, p.AdmissionNumber, p.DateOfBirth, p.Grade, p.CountyCode, p.SubjectCodes, p.Status, p.IsMinorOn(today),
+            await consent.CheckAsync(p, today, cancellationToken) is not null);
 }
 
 // ---------------------------------------------------------------- guardian

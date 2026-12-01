@@ -72,6 +72,10 @@ public static class DependencyInjection
 
         services.AddScoped<Application.People.IPeopleRepository, People.EfPeopleRepository>();
         services.AddScoped<Application.People.IAdmissionNumbers, People.SequenceAdmissionNumbers>();
+        services.AddScoped<Application.People.IGuardianLinkRepository, People.EfGuardianLinkRepository>();
+        services.AddScoped<Application.People.IGuardianLinkDirectory, People.EfGuardianLinkDirectory>();
+        services.AddScoped<Application.People.ILinkEmails, People.RazorLinkEmails>();
+        services.AddSingleton<Application.People.IPeopleLinks, People.PeopleLinks>();
 
         services.AddScoped<Application.Staff.IStaffRepository, Staff.EfStaffRepository>();
         services.AddScoped<Application.Staff.IRoleAssignmentRepository, Staff.EfRoleAssignmentRepository>();

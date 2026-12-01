@@ -28,12 +28,18 @@ public static class Permissions
     {
         [Description("Keep your own learner details up to date: date of birth, grade, subjects and county.")]
         public const string Profile = "learner.profile";
+
+        [Description("Invite your parents or guardians, and choose what they see once you're 18.")]
+        public const string Guardians = "learner.guardians";
     }
 
     public static class Guardian
     {
         [Description("Keep your own parent or guardian details up to date: county and phone number.")]
         public const string Profile = "guardian.profile";
+
+        [Description("Link learners to your account, with consent, and manage those links.")]
+        public const string Links = "guardian.links";
     }
 
     public static class Legal
@@ -79,7 +85,7 @@ public static class Permissions
     private static readonly Lazy<FrozenSet<string>> AllCodes = new(() => Definitions.Value.Select(d => d.Code).ToFrozenSet(StringComparer.Ordinal));
 
     /// <summary>A person's own learner or guardian details: only those roles hold them, not staff.</summary>
-    public static IReadOnlyList<string> MemberSelfService { get; } = [Learner.Profile, Guardian.Profile];
+    public static IReadOnlyList<string> MemberSelfService { get; } = [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links];
 
     /// <summary>Every permission, ordered by code.</summary>
     public static IReadOnlyList<PermissionDefinition> Catalogue => Definitions.Value;

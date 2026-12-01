@@ -152,6 +152,18 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/me/guardian-profile/", "/api/v1/me/guardian-profile", [Roles.Guardian]),
         Staff("PUT", "/api/v1/me/guardian-profile/", "/api/v1/me/guardian-profile", [Roles.Guardian], body: new { }),
 
+        // People: learner-guardian links
+        Staff("GET", "/api/v1/me/linked-learners/", "/api/v1/me/linked-learners", [Roles.Guardian]),
+        Staff("POST", "/api/v1/me/linked-learners/invitations", "/api/v1/me/linked-learners/invitations", [Roles.Guardian], body: new { email = "" }),
+        Staff("PATCH", "/api/v1/me/linked-learners/{id:guid}", $"/api/v1/me/linked-learners/{Nobody}", [Roles.Guardian], body: new { relationship = "Mother", isPrimaryPayer = false }),
+        Staff("DELETE", "/api/v1/me/linked-learners/{id:guid}", $"/api/v1/me/linked-learners/{Nobody}", [Roles.Guardian]),
+        Staff("GET", "/api/v1/me/guardians/", "/api/v1/me/guardians", [Roles.Learner]),
+        Staff("POST", "/api/v1/me/guardians/invitations", "/api/v1/me/guardians/invitations", [Roles.Learner], body: new { email = "" }),
+        Staff("PUT", "/api/v1/me/guardians/{id:guid}/visibility", $"/api/v1/me/guardians/{Nobody}/visibility", [Roles.Learner], body: new { progress = true, attendance = true, payments = true }),
+        Staff("DELETE", "/api/v1/me/guardians/{id:guid}", $"/api/v1/me/guardians/{Nobody}", [Roles.Learner]),
+        SignedIn("POST", "/api/v1/links/preview", body: new { token = "" }),
+        SignedIn("POST", "/api/v1/links/accept", body: new { token = "" }),
+
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),
         Staff("GET", "/api/v1/admin/permissions", "/api/v1/admin/permissions", [Roles.SuperAdmin, Roles.Admin]),

@@ -688,6 +688,121 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("verification_tokens", "identity");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.People.GuardianLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<bool>("CanSeeAttendance")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_see_attendance");
+
+                    b.Property<bool>("CanSeePayments")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_see_payments");
+
+                    b.Property<bool>("CanSeeProgress")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_see_progress");
+
+                    b.Property<DateTimeOffset?>("ConsentGivenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_given_at");
+
+                    b.Property<int?>("ConsentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("consent_version");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<Guid?>("EndedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ended_by");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid?>("GuardianUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guardian_user_id");
+
+                    b.Property<string>("Initiator")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("initiator");
+
+                    b.Property<DateTimeOffset>("InvitedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invited_at");
+
+                    b.Property<string>("InvitedEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("invited_email");
+
+                    b.Property<bool>("IsPrimaryPayer")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_primary_payer");
+
+                    b.Property<Guid?>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<string>("Relationship")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("relationship");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_guardian_links");
+
+                    b.HasIndex("GuardianUserId")
+                        .HasDatabaseName("ix_guardian_links_guardian_user_id");
+
+                    b.HasIndex("LearnerId")
+                        .HasDatabaseName("ix_guardian_links_learner_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_guardian_links_token_hash");
+
+                    b.HasIndex("LearnerId", "GuardianUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_guardian_links_learner_id_guardian_user_id")
+                        .HasFilter("status = 'Active'");
+
+                    b.ToTable("guardian_links", "people");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.People.GuardianProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1329,6 +1444,21 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_verification_tokens_user_user_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.People.GuardianLink", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("GuardianUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_guardian_links_users_guardian_user_id");
+
+                    b.HasOne("Phronesis.Domain.People.LearnerProfile", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_guardian_links_learner_profile_learner_id");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.People.GuardianProfile", b =>

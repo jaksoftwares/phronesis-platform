@@ -1,0 +1,17 @@
+@* A learner–guardian link started or ended. Both sides are told, so an unexpected change is noticed. *@
+<EmailLayout Title="@Title" Preview="@Message">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">@Message</p>
+    <EmailButton Href="@Link">See your links</EmailButton>
+    <p style="@EmailLayout.Paragraph">If you didn't expect this, contact Phronesis support.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string? Name { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Message { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

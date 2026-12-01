@@ -1329,6 +1329,435 @@
         }
       }
     },
+    "/api/v1/me/linked-learners": {
+      "get": {
+        "tags": [
+          "Family"
+        ],
+        "summary": "Your linked learners and invitations still open",
+        "operationId": "ListLinkedLearners",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinkedLearnerItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/linked-learners/invitations": {
+      "post": {
+        "tags": [
+          "Family"
+        ],
+        "summary": "Invite a learner by email, giving your consent; they accept to link",
+        "operationId": "InviteLearner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteLearnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/linked-learners/{id}": {
+      "patch": {
+        "tags": [
+          "Family"
+        ],
+        "summary": "Change your relationship, or whether you're the learner's main payer",
+        "operationId": "UpdateLearnerLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLearnerLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Family"
+        ],
+        "summary": "End a link, or withdraw an invitation",
+        "operationId": "EndLearnerLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/guardians": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Your linked parents and guardians, and invitations still open",
+        "operationId": "ListMyGuardians",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinkedGuardianItem"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/guardians/invitations": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Invite a parent or guardian by email; they accept and give consent",
+        "operationId": "InviteGuardian",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteGuardianRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/guardians/{id}/visibility": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "From 18, choose what a linked guardian can see",
+        "operationId": "ChangeGuardianVisibility",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisibilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/guardians/{id}": {
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Withdraw an invitation, or (from 18) end a link",
+        "operationId": "EndGuardianLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/links/preview": {
+      "post": {
+        "tags": [
+          "Family"
+        ],
+        "summary": "Who sent a link invitation, and whether it was sent to you",
+        "operationId": "PreviewLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/links/accept": {
+      "post": {
+        "tags": [
+          "Family"
+        ],
+        "summary": "Accept a link invitation; a guardian gives consent and their relationship",
+        "operationId": "AcceptLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/learner-profile": {
       "get": {
         "tags": [
@@ -2598,6 +3027,36 @@
           }
         }
       },
+      "AcceptLinkRequest": {
+        "required": [
+          "token",
+          "relationship",
+          "isPrimaryPayer",
+          "consent"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "relationship": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Relationship"
+              }
+            ]
+          },
+          "isPrimaryPayer": {
+            "type": "boolean"
+          },
+          "consent": {
+            "type": "boolean"
+          }
+        }
+      },
       "AcceptedAgreement": {
         "required": [
           "kind",
@@ -2976,6 +3435,25 @@
           }
         }
       },
+      "GuardianVisibility": {
+        "required": [
+          "progress",
+          "attendance",
+          "payments"
+        ],
+        "type": "object",
+        "properties": {
+          "progress": {
+            "type": "boolean"
+          },
+          "attendance": {
+            "type": "boolean"
+          },
+          "payments": {
+            "type": "boolean"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -3159,6 +3637,40 @@
           }
         }
       },
+      "InviteGuardianRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "InviteLearnerRequest": {
+        "required": [
+          "email",
+          "relationship",
+          "isPrimaryPayer",
+          "consent"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "relationship": {
+            "$ref": "#/components/schemas/Relationship"
+          },
+          "isPrimaryPayer": {
+            "type": "boolean"
+          },
+          "consent": {
+            "type": "boolean"
+          }
+        }
+      },
       "InviteStaff": {
         "required": [
           "email",
@@ -3205,7 +3717,8 @@
           "countyCode",
           "subjects",
           "status",
-          "isMinor"
+          "isMinor",
+          "needsGuardianConsent"
         ],
         "type": "object",
         "properties": {
@@ -3246,6 +3759,9 @@
             "$ref": "#/components/schemas/LearnerStatus"
           },
           "isMinor": {
+            "type": "boolean"
+          },
+          "needsGuardianConsent": {
             "type": "boolean"
           }
         }
@@ -3335,6 +3851,215 @@
           "publishedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "LinkInitiator": {
+        "enum": [
+          "Guardian",
+          "Learner"
+        ]
+      },
+      "LinkPreview": {
+        "required": [
+          "invitedBy",
+          "initiator",
+          "expiresAt",
+          "forThisAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "invitedBy": {
+            "type": "string"
+          },
+          "initiator": {
+            "$ref": "#/components/schemas/LinkInitiator"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "forThisAccount": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LinkStatus": {
+        "enum": [
+          "Invited",
+          "Active",
+          "Ended"
+        ]
+      },
+      "LinkTokenRequest": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkedGuardianItem": {
+        "required": [
+          "linkId",
+          "status",
+          "invitedEmail",
+          "expiresAt",
+          "name",
+          "email",
+          "relationship",
+          "isPrimaryPayer",
+          "visibility",
+          "consentGivenAt"
+        ],
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LinkStatus"
+          },
+          "invitedEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "relationship": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Relationship"
+              }
+            ]
+          },
+          "isPrimaryPayer": {
+            "type": "boolean"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/GuardianVisibility"
+          },
+          "consentGivenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "LinkedLearnerItem": {
+        "required": [
+          "linkId",
+          "status",
+          "invitedEmail",
+          "expiresAt",
+          "learnerId",
+          "name",
+          "admissionNumber",
+          "grade",
+          "isMinor",
+          "relationship",
+          "isPrimaryPayer",
+          "visibility"
+        ],
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LinkStatus"
+          },
+          "invitedEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "learnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "admissionNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isMinor": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "relationship": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Relationship"
+              }
+            ]
+          },
+          "isPrimaryPayer": {
+            "type": "boolean"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/GuardianVisibility"
           }
         }
       },
@@ -3844,6 +4569,16 @@
           }
         }
       },
+      "Relationship": {
+        "enum": [
+          "Mother",
+          "Father",
+          "Guardian",
+          "Grandparent",
+          "OtherRelative",
+          null
+        ]
+      },
       "ResendVerificationRequest": {
         "required": [
           "email"
@@ -4204,6 +4939,21 @@
           }
         }
       },
+      "UpdateLearnerLinkRequest": {
+        "required": [
+          "relationship",
+          "isPrimaryPayer"
+        ],
+        "type": "object",
+        "properties": {
+          "relationship": {
+            "$ref": "#/components/schemas/Relationship"
+          },
+          "isPrimaryPayer": {
+            "type": "boolean"
+          }
+        }
+      },
       "UpdateProfileRequest": {
         "required": [
           "displayName"
@@ -4413,6 +5163,25 @@
             "type": "string"
           }
         }
+      },
+      "VisibilityRequest": {
+        "required": [
+          "progress",
+          "attendance",
+          "payments"
+        ],
+        "type": "object",
+        "properties": {
+          "progress": {
+            "type": "boolean"
+          },
+          "attendance": {
+            "type": "boolean"
+          },
+          "payments": {
+            "type": "boolean"
+          }
+        }
       }
     }
   },
@@ -4443,6 +5212,9 @@
     },
     {
       "name": "Admin"
+    },
+    {
+      "name": "Family"
     },
     {
       "name": "Access"

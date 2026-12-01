@@ -101,7 +101,7 @@ public static class Roles
         "Learner portal.",
         RoleKind.Member,
         MaxHolders: null,
-        [Authorization.Permissions.Learner.Profile]);
+        [Authorization.Permissions.Learner.Guardians, Authorization.Permissions.Learner.Profile]);
 
     public static readonly RoleDefinition Guardian = new(
         "guardian",
@@ -109,7 +109,7 @@ public static class Roles
         "Guardian portal for linked learners only.",
         RoleKind.Member,
         MaxHolders: null,
-        [Authorization.Permissions.Guardian.Profile]);
+        [Authorization.Permissions.Guardian.Links, Authorization.Permissions.Guardian.Profile]);
 
     public static readonly IReadOnlyList<RoleDefinition> All =
         [SuperAdmin, Admin, FinanceAdmin, AcademicReviewer, ContentManager, SupportAgent, SafeguardingLead, Teacher, Learner, Guardian];

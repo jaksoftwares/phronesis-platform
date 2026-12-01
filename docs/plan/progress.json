@@ -1,11 +1,11 @@
 {
-  "overallPercent": 21,
+  "overallPercent": 23.8,
   "totalWeeks": 44,
   "totals": {
-    "done": 65,
-    "in-progress": 2,
+    "done": 69,
+    "in-progress": 1,
     "blocked": 7,
-    "todo": 86
+    "todo": 83
   },
   "currentPhase": 0,
   "phases": [
@@ -432,13 +432,13 @@
       "title": "Learners, guardians, teachers & verification",
       "weeks": 4,
       "counts": {
-        "done": 0,
-        "in-progress": 2,
+        "done": 4,
+        "in-progress": 1,
         "blocked": 0,
-        "todo": 11
+        "todo": 8
       },
       "total": 13,
-      "percent": 0,
+      "percent": 30.8,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -450,12 +450,12 @@
         {
           "id": "P3.2",
           "title": "Guardian profile; guardian–learner links with relationship, primary payer flag, consent record and visibility permissions; link invitations in both directions with expiry.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P3.3",
           "title": "Minor rules per O-02 (consent gate on purchases and live classes).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P3.4",
@@ -490,7 +490,7 @@
         {
           "id": "P3.F1",
           "title": "Learner onboarding (grade, subjects); guardian onboarding and linking flows; consent screens.",
-          "status": "in-progress"
+          "status": "done"
         },
         {
           "id": "P3.F2",
@@ -505,7 +505,7 @@
         {
           "id": "P3.F4",
           "title": "Family portal shell: linked learners list and link management.",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },

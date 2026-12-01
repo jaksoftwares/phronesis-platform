@@ -1,0 +1,27 @@
+@* An invitation to link a learner and a parent or guardian, in either direction. *@
+<EmailLayout Title="@Title" Preview="Open the link to accept.">
+    <p style="@EmailLayout.Paragraph">Hello,</p>
+    @if (FromGuardian)
+    {
+        <p style="@EmailLayout.Paragraph">@InviterName has asked to be linked to your Phronesis Homeschool learner account as your parent or guardian. Once linked, they can see your progress, attendance and payments, and can pay for your learning.</p>
+    }
+    else
+    {
+        <p style="@EmailLayout.Paragraph">@InviterName has asked you to be their parent or guardian on Phronesis Homeschool. Once linked, you can see their progress, attendance and payments, and can pay for their learning.</p>
+    }
+    <EmailButton Href="@Link">Review the invitation</EmailButton>
+    <p style="@EmailLayout.Paragraph">You'll need to sign in, or create an account, with this email address. The link works until @Until.</p>
+    <p style="@EmailLayout.Paragraph">If you don't know @InviterName, ignore this email. Nothing happens unless you accept.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string InviterName { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public bool FromGuardian { get; set; }
+
+    [Parameter, EditorRequired] public string Until { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

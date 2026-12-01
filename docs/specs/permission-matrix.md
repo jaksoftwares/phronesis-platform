@@ -27,7 +27,9 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | |
+| `guardian.links` | Link learners to your account, with consent, and manage those links. | | | | | | | | | | ✓ |
 | `guardian.profile` | Keep your own parent or guardian details up to date: county and phone number. | | | | | | | | | | ✓ |
+| `learner.guardians` | Invite your parents or guardians, and choose what they see once you're 18. | | | | | | | | | ✓ | |
 | `learner.profile` | Keep your own learner details up to date: date of birth, grade, subjects and county. | | | | | | | | | ✓ | |
 | `legal.publish` | Publish a new version of the terms of use or the privacy notice. | ✓ | | | | | | | | | |
 | `roles.assign` | Give staff roles to staff members and take them away. Only Super Admins can give or remove the Super Admin and Admin roles. | ✓ | ✓ | | | | | | | | |

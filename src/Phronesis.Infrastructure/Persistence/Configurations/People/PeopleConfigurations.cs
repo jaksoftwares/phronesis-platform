@@ -22,6 +22,31 @@ internal sealed class LearnerProfileConfiguration : IEntityTypeConfiguration<Lea
     }
 }
 
+internal sealed class GuardianLinkConfiguration : IEntityTypeConfiguration<GuardianLink>
+{
+    public void Configure(EntityTypeBuilder<GuardianLink> builder)
+    {
+        builder.ToTable("guardian_links", Schemas.People);
+        builder.HasKey(l => l.Id);
+        builder.HasOne<LearnerProfile>().WithMany().HasForeignKey(l => l.LearnerId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(l => l.GuardianUserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(l => l.Initiator).HasConversion<string>().HasMaxLength(20);
+        builder.Property(l => l.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(l => l.Relationship).HasConversion<string>().HasMaxLength(20);
+        builder.Property(l => l.InvitedEmail).HasMaxLength(EmailAddress.MaxLength);
+        builder.Property(l => l.TokenHash).HasMaxLength(64).IsFixedLength();
+        builder.HasIndex(l => l.TokenHash).IsUnique();
+        builder.HasIndex(l => l.LearnerId);
+        builder.HasIndex(l => l.GuardianUserId);
+
+        // One active link per learner and guardian pair.
+        builder.HasIndex(l => new { l.LearnerId, l.GuardianUserId }).IsUnique().HasFilter("status = 'Active'");
+        builder.Ignore(l => l.Visibility);
+        builder.Ignore(l => l.HasConsent);
+        builder.Ignore(l => l.IsActive);
+    }
+}
+
 internal sealed class GuardianProfileConfiguration : IEntityTypeConfiguration<GuardianProfile>
 {
     public void Configure(EntityTypeBuilder<GuardianProfile> builder)
