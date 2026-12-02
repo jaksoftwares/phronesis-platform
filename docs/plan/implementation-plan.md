@@ -309,7 +309,7 @@ How it is enforced:
 - [x] P5.7 Exam-paper metadata on resources: exam type (past paper, mock, end-of-term, opener, county/zonal, Phronesis original), year, term, paper number, duration, total marks, grade(s), subject, and a **linked marking scheme** resource (kept as a separate, restricted resource). Rights record per paper (owner, licence, evidence; O-18). Prepares the Phase 7 store.
 
 **Frontend**
-- [ ] P5.F1 Content studio (Staff Console → Content, and Teacher Arena → My contributions): create, classify, upload, preview, submit, respond to review.
+- [x] P5.F1 Content studio (Staff Console → Content, and Teacher Arena → My contributions): create, classify, upload, preview, submit, respond to review.
 - [ ] P5.F2 Review queue and review screen (side-by-side preview, checklist, comments, decision).
 - [ ] P5.F3 Learner library: subject → topic pages, resource cards, search with filters, resource viewer (PDF viewer with watermark, video player, worksheet download), premium lock states with upgrade prompt.
 

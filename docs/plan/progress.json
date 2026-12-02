@@ -1,11 +1,11 @@
 {
-  "overallPercent": 41.9,
+  "overallPercent": 43,
   "totalWeeks": 44,
   "totals": {
-    "done": 90,
+    "done": 91,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 63
+    "todo": 62
   },
   "currentPhase": 0,
   "phases": [
@@ -561,13 +561,13 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 7,
+        "done": 8,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 3
+        "todo": 2
       },
       "total": 10,
-      "percent": 70,
+      "percent": 80,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -609,7 +609,7 @@
         {
           "id": "P5.F1",
           "title": "Content studio (Staff Console → Content, and Teacher Arena → My contributions): create, classify, upload, preview, submit, respond to review.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.F2",
