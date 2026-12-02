@@ -60,6 +60,7 @@ public sealed class ResourceReviewTests(IdentityFactory factory) : IClassFixture
             var profile = TeacherProfile.Start(user.Id);
             profile.MarkVerified();
             profile.AcceptAgreement(1, DateTimeOffset.UtcNow).IsSuccess.ShouldBeTrue();
+            profile.RecordOnboardingFee(DateTimeOffset.UtcNow);
             db.Add(profile);
             profile.ClearDomainEvents();
             return await db.SaveChangesAsync(Ct);
@@ -141,6 +142,28 @@ public sealed class ResourceReviewTests(IdentityFactory factory) : IClassFixture
         actions.ShouldContain("content.resource_publish");
         (await InDb(db => db.Set<OutboxMessage>().Where(m => m.Type.Contains("ResourcePublished")).Select(m => m.Payload).ToListAsync(Ct)))
             .Count(p => p.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task The_reviewer_may_approve_and_publish_in_one_step()
+    {
+        var (teacher, _) = await TeacherAsync();
+        var (reviewer, _) = await factory.SignInAsAsync(Roles.AcademicReviewer);
+        var id = await DraftAsync(teacher);
+        await teacher.PostAsJsonAsync($"{Mine}/{id}/submit", new { }, Ct);
+        await reviewer.PostAsync($"{Review}/{id}/start", null, Ct);
+        await reviewer.PutAsJsonAsync($"{Review}/{id}/checks", new { checks = AllChecks }, Ct);
+
+        var published = await Body(await reviewer.PostAsJsonAsync($"{Review}/{id}/approve", new { note = "Good.", publish = true }, Ct));
+        Status(published).ShouldBe("Published");
+        published.GetProperty("publishedVersion").GetInt32().ShouldBe(1);
+
+        var second = await DraftAsync(teacher);
+        await teacher.PostAsJsonAsync($"{Mine}/{second}/submit", new { }, Ct);
+        await reviewer.PostAsync($"{Review}/{second}/start", null, Ct);
+        await reviewer.PutAsJsonAsync($"{Review}/{second}/checks", new { checks = AllChecks }, Ct);
+        var scheduled = await Body(await reviewer.PostAsJsonAsync($"{Review}/{second}/approve", new { publishAt = DateTimeOffset.UtcNow.AddDays(1) }, Ct));
+        Status(scheduled).ShouldBe("Scheduled");
     }
 
     [Fact]

@@ -7786,6 +7786,17 @@
               "null",
               "string"
             ]
+          },
+          "publish": {
+            "type": "boolean",
+            "default": false
+          },
+          "publishAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

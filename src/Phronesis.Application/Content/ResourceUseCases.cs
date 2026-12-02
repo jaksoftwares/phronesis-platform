@@ -136,7 +136,8 @@ public static class ContentErrors
     public static readonly Error NotFound = Error.NotFound("content.not_found", "There is no such resource, or it isn't yours.");
 
     public static readonly Error NotContributor = Error.Conflict(
-        "content.not_contributor", "Accept the teacher agreement before you contribute resources. Suspended and revoked teachers can't contribute.");
+        "content.not_contributor",
+        "You can contribute resources once your onboarding is complete: the teacher agreement accepted and the onboarding fee paid. Suspended and revoked teachers can't contribute.");
 
     public static ValidationError Invalid(string field, string message) => new(new Dictionary<string, string[]> { [field] = [message] });
 }
@@ -145,8 +146,8 @@ public static class ContentErrors
 
 /// <summary>
 /// Content staff (<c>content.manage</c>) see and change every resource. A teacher (<c>content.contribute</c>) sees and
-/// changes only their own, and only after accepting the teacher agreement (it carries the content licence, D-026)
-/// and while not suspended or revoked.
+/// changes only their own, and only while active: onboarding complete, with the teacher agreement (which carries the
+/// content licence, D-026) accepted and the onboarding fee paid, and not suspended or revoked (D-030).
 /// </summary>
 internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teachers)
 {
@@ -164,7 +165,7 @@ internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teache
         }
 
         var profile = user.HasPermission(Permissions.Content.Contribute) ? await teachers.FindProfileByUserAsync(user.RequiredUserId, ct) : null;
-        return profile is { AgreementAcceptedAt: not null, IsBlocked: false } ? Result.Success() : Result.Failure(ContentErrors.NotContributor);
+        return profile is { CanTeach: true } ? Result.Success() : Result.Failure(ContentErrors.NotContributor);
     }
 
     /// <summary>The resource if the caller may change it; not found otherwise, so others' resources aren't revealed.</summary>

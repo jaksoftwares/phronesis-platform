@@ -65,7 +65,7 @@ public static class Permissions
 
     public static class Content
     {
-        [Description("Write learning resources as a teacher: create drafts, describe and classify them. Open once you have accepted the teacher agreement; Phronesis reviews everything before it is published.")]
+        [Description("Write learning resources as a teacher: create drafts, describe and classify them. Open once your onboarding is complete (teacher agreement accepted, onboarding fee paid); Phronesis reviews everything before it is published.")]
         public const string Contribute = "content.contribute";
 
         [Description("Manage learning resources: create them for Phronesis, see and edit every draft, set licences, publish or schedule approved resources and withdraw resources. Every change is audited.")]

@@ -50,8 +50,8 @@ public sealed class ResourceTests(IdentityFactory factory) : IClassFixture<Ident
 
     private static async Task<string> Code(HttpResponseMessage response) => (await Body(response)).GetProperty("code").GetString()!;
 
-    /// <summary>A teacher at a given point: applying (no agreement yet), contributing (agreement accepted), or suspended.</summary>
-    private async Task<(HttpClient Client, User User)> TeacherAsync(bool agreement = true, bool suspended = false)
+    /// <summary>A teacher at a given point: applying, agreement accepted but fee unpaid, active, or suspended.</summary>
+    private async Task<(HttpClient Client, User User)> TeacherAsync(bool agreement = true, bool feePaid = true, bool suspended = false)
     {
         var (client, user) = await factory.SignInAsAsync(Roles.Teacher);
         await InDb(async db =>
@@ -62,6 +62,10 @@ public sealed class ResourceTests(IdentityFactory factory) : IClassFixture<Ident
             {
                 profile.MarkVerified();
                 profile.AcceptAgreement(1, now).IsSuccess.ShouldBeTrue();
+                if (feePaid)
+                {
+                    profile.RecordOnboardingFee(now);
+                }
             }
 
             if (suspended)
@@ -124,10 +128,13 @@ public sealed class ResourceTests(IdentityFactory factory) : IClassFixture<Ident
     }
 
     [Fact]
-    public async Task A_teacher_contributes_only_after_accepting_the_agreement_and_not_while_suspended()
+    public async Task A_teacher_contributes_only_once_onboarding_is_complete_and_not_while_suspended()
     {
         var (applicant, _) = await TeacherAsync(agreement: false);
         (await Code(await Create(applicant, Mine))).ShouldBe("content.not_contributor");
+
+        var (unpaid, _) = await TeacherAsync(feePaid: false);
+        (await Code(await Create(unpaid, Mine))).ShouldBe("content.not_contributor", "the onboarding fee comes first (D-030)");
 
         var (suspended, _) = await TeacherAsync(suspended: true);
         var refused = await Create(suspended, Mine);

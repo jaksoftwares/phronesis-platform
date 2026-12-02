@@ -39,7 +39,9 @@ public sealed record ChecksRequest(IReadOnlyList<ContentCheck> Checks);
 
 public sealed record RequestChangesRequest(string Message);
 
-public sealed record ApproveResourceRequest(string? Note);
+/// <param name="Publish">Publish it now as well.</param>
+/// <param name="PublishAt">Or schedule it for this time.</param>
+public sealed record ApproveResourceRequest(string? Note, bool Publish = false, DateTimeOffset? PublishAt = null);
 
 public sealed record RejectResourceRequest(string Reason);
 
@@ -223,7 +225,7 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         review.MapPost("/{id:guid}/approve", async (Guid id, ApproveResourceRequest body, ICommandHandler<ApproveResource, ResourceDetail> handler, CancellationToken ct) =>
-                (await handler.Handle(new ApproveResource(id, body.Note), ct)).ToOk())
+                (await handler.Handle(new ApproveResource(id, body.Note, body.Publish, body.PublishAt), ct)).ToOk())
             .WithName("ApproveResource")
             .WithSummary("Approve the version once every checklist item is confirmed; content staff then publish or schedule it")
             .Produces<ResourceDetail>()

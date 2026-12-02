@@ -130,13 +130,50 @@ internal sealed class RequestResourceChangesHandler(ReviewActions review) : ICom
         review.RunAsync(command.Id, "content.review_request_changes", (r, me, at) => r.RequestChanges(me, command.Message, at), ct);
 }
 
+/// <summary>
+/// Approves the version once every checklist item is confirmed. The reviewer may publish it in the same step, now
+/// (<paramref name="Publish"/>) or at <paramref name="PublishAt"/> (D-031); otherwise content staff publish or schedule it.
+/// </summary>
 [Audited("content.review_approve")]
-public sealed record ApproveResource(Guid Id, string? Note) : ICommand<ResourceDetail>;
+public sealed record ApproveResource(Guid Id, string? Note, bool Publish = false, DateTimeOffset? PublishAt = null) : ICommand<ResourceDetail>;
 
-internal sealed class ApproveResourceHandler(ReviewActions review) : ICommandHandler<ApproveResource, ResourceDetail>
+internal sealed class ApproveResourceHandler(ReviewActions review, IResourceRepository repository, FreeSamples samples, IAuditTrail audit)
+    : ICommandHandler<ApproveResource, ResourceDetail>
 {
-    public Task<Result<ResourceDetail>> Handle(ApproveResource command, CancellationToken ct) =>
-        review.RunAsync(command.Id, "content.review_approve", (r, me, at) => r.Approve(me, command.Note, at), ct);
+    public async Task<Result<ResourceDetail>> Handle(ApproveResource command, CancellationToken ct)
+    {
+        if (command.Publish || command.PublishAt is not null)
+        {
+            // A free sample's version must still be the only free sample of the sub-strands it covers.
+            var resource = await repository.FindAsync(command.Id, ct);
+            if (resource is { Access: AccessLevel.Free })
+            {
+                var sample = await samples.CheckAsync(resource.Id, resource.Working.TopicIds, ct);
+                if (sample.IsFailure)
+                {
+                    return sample.Error;
+                }
+            }
+        }
+
+        return await review.RunAsync(command.Id, "content.review_approve", (r, me, at) =>
+        {
+            var approved = r.Approve(me, command.Note, at);
+            if (approved.IsFailure || (!command.Publish && command.PublishAt is null))
+            {
+                return approved;
+            }
+
+            var published = command.PublishAt is { } when ? r.Schedule(me, when, at) : r.Publish(me, at);
+            if (published.IsSuccess)
+            {
+                audit.Record(command.PublishAt is null ? "content.resource_publish" : "content.resource_schedule", "Resource", r.Id.ToString(), null,
+                    new { Version = r.Working.Number, r.Status, r.Working.ScheduledFor });
+            }
+
+            return published;
+        }, ct);
+    }
 }
 
 [Audited("content.review_reject")]
