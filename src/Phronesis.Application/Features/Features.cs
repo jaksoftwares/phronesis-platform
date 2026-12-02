@@ -16,6 +16,7 @@ public static class Features
     public static readonly Feature Registration = new("registration", "Learner and guardian sign-up", 3);
     public static readonly Feature TeacherApplications = new("teacher-applications", "Teacher applications and verification", 3);
     public static readonly Feature Subjects = new("subjects", "Subject browser: grades, subjects, strands and sub-strands", 4);
+    public static readonly Feature Contributions = new("contributions", "Teacher content contributions", 5);
     public static readonly Feature Library = new("library", "Learning resource library and search", 5);
     public static readonly Feature Learning = new("learning", "Learning workspace and progress", 6);
     public static readonly Feature Assessments = new("assessments", "Assessments and practice", 6);
@@ -26,7 +27,7 @@ public static class Features
     public static readonly Feature Support = new("support", "Help desk", 9);
 
     public static readonly IReadOnlyList<Feature> All =
-        [Registration, TeacherApplications, Subjects, Library, Learning, Assessments, Plans, ExamStore, Classes, Messaging, Support];
+        [Registration, TeacherApplications, Subjects, Contributions, Library, Learning, Assessments, Plans, ExamStore, Classes, Messaging, Support];
 
     private static readonly FrozenDictionary<string, Feature> ByKey = All.ToFrozenDictionary(f => f.Key, StringComparer.Ordinal);
 

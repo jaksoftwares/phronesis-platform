@@ -63,6 +63,15 @@ public static class Permissions
         public const string Manage = "curriculum.manage";
     }
 
+    public static class Content
+    {
+        [Description("Write learning resources as a teacher: create drafts, describe and classify them. Open once you have accepted the teacher agreement; Phronesis reviews everything before it is published.")]
+        public const string Contribute = "content.contribute";
+
+        [Description("Manage learning resources: create them for Phronesis, see and edit every draft, set licences and withdraw resources. Every change is audited.")]
+        public const string Manage = "content.manage";
+    }
+
     public static class Legal
     {
         [Description("Publish a new version of the terms of use or the privacy notice.")]
@@ -107,7 +116,7 @@ public static class Permissions
 
     /// <summary>A person's own learner, guardian or teacher details: only those roles hold them, not staff.</summary>
     public static IReadOnlyList<string> MemberSelfService { get; } =
-        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application];
+        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute];
 
     /// <summary>Every permission, ordered by code.</summary>
     public static IReadOnlyList<PermissionDefinition> Catalogue => Definitions.Value;

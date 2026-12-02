@@ -32,6 +32,8 @@ public static class DependencyInjection
             services.AddScoped<People.GuardianConsent>();
             services.AddScoped<Academic.CurriculumEditing>();
             services.AddScoped<Academic.CurriculumImporter>();
+            services.AddScoped<Content.ContentAccess>();
+            services.AddScoped<Content.ResourceEditing>();
             services.AddScoped<Identity.PasswordPolicy>();
             services.AddScoped<Identity.MfaService>();
             services.AddScoped<Identity.ChallengeReader>();

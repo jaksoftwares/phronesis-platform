@@ -58,6 +58,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] Reviewers = [Roles.SuperAdmin, Roles.AcademicReviewer];
 
     private static readonly RoleDefinition[] CurriculumManage = [Roles.SuperAdmin, Roles.ContentManager];
+    private static readonly RoleDefinition[] ContentManage = [Roles.SuperAdmin, Roles.ContentManager];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -211,6 +212,20 @@ public static class AuthorizationMatrix
         Staff("POST", "/api/v1/admin/curriculum/import/apply", "/api/v1/admin/curriculum/import/apply", CurriculumManage, body: FormUpload.Instance),
         Staff("GET", "/api/v1/admin/curriculum/versions", "/api/v1/admin/curriculum/versions", CurriculumManage),
         Staff("PUT", "/api/v1/admin/curriculum/order", "/api/v1/admin/curriculum/order", CurriculumManage, body: new { kind = "Strand", parentId = Nobody, ids = Array.Empty<Guid>() }),
+
+        Staff("GET", "/api/v1/me/resources/", "/api/v1/me/resources", [Roles.Teacher]),
+        Staff("POST", "/api/v1/me/resources/", "/api/v1/me/resources", [Roles.Teacher], body: new { type = "Notes", title = "" }),
+        Staff("GET", "/api/v1/me/resources/{id:guid}", $"/api/v1/me/resources/{Nobody}", [Roles.Teacher]),
+        Staff("PUT", "/api/v1/me/resources/{id:guid}", $"/api/v1/me/resources/{Nobody}", [Roles.Teacher], body: new { type = "Notes", title = "" }),
+        Staff("PUT", "/api/v1/me/resources/{id:guid}/classification", $"/api/v1/me/resources/{Nobody}/classification", [Roles.Teacher], body: new { }),
+        Staff("POST", "/api/v1/me/resources/{id:guid}/archive", $"/api/v1/me/resources/{Nobody}/archive", [Roles.Teacher]),
+        Staff("GET", "/api/v1/admin/resources/", "/api/v1/admin/resources", ContentManage),
+        Staff("POST", "/api/v1/admin/resources/", "/api/v1/admin/resources", ContentManage, body: new { type = "Notes", title = "" }),
+        Staff("GET", "/api/v1/admin/resources/{id:guid}", $"/api/v1/admin/resources/{Nobody}", ContentManage),
+        Staff("PUT", "/api/v1/admin/resources/{id:guid}", $"/api/v1/admin/resources/{Nobody}", ContentManage, body: new { type = "Notes", title = "" }),
+        Staff("PUT", "/api/v1/admin/resources/{id:guid}/classification", $"/api/v1/admin/resources/{Nobody}/classification", ContentManage, body: new { }),
+        Staff("POST", "/api/v1/admin/resources/{id:guid}/archive", $"/api/v1/admin/resources/{Nobody}/archive", ContentManage),
+        Staff("PUT", "/api/v1/admin/resources/{id:guid}/licence", $"/api/v1/admin/resources/{Nobody}/licence", ContentManage, body: new { type = "PhronesisOriginal", rightsHolder = "" }),
 
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),

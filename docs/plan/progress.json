@@ -1,11 +1,11 @@
 {
-  "overallPercent": 33.9,
+  "overallPercent": 35,
   "totalWeeks": 44,
   "totals": {
-    "done": 83,
+    "done": 84,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 70
+    "todo": 69
   },
   "currentPhase": 0,
   "phases": [
@@ -561,20 +561,20 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 0,
+        "done": 1,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 10
+        "todo": 9
       },
       "total": 10,
-      "percent": 0,
+      "percent": 10,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P5.1",
           "title": "Resource aggregate with versions; resource types (notes, past papers, topical questions, exercises, exams, marking schemes, videos, animations, class materials, teacher resources); multi-classification (grades, subjects, topics, objectives); tags; licensing and ownership metadata.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.2",

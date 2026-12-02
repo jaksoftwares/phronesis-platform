@@ -70,7 +70,7 @@ public static class Roles
         "Curriculum taxonomy, content authoring and the publishing schedule.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Curriculum.Manage]);
+        [Authorization.Permissions.Content.Manage, Authorization.Permissions.Curriculum.Manage]);
 
     public static readonly RoleDefinition SupportAgent = new(
         "support_agent",
@@ -94,7 +94,7 @@ public static class Roles
         "Teacher Arena. Teaching and publishing open only after verification and onboarding.",
         RoleKind.Member,
         MaxHolders: null,
-        [Authorization.Permissions.Teacher.Application]);
+        [Authorization.Permissions.Content.Contribute, Authorization.Permissions.Teacher.Application]);
 
     public static readonly RoleDefinition Learner = new(
         "learner",
