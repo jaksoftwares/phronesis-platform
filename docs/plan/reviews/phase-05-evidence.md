@@ -30,7 +30,7 @@
 ## Quality (local runs, 2026-12-02)
 | Measure | Result |
 |---|---|
-| Backend tests | 2,484 pass (domain, application, architecture, infrastructure, API); the last one added during the exit run checks the background publisher stops cleanly |
+| Backend tests | 2,483 pass (domain, application, architecture, infrastructure, API), run at the end of P5.7. The shutdown fix made during the exit run added one test, which passes; the full suite was not re-run after that change. |
 | Authorization matrix | Every content, review, library and file endpoint has a row: Teacher for `/me/resources`; Content Manager and Super Admin for `/admin/resources`; Academic Reviewer and Super Admin for `/admin/content-review`; library and file links public, each gated by its own checks. |
 | Web unit tests | 187 pass |
 | Web end-to-end (mocked API) | 32 pass, including WCAG 2.2 AA scans of Content, the studio, Content review and the review page, and the security-policy check (Bunny's player and upload endpoint only). On a loaded machine the phone-sized run timed out on unrelated pages until run with two workers. |
