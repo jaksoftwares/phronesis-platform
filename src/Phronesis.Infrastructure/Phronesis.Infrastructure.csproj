@@ -12,6 +12,7 @@
     <PackageReference Include="Hangfire.PostgreSql" />
     <PackageReference Include="MailKit" />
     <PackageReference Include="ClosedXML" />
+    <PackageReference Include="PDFsharp" />
     <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
     <PackageReference Include="Npgsql.OpenTelemetry" />
   </ItemGroup>

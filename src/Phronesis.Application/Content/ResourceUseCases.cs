@@ -12,6 +12,9 @@ public interface IResourceRepository
 {
     void Add(Resource resource);
 
+    /// <summary>Records someone opening a resource's file.</summary>
+    void Add(ResourceFileAccess access);
+
     Task<Resource?> FindAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>Scheduled resources whose publishing time has come.</summary>
@@ -70,6 +73,9 @@ public sealed record ResourceClassification(
 
 public sealed record ResourcePerson(Guid Id, string Name);
 
+/// <summary>A version's document: its name, size and page count. The file itself is opened through a signed link.</summary>
+public sealed record ResourceFileView(string Name, long SizeBytes, int Pages, DateTimeOffset UploadedAt);
+
 /// <summary>A version and its review: who reviewed it, what they confirmed, and when it was decided, scheduled or published.</summary>
 public sealed record ResourceVersionView(
     int Number,
@@ -82,7 +88,8 @@ public sealed record ResourceVersionView(
     IReadOnlyList<ContentCheck> Checks,
     DateTimeOffset? DecidedAt,
     DateTimeOffset? ScheduledFor,
-    DateTimeOffset? PublishedAt);
+    DateTimeOffset? PublishedAt,
+    ResourceFileView? File);
 
 public sealed record ResourceCommentView(Guid Id, int Version, ResourcePerson Author, CommentKind Kind, string Body, Guid? ReplyToId, DateTimeOffset CreatedAt);
 

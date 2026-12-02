@@ -17,6 +17,8 @@ internal sealed class EfResourceRepository(PhronesisDbContext db) : IResourceRep
 {
     public void Add(Resource resource) => db.Add(resource);
 
+    public void Add(ResourceFileAccess access) => db.Add(access);
+
     public Task<Resource?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.Set<Resource>().Include(r => r.Versions).Include(r => r.Comments).AsSplitQuery().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
@@ -96,7 +98,8 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
             resource.PublishedVersion,
             resource.Versions.OrderBy(v => v.Number).Select(v => new ResourceVersionView(
                 v.Number, v.Status, v.ChangeNote, v.CreatedAt, v.SubmittedAt, v.ReviewerUserId is { } r ? Person(r) : null, v.ReviewStartedAt,
-                v.Checks.Order().ToList(), v.DecidedAt, v.ScheduledFor, v.PublishedAt)).ToList(),
+                v.Checks.Order().ToList(), v.DecidedAt, v.ScheduledFor, v.PublishedAt,
+                v.File is { } f ? new ResourceFileView(f.Name, f.SizeBytes, f.Pages, v.FileUploadedAt!.Value) : null)).ToList(),
             resource.Comments.OrderBy(c => c.CreatedAt).Select(c => new ResourceCommentView(
                 c.Id, c.VersionNumber, Person(c.AuthorUserId), c.Kind, c.Body, c.ReplyToId, c.CreatedAt)).ToList(),
             resource.CreatedAt,
@@ -282,12 +285,29 @@ internal sealed class ResourceVersionConfiguration : IEntityTypeConfiguration<Re
         builder.Property(v => v.Description).HasMaxLength(Resource.MaxDescriptionLength);
         builder.HasIndex(v => new { v.Status, v.ScheduledFor });
         builder.Ignore(v => v.Checks);
+        builder.Ignore(v => v.File);
+        builder.Property(v => v.FileKey).HasMaxLength(300);
+        builder.Property(v => v.FileName).HasMaxLength(ResourceFile.MaxNameLength);
+        builder.Property(v => v.FileSha256).HasMaxLength(64);
         builder.PrimitiveCollection<List<string>>("_checks").HasColumnName("checks");
         builder.PrimitiveCollection(v => v.Grades).HasField("_grades").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("grades");
         builder.PrimitiveCollection(v => v.SubjectCodes).HasField("_subjectCodes").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("subject_codes");
         builder.PrimitiveCollection(v => v.TopicIds).HasField("_topicIds").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("topic_ids");
         builder.PrimitiveCollection(v => v.ObjectiveIds).HasField("_objectiveIds").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("objective_ids");
         builder.PrimitiveCollection(v => v.Tags).HasField("_tags").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("tags");
+    }
+}
+
+internal sealed class ResourceFileAccessConfiguration : IEntityTypeConfiguration<ResourceFileAccess>
+{
+    public void Configure(EntityTypeBuilder<ResourceFileAccess> builder)
+    {
+        builder.ToTable("resource_file_accesses", Schemas.Content);
+        builder.HasKey(a => a.Id);
+        builder.Property(a => a.Mode).HasConversion<string>().HasMaxLength(20);
+        builder.Property(a => a.IpAddress).HasMaxLength(64);
+        builder.HasIndex(a => new { a.ResourceId, a.At });
+        builder.HasIndex(a => new { a.UserId, a.At });
     }
 }
 

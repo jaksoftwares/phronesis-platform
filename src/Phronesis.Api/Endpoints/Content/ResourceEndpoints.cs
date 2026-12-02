@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Phronesis.Api.Authorization;
 using Phronesis.Api.Errors;
 using Phronesis.Application.Abstractions;
@@ -128,6 +129,50 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .WithTags("Staff Console: content review")
             .RequirePermission(Permissions.Content.Review);
 
+        review.MapGet("/{id:guid}/file-link", async (Guid id, int? version, IQueryHandler<GetResourceFileLink, FileLink> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetResourceFileLink(id, version), ct)).ToOk())
+            .WithName("GetResourceFileLinkForReview")
+            .WithSummary("A link, valid for 5 minutes, to a version's document, watermarked with your name")
+            .Produces<FileLink>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        api.MapGet("/library/resources/{id:guid}/file-link", async (Guid id, IQueryHandler<GetLibraryFileLink, FileLink> handler, HttpContext http, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "private, no-store";
+                return (await handler.Handle(new GetLibraryFileLink(id), ct)).ToOk();
+            })
+            .AllowAnonymous()
+            .RequireFeature(Features.Library)
+            .WithTags("Library")
+            .WithName("GetLibraryFileLink")
+            .WithSummary("A link, valid for 5 minutes, to the document: in full, its preview pages, or refused if it is locked")
+            .Produces<FileLink>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        api.MapGet("/files/resources/{token}", async (string token, ICommandHandler<OpenResourceFile, OpenedFile> handler, HttpContext http, CancellationToken ct) =>
+            {
+                var opened = await handler.Handle(new OpenResourceFile(token), ct);
+                if (opened.IsFailure)
+                {
+                    return opened.ToProblem();
+                }
+
+                // Every opening goes through the link check and the access log; nothing keeps a copy on the way.
+                http.Response.Headers.CacheControl = "no-store, private";
+                http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                http.Response.Headers.ContentSecurityPolicy = "sandbox";
+                return opened.Value.AsAttachment
+                    ? Results.File(opened.Value.Content, opened.Value.ContentType, opened.Value.FileName)
+                    : Results.File(opened.Value.Content, opened.Value.ContentType, fileDownloadName: null, enableRangeProcessing: false);
+            })
+            .AllowAnonymous()
+            .WithTags("Library")
+            .WithName("OpenResourceFile")
+            .WithSummary("Open a document through a link the API issued: a watermarked copy, logged. Links last 5 minutes")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         review.MapGet("/", async (bool? mine, int? page, int? size, IQueryHandler<ListResourcesForReview, PagedResult<ReviewQueueItem>> handler, CancellationToken ct) =>
                 (await handler.Handle(new ListResourcesForReview(mine ?? false, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
             .WithName("ListResourcesForReview")
@@ -236,6 +281,28 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .Produces<ResourceDetail>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        // Bearer-token API (no cookies), so antiforgery tokens add nothing; type, size and contents are checked on upload.
+        group.MapPost("/{id:guid}/file", async (Guid id, IFormFile file, ICommandHandler<UploadResourceFile, ResourceDetail> handler, CancellationToken ct) =>
+            {
+                await using var content = file.OpenReadStream();
+                return (await handler.Handle(new UploadResourceFile(id, content, file.FileName), ct)).ToOk();
+            })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(FileLinks.ResourceDocument.MaxBytes + (64 * 1024)))
+            .WithName($"Upload{prefix}ResourceFile")
+            .WithSummary("Upload the working version's document: a PDF of up to 50 MB, without a password. Replaces this version's earlier upload")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/{id:guid}/file-link", async (Guid id, int? version, IQueryHandler<GetResourceFileLink, FileLink> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetResourceFileLink(id, version), ct)).ToOk())
+            .WithName($"Get{prefix}ResourceFileLink")
+            .WithSummary("A link, valid for 5 minutes, to a version's document (the working version unless one is named), watermarked with your name")
+            .Produces<FileLink>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("/{id:guid}/submit", async (Guid id, SubmitResourceRequest body, ICommandHandler<SubmitResource, ResourceDetail> handler, CancellationToken ct) =>
                 (await handler.Handle(new SubmitResource(id, body.ChangeNote), ct)).ToOk())

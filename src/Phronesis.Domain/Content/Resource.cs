@@ -110,6 +110,52 @@ public enum AccessLevel
     StaffOnly,
 }
 
+/// <summary>How a resource's file was opened.</summary>
+public enum FileAccessMode
+{
+    /// <summary>The whole document, shown in the browser.</summary>
+    View,
+
+    /// <summary>Only the opening pages, for anyone (D-026).</summary>
+    Preview,
+
+    /// <summary>The whole document saved to the device (worksheets only, D-026).</summary>
+    Download,
+}
+
+/// <summary>A version's document: a PDF in private storage. Learners only ever receive watermarked copies.</summary>
+public sealed record ResourceFile(string Key, string Name, long SizeBytes, string Sha256, int Pages)
+{
+    public const int MaxNameLength = 200;
+}
+
+/// <summary>A record of someone opening a resource's file: who, which version, how, when and from where.</summary>
+public sealed class ResourceFileAccess : Entity
+{
+    private ResourceFileAccess()
+    {
+    }
+
+    public Guid ResourceId { get; private set; }
+
+    public int VersionNumber { get; private set; }
+
+    /// <summary>Null for someone not signed in (previews of premium resources, free samples).</summary>
+    public Guid? UserId { get; private set; }
+
+    public FileAccessMode Mode { get; private set; }
+
+    /// <summary>Pages sent, for previews.</summary>
+    public int? Pages { get; private set; }
+
+    public string? IpAddress { get; private set; }
+
+    public DateTimeOffset At { get; private set; }
+
+    public static ResourceFileAccess Record(Guid resourceId, int version, Guid? userId, FileAccessMode mode, int? pages, string? ipAddress, DateTimeOffset at) =>
+        new() { ResourceId = resourceId, VersionNumber = version, UserId = userId, Mode = mode, Pages = pages, IpAddress = ipAddress, At = at };
+}
+
 /// <summary>On what terms Phronesis uses a resource (D-026).</summary>
 public enum LicenceType
 {
@@ -219,6 +265,22 @@ public sealed class ResourceVersion : Entity
 
     public IReadOnlySet<ContentCheck> Checks => _checks.Select(Enum.Parse<ContentCheck>).ToHashSet();
 
+    // ---- the version's document (null until uploaded)
+
+    public string? FileKey { get; private set; }
+
+    public string? FileName { get; private set; }
+
+    public long? FileSizeBytes { get; private set; }
+
+    public string? FileSha256 { get; private set; }
+
+    public int? FilePages { get; private set; }
+
+    public DateTimeOffset? FileUploadedAt { get; private set; }
+
+    public ResourceFile? File => FileKey is null ? null : new ResourceFile(FileKey, FileName!, FileSizeBytes!.Value, FileSha256!, FilePages!.Value);
+
     // ---- the copy taken at submission (null until first submitted)
 
     public ResourceType? Type { get; private set; }
@@ -239,6 +301,16 @@ public sealed class ResourceVersion : Entity
 
     internal static ResourceVersion Start(Guid resourceId, int number, Guid by, DateTimeOffset at) =>
         new() { ResourceId = resourceId, Number = number, Status = VersionStatus.Draft, CreatedBy = by, CreatedAt = at };
+
+    internal void Attach(ResourceFile file, DateTimeOffset at)
+    {
+        FileKey = file.Key;
+        FileName = file.Name;
+        FileSizeBytes = file.SizeBytes;
+        FileSha256 = file.Sha256;
+        FilePages = file.Pages;
+        FileUploadedAt = at;
+    }
 
     internal void Submit(Resource from, string? changeNote, DateTimeOffset at)
     {
@@ -603,6 +675,30 @@ public sealed partial class Resource : AggregateRoot
         return Result.Success();
     }
 
+    /// <summary>Videos and animations are played from the video service (D-028); every other type is a PDF document.</summary>
+    public static bool IsVideo(ResourceType type) => type is ResourceType.Video or ResourceType.Animation;
+
+    /// <summary>Worksheets (exercises) may be downloaded; every other document is view-only (D-026).</summary>
+    public static bool IsDownloadable(ResourceType type) => type == ResourceType.Exercise;
+
+    /// <summary>Attaches the working version's document, replacing any earlier upload of that version.</summary>
+    public Result AttachFile(ResourceFile file, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (!IsEditable)
+        {
+            return Result.Failure(ResourceErrors.NotEditable);
+        }
+
+        if (IsVideo(Type))
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["file"] = ["Videos and animations are uploaded as video, not as a document."] }));
+        }
+
+        Working.Attach(file, at);
+        return Result.Success();
+    }
+
     // ---------------------------------------------------------------- review
 
     /// <summary>The author sends the working version for review. It must name at least one grade and subject.</summary>
@@ -623,6 +719,11 @@ public sealed partial class Resource : AggregateRoot
         if (_grades.Count == 0 || _subjectCodes.Count == 0)
         {
             errors["classification"] = ["Choose at least one grade and subject before sending it for review."];
+        }
+
+        if (Working.File is null)
+        {
+            errors["file"] = [IsVideo(Type) ? "Upload the video before sending it for review." : "Upload the PDF before sending it for review."];
         }
 
         if (note is { Length: > ResourceVersion.MaxChangeNoteLength })
@@ -826,7 +927,15 @@ public sealed partial class Resource : AggregateRoot
             return Result.Failure(ResourceErrors.WrongState("isn't published, so its current version can still be changed"));
         }
 
-        _versions.Add(ResourceVersion.Start(Id, Working.Number + 1, by, at));
+        var previous = Working;
+        var next = ResourceVersion.Start(Id, previous.Number + 1, by, at);
+        if (previous.File is { } file)
+        {
+            // Starts from the live document; a new upload replaces it for this version only.
+            next.Attach(file, at);
+        }
+
+        _versions.Add(next);
         Status = ResourceStatus.Draft;
         return Result.Success();
     }

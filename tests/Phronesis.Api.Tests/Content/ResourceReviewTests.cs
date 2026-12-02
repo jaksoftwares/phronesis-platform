@@ -72,6 +72,7 @@ public sealed class ResourceReviewTests(IdentityFactory factory) : IClassFixture
     {
         var id = (await Body(await author.PostAsJsonAsync(root, new { type = "Notes", title = $"Fractions {Guid.NewGuid():N}" }, Ct))).GetProperty("id").GetGuid();
         (await author.PutAsJsonAsync($"{root}/{id}/classification", new { grades = new[] { 7 }, subjects = new[] { "mathematics" } }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Pdfs.UploadAsync(author, root, id, ct: Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
         return id;
     }
 

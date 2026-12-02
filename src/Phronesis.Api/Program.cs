@@ -32,6 +32,7 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddHttpContextAccessor()
     .AddScoped<ICurrentUser, HttpCurrentUser>()
+    .AddSingleton<Phronesis.Application.Content.IFileLinkSigner, Phronesis.Api.Authentication.HmacFileLinkSigner>()
     .AddScoped<IRequestContext, HttpRequestContext>()
     .AddPhronesisProblemDetails()
     .AddEdgeSecurity(builder.Configuration)

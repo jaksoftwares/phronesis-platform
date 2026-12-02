@@ -9,6 +9,8 @@ public sealed class ResourceTests
 
     private static ResourceLicence Original => ResourceLicence.Create(LicenceType.PhronesisOriginal, "Phronesis", null, null).Value;
 
+    private static readonly ResourceFile Pdf = new("resources/2026/12/a.pdf", "cells.pdf", 1024, new string('a', 64), 4);
+
     private static Resource Draft() => Resource.Draft(Guid.CreateVersion7(), ResourceType.Notes, " Cells ", null, Original, Now).Value;
 
     [Fact]
@@ -83,6 +85,7 @@ public sealed class ResourceTests
         author = resource.AuthorUserId;
         reviewer = Guid.CreateVersion7();
         resource.Classify([7], ["mathematics"], [], [], []).IsSuccess.ShouldBeTrue();
+        resource.AttachFile(Pdf, Now).IsSuccess.ShouldBeTrue();
         resource.Submit(author, null, Now).IsSuccess.ShouldBeTrue();
         resource.StartReview(reviewer, Now).IsSuccess.ShouldBeTrue();
         resource.SetChecks(reviewer, Enum.GetValues<ContentCheck>()).IsSuccess.ShouldBeTrue();
@@ -95,6 +98,8 @@ public sealed class ResourceTests
     {
         var resource = Draft();
         resource.Classify([7], ["mathematics"], [], [], ["fractions"]).IsSuccess.ShouldBeTrue();
+        resource.Submit(resource.AuthorUserId, null, Now).Error.ShouldBeOfType<ValidationError>("a document is needed first");
+        resource.AttachFile(Pdf, Now).IsSuccess.ShouldBeTrue();
 
         resource.Submit(Guid.CreateVersion7(), null, Now).Error.ShouldBe(ResourceErrors.NotAuthor);
         resource.Submit(resource.AuthorUserId, "First", Now).IsSuccess.ShouldBeTrue();
@@ -114,6 +119,7 @@ public sealed class ResourceTests
         resource.DomainEvents.OfType<ResourcePublished>().Single().Version.ShouldBe(1);
 
         resource.StartNewVersion(author, Now).IsSuccess.ShouldBeTrue();
+        resource.Working.File.ShouldBe(Pdf, "a new version starts from the live document");
         resource.Submit(author, "Second", Now).IsSuccess.ShouldBeTrue();
         resource.StartReview(reviewer, Now).IsSuccess.ShouldBeTrue();
         resource.SetChecks(reviewer, Enum.GetValues<ContentCheck>()).IsSuccess.ShouldBeTrue();

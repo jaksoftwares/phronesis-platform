@@ -37,6 +37,7 @@ public static class DependencyInjection
             services.AddScoped<Content.ReviewActions>();
             services.AddScoped<Content.FreeSamples>();
             services.AddScoped<Content.ResourceAccessPolicy>();
+            services.AddScoped<Content.FileLinks>();
             services.AddScoped<Identity.PasswordPolicy>();
             services.AddScoped<Identity.MfaService>();
             services.AddScoped<Identity.ChallengeReader>();

@@ -919,6 +919,55 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("resource_comments", "content");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Content.ResourceFileAccess", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ip_address");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("mode");
+
+                    b.Property<int?>("Pages")
+                        .HasColumnType("integer")
+                        .HasColumnName("pages");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resource_file_accesses");
+
+                    b.HasIndex("ResourceId", "At")
+                        .HasDatabaseName("ix_resource_file_accesses_resource_id_at");
+
+                    b.HasIndex("UserId", "At")
+                        .HasDatabaseName("ix_resource_file_accesses_user_id_at");
+
+                    b.ToTable("resource_file_accesses", "content");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Content.ResourceVersion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -950,6 +999,33 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
+
+                    b.Property<string>("FileKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("file_key");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<int?>("FilePages")
+                        .HasColumnType("integer")
+                        .HasColumnName("file_pages");
+
+                    b.Property<string>("FileSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("file_sha256");
+
+                    b.Property<long?>("FileSizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("file_size_bytes");
+
+                    b.Property<DateTimeOffset?>("FileUploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("file_uploaded_at");
 
                     b.PrimitiveCollection<int[]>("Grades")
                         .IsRequired()
