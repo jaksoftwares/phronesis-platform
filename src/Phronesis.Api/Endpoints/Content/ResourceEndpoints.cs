@@ -23,9 +23,11 @@ public sealed record SetLicenceRequest(LicenceType Type, string RightsHolder, st
 
 public sealed record SubmitResourceRequest(string? ChangeNote);
 
-/// <param name="PreviewPages">Premium documents: opening pages anyone may see.</param>
-/// <param name="PreviewSeconds">Premium videos: opening seconds anyone may watch.</param>
-public sealed record SetAccessRequest(AccessLevel Access, int? PreviewPages, int? PreviewSeconds);
+/// <param name="PreviewPages">Premium documents: opening pages anyone may see. Premium videos preview through their preview clip.</param>
+public sealed record SetAccessRequest(AccessLevel Access, int? PreviewPages);
+
+/// <param name="Kind">The lesson video, or the short preview clip of a premium one.</param>
+public sealed record StartVideoUploadRequest(VideoKind Kind);
 
 /// <param name="ReplyTo">The comment this answers, if any.</param>
 public sealed record CommentRequest(string Body, Guid? ReplyTo);
@@ -86,7 +88,7 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         admin.MapPut("/{id:guid}/access", async (Guid id, SetAccessRequest body, ICommandHandler<SetResourceAccess, ResourceDetail> handler, CancellationToken ct) =>
-                (await handler.Handle(new SetResourceAccess(id, body.Access, body.PreviewPages, body.PreviewSeconds), ct)).ToOk())
+                (await handler.Handle(new SetResourceAccess(id, body.Access, body.PreviewPages), ct)).ToOk())
             .WithName("SetResourceAccess")
             .WithSummary("Make a resource free (its sub-strands' one sample), premium with an optional preview, or staff only. Takes effect at once")
             .Produces<ResourceDetail>()
@@ -129,23 +131,23 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .WithTags("Staff Console: content review")
             .RequirePermission(Permissions.Content.Review);
 
-        review.MapGet("/{id:guid}/file-link", async (Guid id, int? version, IQueryHandler<GetResourceFileLink, FileLink> handler, CancellationToken ct) =>
-                (await handler.Handle(new GetResourceFileLink(id, version), ct)).ToOk())
+        review.MapGet("/{id:guid}/file-link", async (Guid id, int? version, VideoKind? video, ICommandHandler<IssueResourceFileLink, FileLink> handler, CancellationToken ct) =>
+                (await handler.Handle(new IssueResourceFileLink(id, version, video), ct)).ToOk())
             .WithName("GetResourceFileLinkForReview")
-            .WithSummary("A link, valid for 5 minutes, to a version's document, watermarked with your name")
+            .WithSummary("A short-lived link to a version's document (watermarked with your name) or video; ?video=Preview for its preview clip")
             .Produces<FileLink>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        api.MapGet("/library/resources/{id:guid}/file-link", async (Guid id, IQueryHandler<GetLibraryFileLink, FileLink> handler, HttpContext http, CancellationToken ct) =>
+        api.MapGet("/library/resources/{id:guid}/file-link", async (Guid id, ICommandHandler<IssueLibraryFileLink, FileLink> handler, HttpContext http, CancellationToken ct) =>
             {
                 http.Response.Headers.CacheControl = "private, no-store";
-                return (await handler.Handle(new GetLibraryFileLink(id), ct)).ToOk();
+                return (await handler.Handle(new IssueLibraryFileLink(id), ct)).ToOk();
             })
             .AllowAnonymous()
             .RequireFeature(Features.Library)
             .WithTags("Library")
             .WithName("GetLibraryFileLink")
-            .WithSummary("A link, valid for 5 minutes, to the document: in full, its preview pages, or refused if it is locked")
+            .WithSummary("A short-lived link to the document or video: in full, its preview (opening pages or preview clip), or refused if it is locked")
             .Produces<FileLink>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -297,12 +299,29 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        group.MapGet("/{id:guid}/file-link", async (Guid id, int? version, IQueryHandler<GetResourceFileLink, FileLink> handler, CancellationToken ct) =>
-                (await handler.Handle(new GetResourceFileLink(id, version), ct)).ToOk())
+        group.MapGet("/{id:guid}/file-link", async (Guid id, int? version, VideoKind? video, ICommandHandler<IssueResourceFileLink, FileLink> handler, CancellationToken ct) =>
+                (await handler.Handle(new IssueResourceFileLink(id, version, video), ct)).ToOk())
             .WithName($"Get{prefix}ResourceFileLink")
-            .WithSummary("A link, valid for 5 minutes, to a version's document (the working version unless one is named), watermarked with your name")
+            .WithSummary("A short-lived link to a version's document (watermarked with your name) or video, the working version unless one is named; ?video=Preview for the preview clip")
             .Produces<FileLink>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:guid}/video-upload", async (Guid id, StartVideoUploadRequest body, ICommandHandler<StartResourceVideoUpload, VideoUpload> handler, CancellationToken ct) =>
+                (await handler.Handle(new StartResourceVideoUpload(id, body.Kind), ct)).ToOk())
+            .WithName($"Start{prefix}ResourceVideoUpload")
+            .WithSummary("Start uploading the working version's video or preview clip: returns what your browser needs to send it straight to the video service (valid 2 hours)")
+            .Produces<VideoUpload>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/videos/refresh", async (Guid id, ICommandHandler<RefreshResourceVideos, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new RefreshResourceVideos(id), ct)).ToOk())
+            .WithName($"Refresh{prefix}ResourceVideos")
+            .WithSummary("Check now how the resource's videos are doing at the video service (they are also checked every minute)")
+            .Produces<ResourceDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id:guid}/submit", async (Guid id, SubmitResourceRequest body, ICommandHandler<SubmitResource, ResourceDetail> handler, CancellationToken ct) =>
                 (await handler.Handle(new SubmitResource(id, body.ChangeNote), ct)).ToOk())

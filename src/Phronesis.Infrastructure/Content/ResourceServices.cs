@@ -22,6 +22,15 @@ internal sealed class EfResourceRepository(PhronesisDbContext db) : IResourceRep
     public Task<Resource?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.Set<Resource>().Include(r => r.Versions).Include(r => r.Comments).AsSplitQuery().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Resource>> WithVideosInProgressAsync(CancellationToken cancellationToken)
+    {
+        VideoState?[] busy = [VideoState.Uploading, VideoState.Processing];
+        return await db.Set<Resource>().Include(r => r.Versions).AsSplitQuery()
+            .Where(r => r.Versions.Any(v => busy.Contains(v.VideoState) || busy.Contains(v.PreviewVideoState)))
+            .Take(200)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Resource>> DueForPublishingAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
         await db.Set<Resource>().Include(r => r.Versions).AsSplitQuery()
             .Where(r => r.Status == ResourceStatus.Scheduled && r.Versions.Any(v => v.Status == VersionStatus.Scheduled && v.ScheduledFor <= now))
@@ -93,13 +102,15 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
             resource.Status,
             new ResourceAuthor(resource.AuthorUserId, names.GetValueOrDefault(resource.AuthorUserId, string.Empty)),
             new ResourceLicenceView(resource.LicenceType, resource.RightsHolder, resource.LicenceReference, resource.LicenceExpiresOn),
-            new ResourceAccessSettings(resource.Access, resource.PreviewPages, resource.PreviewSeconds),
+            new ResourceAccessSettings(resource.Access, resource.PreviewPages),
             classification,
             resource.PublishedVersion,
             resource.Versions.OrderBy(v => v.Number).Select(v => new ResourceVersionView(
                 v.Number, v.Status, v.ChangeNote, v.CreatedAt, v.SubmittedAt, v.ReviewerUserId is { } r ? Person(r) : null, v.ReviewStartedAt,
                 v.Checks.Order().ToList(), v.DecidedAt, v.ScheduledFor, v.PublishedAt,
-                v.File is { } f ? new ResourceFileView(f.Name, f.SizeBytes, f.Pages, v.FileUploadedAt!.Value) : null)).ToList(),
+                v.File is { } f ? new ResourceFileView(f.Name, f.SizeBytes, f.Pages, v.FileUploadedAt!.Value) : null,
+                v.VideoState is { } vs ? new ResourceVideoView(vs, v.VideoSeconds) : null,
+                v.PreviewVideoState is { } ps ? new ResourceVideoView(ps, v.PreviewVideoSeconds) : null)).ToList(),
             resource.Comments.OrderBy(c => c.CreatedAt).Select(c => new ResourceCommentView(
                 c.Id, c.VersionNumber, Person(c.AuthorUserId), c.Kind, c.Body, c.ReplyToId, c.CreatedAt)).ToList(),
             resource.CreatedAt,
@@ -121,7 +132,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
         return new PublishedResource(
             resource.Id, resource.Reference, live.Type ?? resource.Type, live.Title ?? resource.Title, live.Description,
             new ResourceAuthor(resource.AuthorUserId, names.GetValueOrDefault(resource.AuthorUserId, string.Empty)),
-            classification, live.Number, live.PublishedAt!.Value, resource.Access, resource.PreviewPages, resource.PreviewSeconds);
+            classification, live.Number, live.PublishedAt!.Value, resource.Access, resource.PreviewPages, live.PreviewClipSeconds);
     }
 
     /// <summary>Names the curriculum items a resource is classified under, in the order it lists them.</summary>
@@ -286,6 +297,11 @@ internal sealed class ResourceVersionConfiguration : IEntityTypeConfiguration<Re
         builder.HasIndex(v => new { v.Status, v.ScheduledFor });
         builder.Ignore(v => v.Checks);
         builder.Ignore(v => v.File);
+        builder.Ignore(v => v.PreviewClipSeconds);
+        builder.Property(v => v.VideoId).HasMaxLength(100);
+        builder.Property(v => v.PreviewVideoId).HasMaxLength(100);
+        builder.Property(v => v.VideoState).HasConversion<string>().HasMaxLength(20);
+        builder.Property(v => v.PreviewVideoState).HasConversion<string>().HasMaxLength(20);
         builder.Property(v => v.FileKey).HasMaxLength(300);
         builder.Property(v => v.FileName).HasMaxLength(ResourceFile.MaxNameLength);
         builder.Property(v => v.FileSha256).HasMaxLength(64);
@@ -323,7 +339,7 @@ internal sealed class ResourceCommentConfiguration : IEntityTypeConfiguration<Re
     }
 }
 
-/// <summary>Publishes scheduled resources when their time comes. Runs with the background jobs, once a minute.</summary>
+/// <summary>Once a minute, with the background jobs: publishes scheduled resources whose time has come, and brings videos still processing up to date.</summary>
 internal sealed partial class ScheduledPublisher(IServiceScopeFactory scopes, ILogger<ScheduledPublisher> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -342,6 +358,11 @@ internal sealed partial class ScheduledPublisher(IServiceScopeFactory scopes, IL
                 {
                     LogPublished(result.Value);
                 }
+
+                // A fresh scope: each piece of work commits on its own.
+                await using var videoScope = scopes.CreateAsyncScope();
+                await videoScope.ServiceProvider.GetRequiredService<ICommandHandler<RefreshVideosInProgress, int>>()
+                    .Handle(new RefreshVideosInProgress(), stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

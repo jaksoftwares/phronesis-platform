@@ -16,6 +16,8 @@ All server secrets live in `/srv/phronesis/deploy` (mode 600). Update the owner'
 | GitHub deploy key | GitHub secret `VPS_SSH_KEY` + `~deploy/.ssh/authorized_keys` | New key pair; add the public half on the server, update the secret, remove the old line | None |
 | GHCR token on the server | `docker login ghcr.io` | New fine-grained token (`read:packages`), log in again, revoke the old one | None |
 | Sentry DSN / OTLP token | `api.<env>.env` | Regenerate at the provider, update, redeploy | None |
+| Bunny Stream API key | `api.<env>.env` → `Video__BunnyStream__ApiKey` (with `Video__BunnyStream__LibraryId`) | Bunny dashboard › Stream › library › API: regenerate, update, redeploy | Uploads and status checks fail between regenerating and redeploying; playback is unaffected |
+| Bunny Stream token key | `api.<env>.env` → `Video__BunnyStream__TokenKey` | Bunny dashboard › Stream › library › Security: regenerate, update, redeploy | Playback links issued before the switch stop working (they last 15 minutes anyway) |
 
 After any rotation, check `/health/ready`, sign in once, and send one test email (for example a password reset to a staff account).
 

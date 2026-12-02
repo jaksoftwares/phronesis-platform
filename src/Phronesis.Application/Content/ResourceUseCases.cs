@@ -17,6 +17,9 @@ public interface IResourceRepository
 
     Task<Resource?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Resources with a video still uploading or processing at the video service.</summary>
+    Task<IReadOnlyList<Resource>> WithVideosInProgressAsync(CancellationToken cancellationToken);
+
     /// <summary>Scheduled resources whose publishing time has come.</summary>
     Task<IReadOnlyList<Resource>> DueForPublishingAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
@@ -60,7 +63,10 @@ public sealed record ResourceAuthor(Guid Id, string Name);
 
 public sealed record ResourceLicenceView(LicenceType Type, string RightsHolder, string? Reference, DateOnly? ExpiresOn);
 
-public sealed record ResourceAccessSettings(AccessLevel Level, int? PreviewPages, int? PreviewSeconds);
+public sealed record ResourceAccessSettings(AccessLevel Level, int? PreviewPages);
+
+/// <summary>A version's video (or preview clip) at the video service.</summary>
+public sealed record ResourceVideoView(VideoState State, int? Seconds);
 
 public sealed record ClassifiedSubject(string Code, string Name);
 
@@ -89,7 +95,9 @@ public sealed record ResourceVersionView(
     DateTimeOffset? DecidedAt,
     DateTimeOffset? ScheduledFor,
     DateTimeOffset? PublishedAt,
-    ResourceFileView? File);
+    ResourceFileView? File,
+    ResourceVideoView? Video,
+    ResourceVideoView? PreviewVideo);
 
 public sealed record ResourceCommentView(Guid Id, int Version, ResourcePerson Author, CommentKind Kind, string Body, Guid? ReplyToId, DateTimeOffset CreatedAt);
 

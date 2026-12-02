@@ -32,7 +32,17 @@ public interface IPdfDocuments
     byte[] Watermark(Stream pdf, int? pages, string watermark);
 }
 
-public sealed record FileLink(string Url, DateTimeOffset ExpiresAt, FileAccessMode Mode, int? Pages);
+public enum LinkFormat
+{
+    /// <summary>A watermarked PDF from the API.</summary>
+    Pdf,
+
+    /// <summary>A player at the video service.</summary>
+    Video,
+}
+
+/// <param name="Pages">Preview pages, for a document preview.</param>
+public sealed record FileLink(string Url, DateTimeOffset ExpiresAt, FileAccessMode Mode, int? Pages, LinkFormat Format = LinkFormat.Pdf);
 
 /// <summary>A file ready to send: its bytes, type, the name to save it under, and whether to download or show it.</summary>
 public sealed record OpenedFile(byte[] Content, string ContentType, string FileName, bool AsAttachment);
@@ -50,8 +60,11 @@ public static class ResourceFileErrors
 }
 
 /// <summary>Issues short-lived file links (5 minutes) and names the policy every resource document is stored under.</summary>
-public sealed class FileLinks(IFileLinkSigner signer, IClock clock)
+public sealed class FileLinks(IFileLinkSigner signer, IClock clock, IResourceRepository repository, IRequestContext request)
 {
+    /// <summary>Video links last long enough to start watching; the player keeps playing once started.</summary>
+    public static readonly TimeSpan VideoLifetime = TimeSpan.FromMinutes(15);
+
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>Learning resource documents are PDFs, so every copy can carry a watermark and previews can be cut to pages.</summary>
@@ -63,6 +76,26 @@ public sealed class FileLinks(IFileLinkSigner signer, IClock clock)
     {
         var ticket = new FileTicket(resourceId, version, userId, mode, pages, clock.UtcNow.Add(Lifetime));
         return new FileLink(Route + signer.Sign(ticket), ticket.ExpiresAt, mode, pages);
+    }
+
+    /// <summary>A signed player link for a ready video; the opening is logged now, as playback happens at the video service.</summary>
+    internal Result<FileLink> Video(Resource resource, int version, Guid? userId, string videoId, VideoState? state, bool preview, IVideoHost videos)
+    {
+        if (!videos.IsConfigured)
+        {
+            return VideoErrors.NotSetUp;
+        }
+
+        if (state != VideoState.Ready)
+        {
+            return VideoErrors.NotReady;
+        }
+
+        var now = clock.UtcNow;
+        var mode = preview ? FileAccessMode.Preview : FileAccessMode.View;
+        repository.Add(ResourceFileAccess.Record(resource.Id, version, userId, mode, null, request.IpAddress, now));
+        var expires = now.Add(VideoLifetime);
+        return new FileLink(videos.PlaybackUrl(videoId, expires), expires, mode, null, LinkFormat.Video);
     }
 }
 
@@ -122,22 +155,38 @@ internal sealed class UploadResourceFileHandler(ResourceEditing editing, IFileSt
 
 // ---------------------------------------------------------------- links
 
-/// <summary>A link to a version's document for its author, content staff or a reviewer: the whole document, watermarked with their name.</summary>
-public sealed record GetResourceFileLink(Guid Id, int? Version) : IQuery<FileLink>;
+/// <summary>
+/// A link for the author, content staff or a reviewer to a version's document (watermarked with their name) or
+/// video (or its preview clip). A command because opening a video is logged here: playback happens at the video service.
+/// </summary>
+public sealed record IssueResourceFileLink(Guid Id, int? Version, VideoKind? Video) : ICommand<FileLink>;
 
-internal sealed class GetResourceFileLinkHandler(IResourceRepository repository, ContentAccess access, FileLinks links) : IQueryHandler<GetResourceFileLink, FileLink>
+internal sealed class IssueResourceFileLinkHandler(IResourceRepository repository, ContentAccess access, FileLinks links, IVideoHost videos)
+    : ICommandHandler<IssueResourceFileLink, FileLink>
 {
-    public async Task<Result<FileLink>> Handle(GetResourceFileLink query, CancellationToken cancellationToken)
+    public async Task<Result<FileLink>> Handle(IssueResourceFileLink command, CancellationToken ct)
     {
-        var resource = await repository.FindAsync(query.Id, cancellationToken);
+        var resource = await repository.FindAsync(command.Id, ct);
         var reviewer = access.IsReviewer && resource?.Versions.Any(v => v.SubmittedAt is not null) == true;
         if (resource is null || !(access.IsStaff || reviewer || resource.AuthorUserId == access.UserId))
         {
             return ContentErrors.NotFound;
         }
 
-        var version = query.Version is { } n ? resource.Versions.FirstOrDefault(v => v.Number == n) : resource.Working;
-        if (version?.File is null)
+        var version = command.Version is { } n ? resource.Versions.FirstOrDefault(v => v.Number == n) : resource.Working;
+        if (version is null)
+        {
+            return ResourceFileErrors.NoFile;
+        }
+
+        if (Resource.IsVideo(resource.Type))
+        {
+            var kind = command.Video ?? VideoKind.Main;
+            var (id, state) = kind == VideoKind.Main ? (version.VideoId, version.VideoState) : (version.PreviewVideoId, version.PreviewVideoState);
+            return id is null ? ResourceFileErrors.NoFile : links.Video(resource, version.Number, access.UserId, id, state, kind == VideoKind.Preview, videos);
+        }
+
+        if (version.File is null)
         {
             return ResourceFileErrors.NoFile;
         }
@@ -148,23 +197,25 @@ internal sealed class GetResourceFileLinkHandler(IResourceRepository repository,
 }
 
 /// <summary>
-/// A link to a published resource's document for whoever is looking: the whole document if they may open it
-/// (downloadable for worksheets), its preview pages if that is all they may see, or nothing if it is locked.
+/// A link to a published resource's document or video for whoever is looking: in full if they may open it
+/// (worksheets download), its preview (opening pages, or the preview clip) if that is all they may see, or
+/// refused if it is locked. Video openings are logged here.
 /// </summary>
-public sealed record GetLibraryFileLink(Guid Id) : IQuery<FileLink>;
+public sealed record IssueLibraryFileLink(Guid Id) : ICommand<FileLink>;
 
-internal sealed class GetLibraryFileLinkHandler(IResourceReader reader, ResourceAccessPolicy policy, FileLinks links, ICurrentUser user)
-    : IQueryHandler<GetLibraryFileLink, FileLink>
+internal sealed class IssueLibraryFileLinkHandler(
+    IResourceReader reader, IResourceRepository repository, ResourceAccessPolicy policy, FileLinks links, IVideoHost videos, ICurrentUser user)
+    : ICommandHandler<IssueLibraryFileLink, FileLink>
 {
-    public async Task<Result<FileLink>> Handle(GetLibraryFileLink query, CancellationToken cancellationToken)
+    public async Task<Result<FileLink>> Handle(IssueLibraryFileLink command, CancellationToken ct)
     {
-        var published = await reader.GetPublishedAsync(query.Id, cancellationToken);
+        var published = await reader.GetPublishedAsync(command.Id, ct);
         if (published is null)
         {
             return ContentErrors.NotFound;
         }
 
-        var decision = await policy.DecideAsync(published.Access, published.Author.Id, published.PreviewPages, published.PreviewSeconds, cancellationToken);
+        var decision = await policy.DecideAsync(published.Access, published.Author.Id, published.PreviewPages, published.PreviewSeconds, ct);
         if (decision is null)
         {
             return ContentErrors.NotFound;
@@ -172,7 +223,15 @@ internal sealed class GetLibraryFileLinkHandler(IResourceReader reader, Resource
 
         if (Resource.IsVideo(published.Type))
         {
-            return ResourceFileErrors.NoFile;
+            var resource = (await repository.FindAsync(published.Id, ct))!;
+            var live = resource.Versions.Single(v => v.Number == published.Version);
+            return decision.Mode switch
+            {
+                AccessMode.Full => links.Video(resource, live.Number, user.UserId, live.VideoId!, live.VideoState, preview: false, videos),
+                AccessMode.Preview when live.PreviewClipSeconds is not null =>
+                    links.Video(resource, live.Number, user.UserId, live.PreviewVideoId!, live.PreviewVideoState, preview: true, videos),
+                _ => ResourceFileErrors.Locked,
+            };
         }
 
         return decision.Mode switch

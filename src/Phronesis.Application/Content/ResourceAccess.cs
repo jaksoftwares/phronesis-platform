@@ -44,6 +44,8 @@ public enum AccessReason
     SignInRequired,
 }
 
+/// <param name="PreviewPages">Pages a document preview shows.</param>
+/// <param name="PreviewSeconds">Length of a video's preview clip.</param>
 public sealed record AccessDecision(AccessLevel Level, AccessMode Mode, AccessReason Reason, int? PreviewPages, int? PreviewSeconds);
 
 /// <summary>
@@ -100,7 +102,7 @@ public sealed class ResourceAccessPolicy(ICurrentUser user, IEntitlements entitl
 /// cover at least one sub-strand, and no other free resource may cover the same one.
 /// </summary>
 [Audited("content.access_set")]
-public sealed record SetResourceAccess(Guid Id, AccessLevel Access, int? PreviewPages, int? PreviewSeconds) : ICommand<ResourceDetail>;
+public sealed record SetResourceAccess(Guid Id, AccessLevel Access, int? PreviewPages) : ICommand<ResourceDetail>;
 
 internal sealed class SetResourceAccessHandler(ResourceEditing editing, FreeSamples samples) : ICommandHandler<SetResourceAccess, ResourceDetail>
 {
@@ -121,11 +123,11 @@ internal sealed class SetResourceAccessHandler(ResourceEditing editing, FreeSamp
             }
         }
 
-        var before = new { resource.Access, resource.PreviewPages, resource.PreviewSeconds };
-        var set = resource.SetAccess(command.Access, command.PreviewPages, command.PreviewSeconds);
+        var before = new { resource.Access, resource.PreviewPages };
+        var set = resource.SetAccess(command.Access, command.PreviewPages);
         return set.IsFailure
             ? set.Error
-            : await editing.SavedAsync("content.access_set", resource, before, new { resource.Access, resource.PreviewPages, resource.PreviewSeconds }, ct);
+            : await editing.SavedAsync("content.access_set", resource, before, new { resource.Access, resource.PreviewPages }, ct);
     }
 }
 
@@ -170,6 +172,7 @@ public sealed record LibraryResource(
 public sealed record PublishedResource(
     Guid Id, string Reference, ResourceType Type, string Title, string? Description, ResourceAuthor Author, ResourceClassification Classification,
     int Version, DateTimeOffset PublishedAt, AccessLevel Access, int? PreviewPages, int? PreviewSeconds);
+// PreviewSeconds: the live version's ready preview clip length, for premium videos.
 
 public sealed record GetLibraryResource(Guid Id) : IQuery<LibraryResource>;
 

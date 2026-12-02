@@ -64,6 +64,11 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
             // Tests never call the real Have I Been Pwned service.
             services.RemoveAll<IBreachedPasswords>();
             services.AddSingleton<IBreachedPasswords, KnownBreachedPasswords>();
+
+            // Nor the real video service (Bunny Stream).
+            services.RemoveAll<Phronesis.Application.Content.IVideoHost>();
+            services.AddSingleton<StandInVideoHost>();
+            services.AddSingleton<Phronesis.Application.Content.IVideoHost>(sp => sp.GetRequiredService<StandInVideoHost>());
         });
     }
 

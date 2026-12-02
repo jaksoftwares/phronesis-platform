@@ -1,11 +1,11 @@
 {
-  "overallPercent": 37.3,
+  "overallPercent": 38.4,
   "totalWeeks": 44,
   "totals": {
-    "done": 86,
+    "done": 87,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 67
+    "todo": 66
   },
   "currentPhase": 0,
   "phases": [
@@ -561,13 +561,13 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 3,
+        "done": 4,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 7
+        "todo": 6
       },
       "total": 10,
-      "percent": 30,
+      "percent": 40,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -589,7 +589,7 @@
         {
           "id": "P5.4",
           "title": "Media: upload sessions, validation, private storage, processing status; signed short-lived access endpoints streaming files; PDF viewing with per-user watermark; download policy; access logging; video via external host with signed playback (O-07).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.5",

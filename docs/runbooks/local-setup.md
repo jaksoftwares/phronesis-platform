@@ -40,6 +40,17 @@ Two-step verification also needs a key, which encrypts authenticator secrets at 
 dotnet user-secrets set "Mfa:SecretKey" "$(openssl rand -base64 32)" --project src/Phronesis.Api
 ```
 
+Lesson videos use Bunny Stream (D-028). Without its keys the API runs normally and video uploads answer
+"video hosting isn't set up yet"; add them when the Bunny account is ready. In the Bunny dashboard open
+Stream › your library: the **API** page has the library ID and API key; on **Security**, turn on embed token
+authentication and copy the token authentication key.
+
+```bash
+dotnet user-secrets set "Video:BunnyStream:LibraryId" "<library id>" --project src/Phronesis.Api
+dotnet user-secrets set "Video:BunnyStream:ApiKey" "<library API key>" --project src/Phronesis.Api
+dotnet user-secrets set "Video:BunnyStream:TokenKey" "<token authentication key>" --project src/Phronesis.Api
+```
+
 ## 3. Create the database schema
 
 ```bash

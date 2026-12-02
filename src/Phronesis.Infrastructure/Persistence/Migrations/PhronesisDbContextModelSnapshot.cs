@@ -805,10 +805,6 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("preview_pages");
 
-                    b.Property<int?>("PreviewSeconds")
-                        .HasColumnType("integer")
-                        .HasColumnName("preview_seconds");
-
                     b.Property<int?>("PublishedVersion")
                         .HasColumnType("integer")
                         .HasColumnName("published_version");
@@ -1041,6 +1037,20 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid[]")
                         .HasColumnName("objective_ids");
 
+                    b.Property<string>("PreviewVideoId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("preview_video_id");
+
+                    b.Property<int?>("PreviewVideoSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("preview_video_seconds");
+
+                    b.Property<string>("PreviewVideoState")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("preview_video_state");
+
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
@@ -1103,6 +1113,20 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("type");
+
+                    b.Property<string>("VideoId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("video_id");
+
+                    b.Property<int?>("VideoSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("video_seconds");
+
+                    b.Property<string>("VideoState")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("video_state");
 
                     b.PrimitiveCollection<List<string>>("_checks")
                         .IsRequired()

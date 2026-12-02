@@ -110,6 +110,29 @@ public enum AccessLevel
     StaffOnly,
 }
 
+/// <summary>Where a video is at the video service (D-028).</summary>
+public enum VideoState
+{
+    /// <summary>Created at the video service; the author's browser is uploading it.</summary>
+    Uploading,
+
+    /// <summary>Uploaded; the service is converting it into the sizes learners stream.</summary>
+    Processing,
+
+    /// <summary>Ready to play.</summary>
+    Ready,
+
+    /// <summary>The service couldn't process it; it must be uploaded again.</summary>
+    Failed,
+}
+
+/// <summary>Which of a version's videos: the lesson itself, or the short clip anyone may watch of a premium one.</summary>
+public enum VideoKind
+{
+    Main,
+    Preview,
+}
+
 /// <summary>How a resource's file was opened.</summary>
 public enum FileAccessMode
 {
@@ -281,6 +304,25 @@ public sealed class ResourceVersion : Entity
 
     public ResourceFile? File => FileKey is null ? null : new ResourceFile(FileKey, FileName!, FileSizeBytes!.Value, FileSha256!, FilePages!.Value);
 
+    // ---- videos and animations (null until an upload starts)
+
+    /// <summary>The lesson video's ID at the video service.</summary>
+    public string? VideoId { get; private set; }
+
+    public VideoState? VideoState { get; private set; }
+
+    public int? VideoSeconds { get; private set; }
+
+    /// <summary>A short clip anyone may watch of a premium video. The full video is never sent to them.</summary>
+    public string? PreviewVideoId { get; private set; }
+
+    public VideoState? PreviewVideoState { get; private set; }
+
+    public int? PreviewVideoSeconds { get; private set; }
+
+    /// <summary>The length of a ready preview clip, or null when there is none to show.</summary>
+    public int? PreviewClipSeconds => PreviewVideoState == Content.VideoState.Ready ? PreviewVideoSeconds : null;
+
     // ---- the copy taken at submission (null until first submitted)
 
     public ResourceType? Type { get; private set; }
@@ -301,6 +343,43 @@ public sealed class ResourceVersion : Entity
 
     internal static ResourceVersion Start(Guid resourceId, int number, Guid by, DateTimeOffset at) =>
         new() { ResourceId = resourceId, Number = number, Status = VersionStatus.Draft, CreatedBy = by, CreatedAt = at };
+
+    internal void StartVideo(VideoKind kind, string videoId)
+    {
+        if (kind == VideoKind.Main)
+        {
+            (VideoId, VideoState, VideoSeconds) = (videoId, Content.VideoState.Uploading, null);
+        }
+        else
+        {
+            (PreviewVideoId, PreviewVideoState, PreviewVideoSeconds) = (videoId, Content.VideoState.Uploading, null);
+        }
+    }
+
+    internal void CopyVideosFrom(ResourceVersion other)
+    {
+        (VideoId, VideoState, VideoSeconds) = (other.VideoId, other.VideoState, other.VideoSeconds);
+        (PreviewVideoId, PreviewVideoState, PreviewVideoSeconds) = (other.PreviewVideoId, other.PreviewVideoState, other.PreviewVideoSeconds);
+    }
+
+    /// <summary>Records what the video service reports for one of this version's videos. True if it was this version's.</summary>
+    internal bool SetVideoState(string videoId, VideoState state, int? seconds)
+    {
+        var changed = false;
+        if (VideoId == videoId)
+        {
+            (VideoState, VideoSeconds) = (state, seconds ?? VideoSeconds);
+            changed = true;
+        }
+
+        if (PreviewVideoId == videoId)
+        {
+            (PreviewVideoState, PreviewVideoSeconds) = (state, seconds ?? PreviewVideoSeconds);
+            changed = true;
+        }
+
+        return changed;
+    }
 
     internal void Attach(ResourceFile file, DateTimeOffset at)
     {
@@ -461,8 +540,9 @@ public sealed partial class Resource : AggregateRoot
     public DateTimeOffset? ArchivedAt { get; private set; }
 
     public const int MaxPreviewPages = 20;
-    public const int MinPreviewSeconds = 10;
-    public const int MaxPreviewSeconds = 600;
+
+    /// <summary>The longest preview clip of a premium video.</summary>
+    public const int MaxPreviewClipSeconds = 180;
 
     /// <summary>Notes show their first pages free to everyone (D-026).</summary>
     public const int DefaultNotesPreviewPages = 2;
@@ -471,9 +551,6 @@ public sealed partial class Resource : AggregateRoot
 
     /// <summary>For premium documents: how many opening pages anyone may see.</summary>
     public int? PreviewPages { get; private set; }
-
-    /// <summary>For premium videos and animations: how many opening seconds anyone may watch.</summary>
-    public int? PreviewSeconds { get; private set; }
 
     public LicenceType LicenceType { get; private set; }
 
@@ -622,11 +699,12 @@ public sealed partial class Resource : AggregateRoot
     }
 
     /// <summary>
-    /// Sets who may open the resource and how much of a premium one anyone may preview. Content staff decide this;
-    /// it takes effect at once, without review. Free and staff-only resources have no preview: they open in full or
-    /// not at all. Whether a free resource is its topics' only sample is checked by the caller.
+    /// Sets who may open the resource and how many opening pages of a premium document anyone may see. Content staff
+    /// decide this; it takes effect at once, without review. Premium videos preview through their preview clip, which
+    /// is reviewed with the version. Free and staff-only resources have no preview: they open in full or not at all.
+    /// Whether a free resource is its topics' only sample is checked by the caller.
     /// </summary>
-    public Result SetAccess(AccessLevel access, int? previewPages, int? previewSeconds)
+    public Result SetAccess(AccessLevel access, int? previewPages)
     {
         if (Status == ResourceStatus.Archived)
         {
@@ -644,11 +722,6 @@ public sealed partial class Resource : AggregateRoot
             errors["previewPages"] = [$"Preview from 1 to {MaxPreviewPages} pages, or none."];
         }
 
-        if (previewSeconds is < MinPreviewSeconds or > MaxPreviewSeconds)
-        {
-            errors["previewSeconds"] = [$"Preview from {MinPreviewSeconds} to {MaxPreviewSeconds} seconds, or none."];
-        }
-
         if (errors.Count > 0)
         {
             return Result.Failure(new ValidationError(errors));
@@ -656,7 +729,6 @@ public sealed partial class Resource : AggregateRoot
 
         Access = access;
         PreviewPages = access == AccessLevel.Premium ? previewPages : null;
-        PreviewSeconds = access == AccessLevel.Premium ? previewSeconds : null;
         return Result.Success();
     }
 
@@ -699,6 +771,32 @@ public sealed partial class Resource : AggregateRoot
         return Result.Success();
     }
 
+    /// <summary>Starts uploading the working version's lesson video or its preview clip, replacing an earlier one of that kind.</summary>
+    public Result StartVideoUpload(VideoKind kind, string videoId)
+    {
+        if (!IsEditable)
+        {
+            return Result.Failure(ResourceErrors.NotEditable);
+        }
+
+        if (!IsVideo(Type))
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["video"] = ["Only videos and animations have video. Upload a PDF instead."] }));
+        }
+
+        if (string.IsNullOrWhiteSpace(videoId) || !Enum.IsDefined(kind))
+        {
+            throw new ArgumentException("A video upload needs the video service's ID and a kind.", nameof(videoId));
+        }
+
+        Working.StartVideo(kind, videoId);
+        return Result.Success();
+    }
+
+    /// <summary>Records the video service's report on one of this resource's videos, whatever the version's state.</summary>
+    public bool RecordVideoState(string videoId, VideoState state, int? seconds) =>
+        _versions.Aggregate(false, (any, v) => v.SetVideoState(videoId, state, seconds) || any);
+
     // ---------------------------------------------------------------- review
 
     /// <summary>The author sends the working version for review. It must name at least one grade and subject.</summary>
@@ -721,9 +819,34 @@ public sealed partial class Resource : AggregateRoot
             errors["classification"] = ["Choose at least one grade and subject before sending it for review."];
         }
 
-        if (Working.File is null)
+        if (IsVideo(Type))
         {
-            errors["file"] = [IsVideo(Type) ? "Upload the video before sending it for review." : "Upload the PDF before sending it for review."];
+            var problem = Working.VideoState switch
+            {
+                null => "Upload the video before sending it for review.",
+                Content.VideoState.Uploading or Content.VideoState.Processing => "The video is still being processed. Send it for review when it's ready.",
+                Content.VideoState.Failed => "The video couldn't be processed. Upload it again.",
+                _ => null,
+            };
+            if (problem is not null)
+            {
+                errors["video"] = [problem];
+            }
+
+            if (Working.PreviewVideoState is { } clip && clip != Content.VideoState.Ready)
+            {
+                errors["previewVideo"] = [clip == Content.VideoState.Failed
+                    ? "The preview clip couldn't be processed. Upload it again."
+                    : "The preview clip is still being processed. Send it for review when it's ready."];
+            }
+            else if (Working.PreviewVideoSeconds > MaxPreviewClipSeconds)
+            {
+                errors["previewVideo"] = [$"Keep the preview clip to {MaxPreviewClipSeconds / 60} minutes."];
+            }
+        }
+        else if (Working.File is null)
+        {
+            errors["file"] = ["Upload the PDF before sending it for review."];
         }
 
         if (note is { Length: > ResourceVersion.MaxChangeNoteLength })
@@ -931,9 +1054,11 @@ public sealed partial class Resource : AggregateRoot
         var next = ResourceVersion.Start(Id, previous.Number + 1, by, at);
         if (previous.File is { } file)
         {
-            // Starts from the live document; a new upload replaces it for this version only.
+            // Starts from the live document and videos; a new upload replaces them for this version only.
             next.Attach(file, at);
         }
+
+        next.CopyVideosFrom(previous);
 
         _versions.Add(next);
         Status = ResourceStatus.Draft;

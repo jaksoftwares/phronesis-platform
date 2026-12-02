@@ -1143,7 +1143,7 @@
         "tags": [
           "Library"
         ],
-        "summary": "A link, valid for 5 minutes, to the document: in full, its preview pages, or refused if it is locked",
+        "summary": "A short-lived link to the document or video: in full, its preview (opening pages or preview clip), or refused if it is locked",
         "operationId": "GetLibraryFileLink",
         "parameters": [
           {
@@ -4439,7 +4439,7 @@
         "tags": [
           "Teacher Arena: my resources"
         ],
-        "summary": "A link, valid for 5 minutes, to a version's document (the working version unless one is named), watermarked with your name",
+        "summary": "A short-lived link to a version's document (watermarked with your name) or video, the working version unless one is named; ?video=Preview for the preview clip",
         "operationId": "GetMyResourceFileLink",
         "parameters": [
           {
@@ -4462,6 +4462,13 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "video",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/VideoKind"
+            }
           }
         ],
         "responses": {
@@ -4477,6 +4484,130 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/resources/{id}/video-upload": {
+      "post": {
+        "tags": [
+          "Teacher Arena: my resources"
+        ],
+        "summary": "Start uploading the working version's video or preview clip: returns what your browser needs to send it straight to the video service (valid 2 hours)",
+        "operationId": "StartMyResourceVideoUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartVideoUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoUpload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/resources/{id}/videos/refresh": {
+      "post": {
+        "tags": [
+          "Teacher Arena: my resources"
+        ],
+        "summary": "Check now how the resource's videos are doing at the video service (they are also checked every minute)",
+        "operationId": "RefreshMyResourceVideos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5131,7 +5262,7 @@
         "tags": [
           "Staff Console: resources"
         ],
-        "summary": "A link, valid for 5 minutes, to a version's document (the working version unless one is named), watermarked with your name",
+        "summary": "A short-lived link to a version's document (watermarked with your name) or video, the working version unless one is named; ?video=Preview for the preview clip",
         "operationId": "GetResourceFileLink",
         "parameters": [
           {
@@ -5154,6 +5285,13 @@
               ],
               "format": "int32"
             }
+          },
+          {
+            "name": "video",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/VideoKind"
+            }
           }
         ],
         "responses": {
@@ -5169,6 +5307,130 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/resources/{id}/video-upload": {
+      "post": {
+        "tags": [
+          "Staff Console: resources"
+        ],
+        "summary": "Start uploading the working version's video or preview clip: returns what your browser needs to send it straight to the video service (valid 2 hours)",
+        "operationId": "StartResourceVideoUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartVideoUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoUpload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/resources/{id}/videos/refresh": {
+      "post": {
+        "tags": [
+          "Staff Console: resources"
+        ],
+        "summary": "Check now how the resource's videos are doing at the video service (they are also checked every minute)",
+        "operationId": "RefreshResourceVideos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5639,7 +5901,7 @@
         "tags": [
           "Staff Console: content review"
         ],
-        "summary": "A link, valid for 5 minutes, to a version's document, watermarked with your name",
+        "summary": "A short-lived link to a version's document (watermarked with your name) or video; ?video=Preview for its preview clip",
         "operationId": "GetResourceFileLinkForReview",
         "parameters": [
           {
@@ -5661,6 +5923,13 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "video",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/VideoKind"
             }
           }
         ],
@@ -8263,6 +8532,9 @@
               "string"
             ],
             "format": "int32"
+          },
+          "format": {
+            "$ref": "#/components/schemas/LinkFormat"
           }
         }
       },
@@ -9046,6 +9318,13 @@
           "ThirdPartyLicence",
           "OpenLicence"
         ]
+      },
+      "LinkFormat": {
+        "enum": [
+          "Pdf",
+          "Video"
+        ],
+        "default": "Pdf"
       },
       "LinkInitiator": {
         "enum": [
@@ -10055,8 +10334,7 @@
       "ResourceAccessSettings": {
         "required": [
           "level",
-          "previewPages",
-          "previewSeconds"
+          "previewPages"
         ],
         "type": "object",
         "properties": {
@@ -10064,15 +10342,6 @@
             "$ref": "#/components/schemas/AccessLevel"
           },
           "previewPages": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "previewSeconds": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -10453,7 +10722,9 @@
           "decidedAt",
           "scheduledFor",
           "publishedAt",
-          "file"
+          "file",
+          "video",
+          "previewVideo"
         ],
         "type": "object",
         "properties": {
@@ -10538,6 +10809,47 @@
                 "$ref": "#/components/schemas/ResourceFileView"
               }
             ]
+          },
+          "video": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceVideoView"
+              }
+            ]
+          },
+          "previewVideo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResourceVideoView"
+              }
+            ]
+          }
+        }
+      },
+      "ResourceVideoView": {
+        "required": [
+          "state",
+          "seconds"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/VideoState"
+          },
+          "seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -10955,8 +11267,7 @@
       "SetAccessRequest": {
         "required": [
           "access",
-          "previewPages",
-          "previewSeconds"
+          "previewPages"
         ],
         "type": "object",
         "properties": {
@@ -10964,15 +11275,6 @@
             "$ref": "#/components/schemas/AccessLevel"
           },
           "previewPages": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "previewSeconds": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -11157,6 +11459,17 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "StartVideoUploadRequest": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/VideoKind"
           }
         }
       },
@@ -12332,6 +12645,57 @@
           "Superseded",
           "Rejected"
         ]
+      },
+      "VideoKind": {
+        "enum": [
+          "Main",
+          "Preview",
+          null
+        ]
+      },
+      "VideoState": {
+        "enum": [
+          "Uploading",
+          "Processing",
+          "Ready",
+          "Failed"
+        ]
+      },
+      "VideoUpload": {
+        "required": [
+          "endpoint",
+          "libraryId",
+          "videoId",
+          "expiresAt",
+          "signature",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          },
+          "libraryId": {
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VideoKind"
+          }
+        }
       },
       "VisibilityRequest": {
         "required": [
