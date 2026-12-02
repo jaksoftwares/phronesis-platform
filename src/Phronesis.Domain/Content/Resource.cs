@@ -486,7 +486,10 @@ public sealed class ResourceComment : Entity
 }
 
 /// <summary>A version went live: learners can now find it.</summary>
-public sealed record ResourcePublished(Guid ResourceId, int Version, DateTimeOffset At) : DomainEvent(At);
+public sealed record ResourcePublished(Guid ResourceId, int Version, Guid PublishedBy, DateTimeOffset At) : DomainEvent(At);
+
+/// <summary>A reviewer decided on a version: changes requested, approved or rejected. The author is told.</summary>
+public sealed record ResourceReviewDecided(Guid ResourceId, int Version, VersionStatus Outcome, Guid ReviewerUserId, DateTimeOffset At) : DomainEvent(At);
 
 /// <summary>
 /// A learning resource: what it is, who made it, where it sits in the curriculum, on what terms Phronesis uses
@@ -928,6 +931,7 @@ public sealed partial class Resource : AggregateRoot
         Working.Back(VersionStatus.ChangesRequested);
         Status = ResourceStatus.ChangesRequested;
         AddComment(reviewer, CommentKind.ChangesRequested, body.Value, null, at);
+        Raise(new ResourceReviewDecided(Id, Working.Number, VersionStatus.ChangesRequested, reviewer, at));
         return Result.Success();
     }
 
@@ -947,6 +951,7 @@ public sealed partial class Resource : AggregateRoot
 
         Working.Decide(VersionStatus.Approved, reviewer, at);
         Status = ResourceStatus.Approved;
+        Raise(new ResourceReviewDecided(Id, Working.Number, VersionStatus.Approved, reviewer, at));
         if (!string.IsNullOrWhiteSpace(note))
         {
             var body = Body(note, "note", string.Empty);
@@ -974,6 +979,7 @@ public sealed partial class Resource : AggregateRoot
         Working.Decide(VersionStatus.Rejected, reviewer, at);
         Status = PublishedVersion is null ? ResourceStatus.Rejected : ResourceStatus.Published;
         AddComment(reviewer, CommentKind.Rejected, body.Value, null, at);
+        Raise(new ResourceReviewDecided(Id, Working.Number, VersionStatus.Rejected, reviewer, at));
         return Result.Success();
     }
 
@@ -1017,7 +1023,7 @@ public sealed partial class Resource : AggregateRoot
         Working.Publish(by, at);
         PublishedVersion = Working.Number;
         Status = ResourceStatus.Published;
-        Raise(new ResourcePublished(Id, Working.Number, at));
+        Raise(new ResourcePublished(Id, Working.Number, by, at));
         return Result.Success();
     }
 

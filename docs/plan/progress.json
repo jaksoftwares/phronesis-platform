@@ -1,11 +1,11 @@
 {
-  "overallPercent": 39.6,
+  "overallPercent": 40.7,
   "totalWeeks": 44,
   "totals": {
-    "done": 88,
+    "done": 89,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 65
+    "todo": 64
   },
   "currentPhase": 0,
   "phases": [
@@ -561,13 +561,13 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 5,
+        "done": 6,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 5
+        "todo": 4
       },
       "total": 10,
-      "percent": 50,
+      "percent": 60,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -599,7 +599,7 @@
         {
           "id": "P5.6",
           "title": "Events: `ResourcePublished` → notifications/projections via outbox.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.7",
