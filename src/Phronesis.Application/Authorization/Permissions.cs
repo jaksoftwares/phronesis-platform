@@ -68,8 +68,11 @@ public static class Permissions
         [Description("Write learning resources as a teacher: create drafts, describe and classify them. Open once you have accepted the teacher agreement; Phronesis reviews everything before it is published.")]
         public const string Contribute = "content.contribute";
 
-        [Description("Manage learning resources: create them for Phronesis, see and edit every draft, set licences and withdraw resources. Every change is audited.")]
+        [Description("Manage learning resources: create them for Phronesis, see and edit every draft, set licences, publish or schedule approved resources and withdraw resources. Every change is audited.")]
         public const string Manage = "content.manage";
+
+        [Description("Review learning resources sent for review: take one, work through the checklist, discuss it with the author, request changes, approve or reject. Nobody reviews their own resource.")]
+        public const string Review = "content.review";
     }
 
     public static class Legal

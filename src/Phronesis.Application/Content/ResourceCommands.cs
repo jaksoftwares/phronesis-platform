@@ -201,11 +201,14 @@ internal sealed class SetResourceLicenceHandler(ResourceEditing editing) : IComm
     }
 }
 
-/// <summary>Withdraws a draft: its author discards it, or content staff withdraw it. Kept, never deleted.</summary>
+/// <summary>
+/// Withdraws a resource. Its author may withdraw it until it is first published; after that only content staff
+/// can, which also takes it out of the library. Kept, never deleted.
+/// </summary>
 [Audited("content.resource_archive")]
 public sealed record ArchiveResource(Guid Id) : ICommand<ResourceDetail>;
 
-internal sealed class ArchiveResourceHandler(ResourceEditing editing) : ICommandHandler<ArchiveResource, ResourceDetail>
+internal sealed class ArchiveResourceHandler(ResourceEditing editing, IClock clock) : ICommandHandler<ArchiveResource, ResourceDetail>
 {
     public async Task<Result<ResourceDetail>> Handle(ArchiveResource command, CancellationToken ct)
     {
@@ -215,9 +218,16 @@ internal sealed class ArchiveResourceHandler(ResourceEditing editing) : ICommand
             return found.Error;
         }
 
-        var archived = found.Value.Archive();
+        var resource = found.Value;
+        if (!editing.Access.IsStaff && resource.PublishedVersion is not null)
+        {
+            return ResourceErrors.WrongState("is published; ask a content manager to withdraw it");
+        }
+
+        var before = new { resource.Status };
+        var archived = resource.Archive(clock.UtcNow);
         return archived.IsFailure
             ? archived.Error
-            : await editing.SavedAsync("content.resource_archive", found.Value, new { Status = ResourceStatus.Draft }, new { found.Value.Status }, ct);
+            : await editing.SavedAsync("content.resource_archive", resource, before, new { resource.Status }, ct);
     }
 }

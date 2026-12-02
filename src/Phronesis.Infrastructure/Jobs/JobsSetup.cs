@@ -54,6 +54,7 @@ internal static class JobsSetup
                 o.ServerName = $"phronesis-{Environment.MachineName}";
             });
             services.AddHostedService<OutboxDispatcher>();
+            services.AddHostedService<Content.ScheduledPublisher>();
         }
 
         return services;

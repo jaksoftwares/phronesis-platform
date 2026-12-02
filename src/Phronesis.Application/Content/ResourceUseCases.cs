@@ -13,6 +13,9 @@ public interface IResourceRepository
     void Add(Resource resource);
 
     Task<Resource?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Scheduled resources whose publishing time has come.</summary>
+    Task<IReadOnlyList<Resource>> DueForPublishingAsync(DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>Where a sub-strand sits in the curriculum, for checking a resource's classification.</summary>
@@ -34,6 +37,9 @@ public interface IResourceReader
     Task<ResourceDetail?> GetAsync(Guid id, CancellationToken cancellationToken);
 
     Task<PagedResult<ResourceSummary>> ListAsync(ResourceFilter filter, PageRequest page, CancellationToken cancellationToken);
+
+    /// <summary>Versions waiting for a reviewer (oldest first) and versions in review; or only the given reviewer's.</summary>
+    Task<PagedResult<ReviewQueueItem>> ReviewQueueAsync(Guid? reviewerUserId, PageRequest page, CancellationToken cancellationToken);
 }
 
 // ---------------------------------------------------------------- read models
@@ -51,7 +57,28 @@ public sealed record ClassifiedObjective(Guid Id, Guid SubStrandId, string Text)
 public sealed record ResourceClassification(
     IReadOnlyList<int> Grades, IReadOnlyList<ClassifiedSubject> Subjects, IReadOnlyList<ClassifiedTopic> Topics, IReadOnlyList<ClassifiedObjective> Objectives, IReadOnlyList<string> Tags);
 
-public sealed record ResourceVersionView(int Number, string? ChangeNote, DateTimeOffset CreatedAt);
+public sealed record ResourcePerson(Guid Id, string Name);
+
+/// <summary>A version and its review: who reviewed it, what they confirmed, and when it was decided, scheduled or published.</summary>
+public sealed record ResourceVersionView(
+    int Number,
+    VersionStatus Status,
+    string? ChangeNote,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? SubmittedAt,
+    ResourcePerson? Reviewer,
+    DateTimeOffset? ReviewStartedAt,
+    IReadOnlyList<ContentCheck> Checks,
+    DateTimeOffset? DecidedAt,
+    DateTimeOffset? ScheduledFor,
+    DateTimeOffset? PublishedAt);
+
+public sealed record ResourceCommentView(Guid Id, int Version, ResourcePerson Author, CommentKind Kind, string Body, Guid? ReplyToId, DateTimeOffset CreatedAt);
+
+/// <summary>A version waiting for review or being reviewed.</summary>
+public sealed record ReviewQueueItem(
+    Guid Id, string Reference, ResourceType Type, string Title, ResourceStatus Status, ResourceAuthor Author, int Version,
+    IReadOnlyList<int> Grades, IReadOnlyList<string> SubjectCodes, DateTimeOffset SubmittedAt, ResourcePerson? Reviewer);
 
 public sealed record ResourceDetail(
     Guid Id,
@@ -63,7 +90,9 @@ public sealed record ResourceDetail(
     ResourceAuthor Author,
     ResourceLicenceView Licence,
     ResourceClassification Classification,
+    int? PublishedVersion,
     IReadOnlyList<ResourceVersionView> Versions,
+    IReadOnlyList<ResourceCommentView> Comments,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
 
@@ -95,6 +124,8 @@ public static class ContentErrors
 internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teachers)
 {
     public bool IsStaff => user.HasPermission(Permissions.Content.Manage);
+
+    public bool IsReviewer => user.HasPermission(Permissions.Content.Review);
 
     public Guid UserId => user.RequiredUserId;
 
@@ -131,6 +162,9 @@ internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teache
     }
 
     public bool CanSee(ResourceDetail detail) => IsStaff || detail.Author.Id == user.RequiredUserId;
+
+    /// <summary>Reviewers see resources that have been sent for review at least once; never someone's unsent draft.</summary>
+    public bool CanReview(ResourceDetail detail) => IsReviewer && detail.Versions.Any(v => v.SubmittedAt is not null);
 }
 
 // ---------------------------------------------------------------- queries

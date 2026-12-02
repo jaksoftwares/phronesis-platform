@@ -301,7 +301,7 @@ How it is enforced:
 
 **Backend**
 - [x] P5.1 Resource aggregate with versions; resource types (notes, past papers, topical questions, exercises, exams, marking schemes, videos, animations, class materials, teacher resources); multi-classification (grades, subjects, topics, objectives); tags; licensing and ownership metadata.
-- [ ] P5.2 Lifecycle: Draft → Submitted → Under review → Changes requested → Approved → Scheduled → Published → Archived; Rejected. Author ≠ reviewer; checklist; threaded comments; publish scheduling; new version of a published resource goes through review while the old version stays live.
+- [x] P5.2 Lifecycle: Draft → Submitted → Under review → Changes requested → Approved → Scheduled → Published → Archived; Rejected. Author ≠ reviewer; checklist; threaded comments; publish scheduling; new version of a published resource goes through review while the old version stays live.
 - [ ] P5.3 Access rules per resource: free, premium (entitlement key), staff-only; preview segments.
 - [ ] P5.4 Media: upload sessions, validation, private storage, processing status; signed short-lived access endpoints streaming files; PDF viewing with per-user watermark; download policy; access logging; video via external host with signed playback (O-07).
 - [ ] P5.5 Discovery: PostgreSQL full-text search with weights, trigram fuzzy matching, filters (grade, subject, topic, type, free/premium), sorting, facets; featured, recent and popular lists.

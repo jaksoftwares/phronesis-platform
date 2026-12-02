@@ -1,11 +1,11 @@
 {
-  "overallPercent": 35,
+  "overallPercent": 36.2,
   "totalWeeks": 44,
   "totals": {
-    "done": 84,
+    "done": 85,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 69
+    "todo": 68
   },
   "currentPhase": 0,
   "phases": [
@@ -561,13 +561,13 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 1,
+        "done": 2,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 9
+        "todo": 8
       },
       "total": 10,
-      "percent": 10,
+      "percent": 20,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -579,7 +579,7 @@
         {
           "id": "P5.2",
           "title": "Lifecycle: Draft → Submitted → Under review → Changes requested → Approved → Scheduled → Published → Archived; Rejected. Author ≠ reviewer; checklist; threaded comments; publish scheduling; new version of a published resource goes through review while the old version stays live.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.3",

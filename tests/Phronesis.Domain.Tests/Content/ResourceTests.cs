@@ -68,12 +68,63 @@ public sealed class ResourceTests
     public void An_archived_draft_cannot_be_changed()
     {
         var resource = Draft();
-        resource.Archive().IsSuccess.ShouldBeTrue();
+        resource.Archive(Now).IsSuccess.ShouldBeTrue();
 
         resource.Status.ShouldBe(ResourceStatus.Archived);
         resource.Describe(ResourceType.Notes, "Again", null).Error.ShouldBe(ResourceErrors.NotEditable);
         resource.Classify([7], [], [], [], []).Error.ShouldBe(ResourceErrors.NotEditable);
         resource.SetLicence(Original).Error.ShouldBe(ResourceErrors.NotEditable);
-        resource.Archive().Error.ShouldBe(ResourceErrors.NotEditable);
+        resource.Archive(Now).Error.ShouldBe(ResourceErrors.NotEditable);
+    }
+
+    private static Resource Approved(out Guid author, out Guid reviewer)
+    {
+        var resource = Draft();
+        author = resource.AuthorUserId;
+        reviewer = Guid.CreateVersion7();
+        resource.Classify([7], ["mathematics"], [], [], []).IsSuccess.ShouldBeTrue();
+        resource.Submit(author, null, Now).IsSuccess.ShouldBeTrue();
+        resource.StartReview(reviewer, Now).IsSuccess.ShouldBeTrue();
+        resource.SetChecks(reviewer, Enum.GetValues<ContentCheck>()).IsSuccess.ShouldBeTrue();
+        resource.Approve(reviewer, null, Now).IsSuccess.ShouldBeTrue();
+        return resource;
+    }
+
+    [Fact]
+    public void Only_the_author_submits_and_the_version_keeps_what_was_submitted()
+    {
+        var resource = Draft();
+        resource.Classify([7], ["mathematics"], [], [], ["fractions"]).IsSuccess.ShouldBeTrue();
+
+        resource.Submit(Guid.CreateVersion7(), null, Now).Error.ShouldBe(ResourceErrors.NotAuthor);
+        resource.Submit(resource.AuthorUserId, "First", Now).IsSuccess.ShouldBeTrue();
+
+        resource.Working.Title.ShouldBe("Cells");
+        resource.Working.Grades.ShouldBe([7]);
+        resource.Working.Tags.ShouldBe(["fractions"]);
+        resource.Describe(ResourceType.Notes, "Changed after submitting", null).Error.ShouldBe(ResourceErrors.NotEditable);
+    }
+
+    [Fact]
+    public void A_scheduled_version_is_published_only_when_due_and_replaces_the_live_one()
+    {
+        var resource = Approved(out var author, out var reviewer);
+        var publisher = Guid.CreateVersion7();
+        resource.Publish(publisher, Now).IsSuccess.ShouldBeTrue();
+        resource.DomainEvents.OfType<ResourcePublished>().Single().Version.ShouldBe(1);
+
+        resource.StartNewVersion(author, Now).IsSuccess.ShouldBeTrue();
+        resource.Submit(author, "Second", Now).IsSuccess.ShouldBeTrue();
+        resource.StartReview(reviewer, Now).IsSuccess.ShouldBeTrue();
+        resource.SetChecks(reviewer, Enum.GetValues<ContentCheck>()).IsSuccess.ShouldBeTrue();
+        resource.Approve(reviewer, null, Now).IsSuccess.ShouldBeTrue();
+        resource.Schedule(publisher, Now.AddHours(1), Now).IsSuccess.ShouldBeTrue();
+
+        resource.PublishIfDue(Now.AddMinutes(59)).ShouldBeFalse();
+        resource.PublishedVersion.ShouldBe(1);
+        resource.PublishIfDue(Now.AddHours(1)).ShouldBeTrue();
+        resource.PublishedVersion.ShouldBe(2);
+        resource.Versions.Select(v => v.Status).ShouldBe([VersionStatus.Superseded, VersionStatus.Published]);
+        resource.Working.PublishedBy.ShouldBe(publisher);
     }
 }

@@ -20,6 +20,22 @@ public sealed record ClassifyResourceRequest(
 
 public sealed record SetLicenceRequest(LicenceType Type, string RightsHolder, string? Reference, DateOnly? ExpiresOn);
 
+public sealed record SubmitResourceRequest(string? ChangeNote);
+
+/// <param name="ReplyTo">The comment this answers, if any.</param>
+public sealed record CommentRequest(string Body, Guid? ReplyTo);
+
+/// <param name="PublishAt">When to publish; leave it out to publish now.</param>
+public sealed record PublishResourceRequest(DateTimeOffset? PublishAt);
+
+public sealed record ChecksRequest(IReadOnlyList<ContentCheck> Checks);
+
+public sealed record RequestChangesRequest(string Message);
+
+public sealed record ApproveResourceRequest(string? Note);
+
+public sealed record RejectResourceRequest(string Reason);
+
 /// <summary>
 /// Learning resources. Teachers work on their own drafts under <c>/me/resources</c> (released with the
 /// <c>contributions</c> module); content staff see and manage every resource under <c>/admin/resources</c>.
@@ -59,6 +75,91 @@ internal sealed class ResourceEndpoints : IEndpointModule
                 (await handler.Handle(new SetResourceLicence(id, body.Type, body.RightsHolder, body.Reference, body.ExpiresOn), ct)).ToOk())
             .WithName("SetResourceLicence")
             .WithSummary("Record who holds the rights and on what terms Phronesis uses the resource")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        admin.MapPost("/{id:guid}/publish", async (Guid id, PublishResourceRequest body, ICommandHandler<PublishResource, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new PublishResource(id, body.PublishAt), ct)).ToOk())
+            .WithName("PublishResource")
+            .WithSummary("Publish an approved version now, or schedule it; the version it replaces stops being live")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        admin.MapPost("/{id:guid}/unschedule", async (Guid id, ICommandHandler<UnscheduleResource, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new UnscheduleResource(id), ct)).ToOk())
+            .WithName("UnscheduleResource")
+            .WithSummary("Take a scheduled version off the schedule; it stays approved")
+            .Produces<ResourceDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        var review = api.MapGroup("/admin/content-review")
+            .WithTags("Staff Console: content review")
+            .RequirePermission(Permissions.Content.Review);
+
+        review.MapGet("/", async (bool? mine, int? page, int? size, IQueryHandler<ListResourcesForReview, PagedResult<ReviewQueueItem>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListResourcesForReview(mine ?? false, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListResourcesForReview")
+            .WithSummary("The review queue: waiting for a reviewer (oldest first), then in review; or only your reviews")
+            .Produces<PageEnvelope<ReviewQueueItem>>();
+
+        review.MapGet("/{id:guid}", async (Guid id, IQueryHandler<GetResourceForReview, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetResourceForReview(id), ct)).ToOk())
+            .WithName("GetResourceForReview")
+            .WithSummary("A resource sent for review, with every version, the checklist and the conversation")
+            .Produces<ResourceDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        review.MapPost("/{id:guid}/start", async (Guid id, ICommandHandler<StartResourceReview, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new StartResourceReview(id), ct)).ToOk())
+            .WithName("StartResourceReview")
+            .WithSummary("Take a resource waiting for review. You can't take your own")
+            .Produces<ResourceDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        review.MapPut("/{id:guid}/checks", async (Guid id, ChecksRequest body, ICommandHandler<SetResourceChecks, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new SetResourceChecks(id, body.Checks ?? []), ct)).ToOk())
+            .WithName("SetResourceChecks")
+            .WithSummary("Record which checklist items you have confirmed")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        review.MapPost("/{id:guid}/comments", async (Guid id, CommentRequest body, ICommandHandler<CommentOnResource, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new CommentOnResource(id, body.Body, body.ReplyTo), ct)).ToOk())
+            .WithName("CommentOnResourceForReview")
+            .WithSummary("Add to the review conversation")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        review.MapPost("/{id:guid}/request-changes", async (Guid id, RequestChangesRequest body, ICommandHandler<RequestResourceChanges, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new RequestResourceChanges(id, body.Message), ct)).ToOk())
+            .WithName("RequestResourceChanges")
+            .WithSummary("Send the version back to its author with what to change")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        review.MapPost("/{id:guid}/approve", async (Guid id, ApproveResourceRequest body, ICommandHandler<ApproveResource, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new ApproveResource(id, body.Note), ct)).ToOk())
+            .WithName("ApproveResource")
+            .WithSummary("Approve the version once every checklist item is confirmed; content staff then publish or schedule it")
+            .Produces<ResourceDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        review.MapPost("/{id:guid}/reject", async (Guid id, RejectResourceRequest body, ICommandHandler<RejectResource, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new RejectResource(id, body.Reason), ct)).ToOk())
+            .WithName("RejectResource")
+            .WithSummary("Turn the version down, with the reason. A live earlier version stays live")
             .Produces<ResourceDetail>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -104,9 +205,34 @@ internal sealed class ResourceEndpoints : IEndpointModule
         group.MapPost("/{id:guid}/archive", async (Guid id, ICommandHandler<ArchiveResource, ResourceDetail> handler, CancellationToken ct) =>
                 (await handler.Handle(new ArchiveResource(id), ct)).ToOk())
             .WithName($"Archive{prefix}Resource")
-            .WithSummary("Withdraw a draft. It is kept, never deleted")
+            .WithSummary("Withdraw a resource. Authors can until it is first published; after that, content staff. Kept, never deleted")
             .Produces<ResourceDetail>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/submit", async (Guid id, SubmitResourceRequest body, ICommandHandler<SubmitResource, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new SubmitResource(id, body.ChangeNote), ct)).ToOk())
+            .WithName($"Submit{prefix}Resource")
+            .WithSummary("Send the working version for review. It must name at least one grade and subject")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/versions", async (Guid id, ICommandHandler<StartResourceVersion, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new StartResourceVersion(id), ct)).ToOk())
+            .WithName($"Start{prefix}ResourceVersion")
+            .WithSummary("Start the next version of a published resource; the live version stays live until the new one is published")
+            .Produces<ResourceDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/comments", async (Guid id, CommentRequest body, ICommandHandler<CommentOnResource, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new CommentOnResource(id, body.Body, body.ReplyTo), ct)).ToOk())
+            .WithName($"CommentOn{prefix}Resource")
+            .WithSummary("Add to the review conversation")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 }

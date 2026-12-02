@@ -18,14 +18,83 @@ public enum ResourceType
     TeacherResource,
 }
 
-/// <summary>Where a resource is in its life. Review and publishing states arrive with the lifecycle (P5.2).</summary>
+/// <summary>
+/// Where a resource's latest version is in its life (P5.2). A published resource whose next version is being
+/// written or reviewed shows that version's state; its live version stays published meanwhile.
+/// </summary>
 public enum ResourceStatus
 {
     /// <summary>Being written; only its author and content staff see it.</summary>
     Draft,
 
+    /// <summary>Sent for review, waiting for a reviewer.</summary>
+    Submitted,
+
+    /// <summary>A reviewer is checking it.</summary>
+    InReview,
+
+    /// <summary>The reviewer asked the author for changes; the author edits and submits again.</summary>
+    ChangesRequested,
+
+    /// <summary>Passed review; waiting to be published or scheduled.</summary>
+    Approved,
+
+    /// <summary>Will be published at a set time.</summary>
+    Scheduled,
+
+    /// <summary>Live.</summary>
+    Published,
+
+    /// <summary>Turned down in review. Final for that version.</summary>
+    Rejected,
+
     /// <summary>Withdrawn. Kept, never deleted, so references and history stay meaningful.</summary>
     Archived,
+}
+
+/// <summary>The state of one version.</summary>
+public enum VersionStatus
+{
+    Draft,
+    Submitted,
+    InReview,
+    ChangesRequested,
+    Approved,
+    Scheduled,
+    Published,
+
+    /// <summary>Was live; a newer version replaced it.</summary>
+    Superseded,
+
+    Rejected,
+}
+
+/// <summary>What a reviewer confirms before approving a version.</summary>
+public enum ContentCheck
+{
+    /// <summary>It fits the grades, subjects, sub-strands and learning outcomes it is classified under.</summary>
+    CurriculumFit,
+
+    /// <summary>Facts, working and answers are correct.</summary>
+    Accuracy,
+
+    /// <summary>Clear language, right for the learners' age and level.</summary>
+    Language,
+
+    /// <summary>The licence is right and nothing is used without permission.</summary>
+    Rights,
+
+    /// <summary>Nothing unsafe, harmful or inappropriate for children.</summary>
+    Safeguarding,
+}
+
+/// <summary>What a comment in the review conversation records.</summary>
+public enum CommentKind
+{
+    Comment,
+    ChangesRequested,
+    Approved,
+    Rejected,
 }
 
 /// <summary>On what terms Phronesis uses a resource (D-026).</summary>
@@ -85,12 +154,20 @@ public sealed record ResourceLicence(LicenceType Type, string RightsHolder, stri
 }
 
 /// <summary>
-/// One version of a resource. Version 1 is created with the resource; later versions go through review while
-/// the published one stays live (P5.2). Files and text arrive with media (P5.4).
+/// One version of a resource and its review. On submission the version keeps a copy of the resource's
+/// description and classification, so what was reviewed is exactly what is published. Files and text arrive
+/// with media (P5.4).
 /// </summary>
 public sealed class ResourceVersion : Entity
 {
     public const int MaxChangeNoteLength = 500;
+
+    private readonly List<string> _checks = [];
+    private readonly List<int> _grades = [];
+    private readonly List<string> _subjectCodes = [];
+    private readonly List<Guid> _topicIds = [];
+    private readonly List<Guid> _objectiveIds = [];
+    private readonly List<string> _tags = [];
 
     private ResourceVersion()
     {
@@ -100,6 +177,8 @@ public sealed class ResourceVersion : Entity
 
     public int Number { get; private set; }
 
+    public VersionStatus Status { get; private set; }
+
     /// <summary>What changed in this version, in the author's words.</summary>
     public string? ChangeNote { get; private set; }
 
@@ -107,13 +186,148 @@ public sealed class ResourceVersion : Entity
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    internal static ResourceVersion Start(Guid resourceId, int number, string? changeNote, Guid by, DateTimeOffset at) =>
-        new() { ResourceId = resourceId, Number = number, ChangeNote = changeNote, CreatedBy = by, CreatedAt = at };
+    public DateTimeOffset? SubmittedAt { get; private set; }
+
+    public Guid? ReviewerUserId { get; private set; }
+
+    public DateTimeOffset? ReviewStartedAt { get; private set; }
+
+    public Guid? DecidedBy { get; private set; }
+
+    public DateTimeOffset? DecidedAt { get; private set; }
+
+    public DateTimeOffset? ScheduledFor { get; private set; }
+
+    public Guid? ScheduledBy { get; private set; }
+
+    public Guid? PublishedBy { get; private set; }
+
+    public DateTimeOffset? PublishedAt { get; private set; }
+
+    public IReadOnlySet<ContentCheck> Checks => _checks.Select(Enum.Parse<ContentCheck>).ToHashSet();
+
+    // ---- the copy taken at submission (null until first submitted)
+
+    public ResourceType? Type { get; private set; }
+
+    public string? Title { get; private set; }
+
+    public string? Description { get; private set; }
+
+    public IReadOnlyList<int> Grades => _grades.AsReadOnly();
+
+    public IReadOnlyList<string> SubjectCodes => _subjectCodes.AsReadOnly();
+
+    public IReadOnlyList<Guid> TopicIds => _topicIds.AsReadOnly();
+
+    public IReadOnlyList<Guid> ObjectiveIds => _objectiveIds.AsReadOnly();
+
+    public IReadOnlyList<string> Tags => _tags.AsReadOnly();
+
+    internal static ResourceVersion Start(Guid resourceId, int number, Guid by, DateTimeOffset at) =>
+        new() { ResourceId = resourceId, Number = number, Status = VersionStatus.Draft, CreatedBy = by, CreatedAt = at };
+
+    internal void Submit(Resource from, string? changeNote, DateTimeOffset at)
+    {
+        Status = VersionStatus.Submitted;
+        ChangeNote = changeNote;
+        SubmittedAt = at;
+        ReviewerUserId = null;
+        ReviewStartedAt = null;
+        _checks.Clear();
+        Type = from.Type;
+        Title = from.Title;
+        Description = from.Description;
+        Replace(_grades, from.Grades);
+        Replace(_subjectCodes, from.SubjectCodes);
+        Replace(_topicIds, from.TopicIds);
+        Replace(_objectiveIds, from.ObjectiveIds);
+        Replace(_tags, from.Tags);
+    }
+
+    internal void StartReview(Guid reviewer, DateTimeOffset at)
+    {
+        Status = VersionStatus.InReview;
+        ReviewerUserId = reviewer;
+        ReviewStartedAt = at;
+    }
+
+    internal void SetChecks(IEnumerable<ContentCheck> checks) => Replace(_checks, checks.Distinct().Order().Select(c => c.ToString()));
+
+    internal void Decide(VersionStatus outcome, Guid by, DateTimeOffset at)
+    {
+        Status = outcome;
+        DecidedBy = by;
+        DecidedAt = at;
+    }
+
+    internal void Back(VersionStatus status) => Status = status;
+
+    internal void Schedule(Guid by, DateTimeOffset when)
+    {
+        Status = VersionStatus.Scheduled;
+        ScheduledBy = by;
+        ScheduledFor = when;
+    }
+
+    internal void Unschedule()
+    {
+        Status = VersionStatus.Approved;
+        ScheduledBy = null;
+        ScheduledFor = null;
+    }
+
+    internal void Publish(Guid by, DateTimeOffset at)
+    {
+        Status = VersionStatus.Published;
+        PublishedBy = by;
+        PublishedAt = at;
+    }
+
+    internal void Supersede() => Status = VersionStatus.Superseded;
+
+    private static void Replace<T>(List<T> list, IEnumerable<T> items)
+    {
+        var copy = items.ToList();
+        list.Clear();
+        list.AddRange(copy);
+    }
 }
 
+/// <summary>A message in a resource's review conversation, between its author and reviewers. Replies point to the comment they answer.</summary>
+public sealed class ResourceComment : Entity
+{
+    public const int MaxBodyLength = 4000;
+
+    private ResourceComment()
+    {
+    }
+
+    public Guid ResourceId { get; private set; }
+
+    public int VersionNumber { get; private set; }
+
+    public Guid AuthorUserId { get; private set; }
+
+    public CommentKind Kind { get; private set; }
+
+    public string Body { get; private set; } = string.Empty;
+
+    public Guid? ReplyToId { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    internal static ResourceComment Create(Guid resourceId, int version, Guid by, CommentKind kind, string body, Guid? replyTo, DateTimeOffset at) =>
+        new() { ResourceId = resourceId, VersionNumber = version, AuthorUserId = by, Kind = kind, Body = body, ReplyToId = replyTo, CreatedAt = at };
+}
+
+/// <summary>A version went live: learners can now find it.</summary>
+public sealed record ResourcePublished(Guid ResourceId, int Version, DateTimeOffset At) : DomainEvent(At);
+
 /// <summary>
-/// A learning resource: what it is, who made it, where it sits in the curriculum and on what terms Phronesis
-/// uses it. Classification may reach across grades and subjects (a revision pack for Grades 7–9, say).
+/// A learning resource: what it is, who made it, where it sits in the curriculum, on what terms Phronesis uses
+/// it, and its versions through review and publishing. The fields here are the working copy the author edits;
+/// each version keeps the copy it was reviewed with, and learners see the live version's copy.
 /// Curriculum references are stored as grade numbers, subject codes and sub-strand and learning-outcome IDs;
 /// the application checks them against the curriculum, since modules don't reference each other's types.
 /// </summary>
@@ -134,6 +348,7 @@ public sealed partial class Resource : AggregateRoot
     private readonly List<Guid> _objectiveIds = [];
     private readonly List<string> _tags = [];
     private readonly List<ResourceVersion> _versions = [];
+    private readonly List<ResourceComment> _comments = [];
 
     private Resource()
     {
@@ -154,6 +369,11 @@ public sealed partial class Resource : AggregateRoot
     public Guid AuthorUserId { get; private set; }
 
     public ResourceStatus Status { get; private set; }
+
+    /// <summary>The version learners see; null until first published.</summary>
+    public int? PublishedVersion { get; private set; }
+
+    public DateTimeOffset? ArchivedAt { get; private set; }
 
     public LicenceType LicenceType { get; private set; }
 
@@ -179,7 +399,13 @@ public sealed partial class Resource : AggregateRoot
 
     public IReadOnlyList<ResourceVersion> Versions => _versions.AsReadOnly();
 
-    public bool IsEditable => Status == ResourceStatus.Draft;
+    public IReadOnlyList<ResourceComment> Comments => _comments.AsReadOnly();
+
+    /// <summary>The newest version: the one being written, reviewed or (if nothing newer) live.</summary>
+    public ResourceVersion Working => _versions.MaxBy(v => v.Number)!;
+
+    /// <summary>The author may change it: a draft, or a version sent back for changes.</summary>
+    public bool IsEditable => Status is ResourceStatus.Draft or ResourceStatus.ChangesRequested;
 
     public static Result<Resource> Draft(Guid authorUserId, ResourceType type, string? title, string? description, ResourceLicence licence, DateTimeOffset at)
     {
@@ -197,7 +423,7 @@ public sealed partial class Resource : AggregateRoot
         }
 
         resource.ApplyLicence(licence);
-        resource._versions.Add(ResourceVersion.Start(resource.Id, 1, null, authorUserId, at));
+        resource._versions.Add(ResourceVersion.Start(resource.Id, 1, authorUserId, at));
         return resource;
     }
 
@@ -305,20 +531,276 @@ public sealed partial class Resource : AggregateRoot
         return Result.Success();
     }
 
-    /// <summary>Withdraws a draft. Published resources are withdrawn through the lifecycle (P5.2).</summary>
-    public Result Archive()
+    // ---------------------------------------------------------------- review
+
+    /// <summary>The author sends the working version for review. It must name at least one grade and subject.</summary>
+    public Result Submit(Guid by, string? changeNote, DateTimeOffset at)
     {
-        if (Status != ResourceStatus.Draft)
+        if (by != AuthorUserId)
+        {
+            return Result.Failure(ResourceErrors.NotAuthor);
+        }
+
+        if (!IsEditable)
+        {
+            return Result.Failure(ResourceErrors.NotEditable);
+        }
+
+        var note = string.IsNullOrWhiteSpace(changeNote) ? null : changeNote.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (_grades.Count == 0 || _subjectCodes.Count == 0)
+        {
+            errors["classification"] = ["Choose at least one grade and subject before sending it for review."];
+        }
+
+        if (note is { Length: > ResourceVersion.MaxChangeNoteLength })
+        {
+            errors["changeNote"] = [$"Keep the note to {ResourceVersion.MaxChangeNoteLength} characters."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return Result.Failure(new ValidationError(errors));
+        }
+
+        Working.Submit(this, note, at);
+        Status = ResourceStatus.Submitted;
+        return Result.Success();
+    }
+
+    /// <summary>A reviewer takes the submitted version. Nobody reviews their own resource.</summary>
+    public Result StartReview(Guid reviewer, DateTimeOffset at)
+    {
+        if (reviewer == AuthorUserId)
+        {
+            return Result.Failure(ResourceErrors.OwnResource);
+        }
+
+        if (Status != ResourceStatus.Submitted)
+        {
+            return Result.Failure(ResourceErrors.WrongState("isn't waiting for a reviewer"));
+        }
+
+        Working.StartReview(reviewer, at);
+        Status = ResourceStatus.InReview;
+        return Result.Success();
+    }
+
+    public Result SetChecks(Guid reviewer, IEnumerable<ContentCheck> checks)
+    {
+        ArgumentNullException.ThrowIfNull(checks);
+        var mine = YourReview(reviewer);
+        if (mine.IsFailure)
+        {
+            return mine;
+        }
+
+        var list = checks.ToList();
+        if (list.Any(c => !Enum.IsDefined(c)))
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["checks"] = ["Choose items from the checklist."] }));
+        }
+
+        Working.SetChecks(list);
+        return Result.Success();
+    }
+
+    public Result RequestChanges(Guid reviewer, string? message, DateTimeOffset at)
+    {
+        var mine = YourReview(reviewer);
+        var body = Body(message, "message", "Tell the author what to change.");
+        if (mine.IsFailure || body.IsFailure)
+        {
+            return mine.IsFailure ? mine : Result.Failure(body.Error!);
+        }
+
+        Working.Back(VersionStatus.ChangesRequested);
+        Status = ResourceStatus.ChangesRequested;
+        AddComment(reviewer, CommentKind.ChangesRequested, body.Value, null, at);
+        return Result.Success();
+    }
+
+    /// <summary>Approves the version once every checklist item is confirmed. It is then published or scheduled.</summary>
+    public Result Approve(Guid reviewer, string? note, DateTimeOffset at)
+    {
+        var mine = YourReview(reviewer);
+        if (mine.IsFailure)
+        {
+            return mine;
+        }
+
+        if (!Enum.GetValues<ContentCheck>().All(Working.Checks.Contains))
+        {
+            return Result.Failure(ResourceErrors.ChecklistIncomplete);
+        }
+
+        Working.Decide(VersionStatus.Approved, reviewer, at);
+        Status = ResourceStatus.Approved;
+        if (!string.IsNullOrWhiteSpace(note))
+        {
+            var body = Body(note, "note", string.Empty);
+            if (body.IsFailure)
+            {
+                return Result.Failure(body.Error);
+            }
+
+            AddComment(reviewer, CommentKind.Approved, body.Value, null, at);
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>Turns the version down, with the reason. A live earlier version stays live.</summary>
+    public Result Reject(Guid reviewer, string? reason, DateTimeOffset at)
+    {
+        var mine = YourReview(reviewer);
+        var body = Body(reason, "reason", "Give the reason, so the author understands.");
+        if (mine.IsFailure || body.IsFailure)
+        {
+            return mine.IsFailure ? mine : Result.Failure(body.Error!);
+        }
+
+        Working.Decide(VersionStatus.Rejected, reviewer, at);
+        Status = PublishedVersion is null ? ResourceStatus.Rejected : ResourceStatus.Published;
+        AddComment(reviewer, CommentKind.Rejected, body.Value, null, at);
+        return Result.Success();
+    }
+
+    /// <summary>A message in the review conversation, from the author or a reviewer (the caller checks who may write).</summary>
+    public Result Comment(Guid by, string? text, Guid? replyTo, DateTimeOffset at)
+    {
+        if (Status == ResourceStatus.Archived)
+        {
+            return Result.Failure(ResourceErrors.WrongState("is archived"));
+        }
+
+        if (replyTo is { } parent && _comments.All(c => c.Id != parent))
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["replyTo"] = ["Reply to a comment on this resource."] }));
+        }
+
+        var body = Body(text, "body", "Write your comment.");
+        if (body.IsFailure)
+        {
+            return Result.Failure(body.Error);
+        }
+
+        AddComment(by, CommentKind.Comment, body.Value, replyTo, at);
+        return Result.Success();
+    }
+
+    // ---------------------------------------------------------------- publishing
+
+    public Result Publish(Guid by, DateTimeOffset at)
+    {
+        if (Status is not (ResourceStatus.Approved or ResourceStatus.Scheduled))
+        {
+            return Result.Failure(ResourceErrors.WrongState("hasn't been approved"));
+        }
+
+        if (PublishedVersion is { } live)
+        {
+            _versions.Single(v => v.Number == live).Supersede();
+        }
+
+        Working.Publish(by, at);
+        PublishedVersion = Working.Number;
+        Status = ResourceStatus.Published;
+        Raise(new ResourcePublished(Id, Working.Number, at));
+        return Result.Success();
+    }
+
+    public Result Schedule(Guid by, DateTimeOffset when, DateTimeOffset now)
+    {
+        if (Status is not (ResourceStatus.Approved or ResourceStatus.Scheduled))
+        {
+            return Result.Failure(ResourceErrors.WrongState("hasn't been approved"));
+        }
+
+        if (when <= now)
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["publishAt"] = ["Choose a time in the future, or publish now."] }));
+        }
+
+        Working.Schedule(by, when);
+        Status = ResourceStatus.Scheduled;
+        return Result.Success();
+    }
+
+    public Result Unschedule()
+    {
+        if (Status != ResourceStatus.Scheduled)
+        {
+            return Result.Failure(ResourceErrors.WrongState("isn't scheduled"));
+        }
+
+        Working.Unschedule();
+        Status = ResourceStatus.Approved;
+        return Result.Success();
+    }
+
+    /// <summary>Publishes a scheduled version whose time has come, as the person who scheduled it.</summary>
+    public bool PublishIfDue(DateTimeOffset now) =>
+        Status == ResourceStatus.Scheduled && Working.ScheduledFor <= now && Publish(Working.ScheduledBy!.Value, now).IsSuccess;
+
+    /// <summary>
+    /// Starts the next version of a published resource from its current copy. The published version stays live
+    /// until the new one is approved and published.
+    /// </summary>
+    public Result StartNewVersion(Guid by, DateTimeOffset at)
+    {
+        if (Status != ResourceStatus.Published)
+        {
+            return Result.Failure(ResourceErrors.WrongState("isn't published, so its current version can still be changed"));
+        }
+
+        _versions.Add(ResourceVersion.Start(Id, Working.Number + 1, by, at));
+        Status = ResourceStatus.Draft;
+        return Result.Success();
+    }
+
+    /// <summary>Withdraws the resource, including from learners if it was live. Kept, never deleted.</summary>
+    public Result Archive(DateTimeOffset at)
+    {
+        if (Status == ResourceStatus.Archived)
         {
             return Result.Failure(ResourceErrors.NotEditable);
         }
 
         Status = ResourceStatus.Archived;
+        ArchivedAt = at;
         return Result.Success();
     }
 
     /// <summary>Tags are compared in lower case with single spaces, so "Past Papers" and "past  papers" are one tag.</summary>
     public static string NormalizeTag(string? tag) => string.Join(' ', (tag ?? string.Empty).Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private Result YourReview(Guid reviewer)
+    {
+        if (Status != ResourceStatus.InReview)
+        {
+            return Result.Failure(ResourceErrors.WrongState("isn't in review"));
+        }
+
+        return Working.ReviewerUserId == reviewer ? Result.Success() : Result.Failure(ResourceErrors.NotYourReview);
+    }
+
+    private static Result<string> Body(string? text, string field, string missing)
+    {
+        var t = text?.Trim() ?? string.Empty;
+        if (t.Length == 0 || t.Length > ResourceComment.MaxBodyLength)
+        {
+            return Result.Failure<string>(new ValidationError(new Dictionary<string, string[]>
+            {
+                [field] = [t.Length == 0 ? missing : $"Keep it to {ResourceComment.MaxBodyLength} characters."],
+            }));
+        }
+
+        return t;
+    }
+
+    private void AddComment(Guid by, CommentKind kind, string body, Guid? replyTo, DateTimeOffset at) =>
+        _comments.Add(ResourceComment.Create(Id, Working.Number, by, kind, body, replyTo, at));
 
     private void ApplyLicence(ResourceLicence licence)
     {
@@ -340,5 +822,15 @@ public sealed partial class Resource : AggregateRoot
 
 public static class ResourceErrors
 {
-    public static readonly Error NotEditable = Error.Conflict("content.not_editable", "Only a draft can be changed.");
+    public static readonly Error NotEditable = Error.Conflict("content.not_editable", "Only a draft, or a version sent back for changes, can be changed.");
+
+    public static readonly Error NotAuthor = Error.Conflict("content.not_author", "Only the resource's author can send it for review.");
+
+    public static readonly Error OwnResource = Error.Conflict("content.own_resource", "You can't review your own resource. Another reviewer must take it.");
+
+    public static readonly Error NotYourReview = Error.Conflict("content.not_your_review", "Another reviewer is reviewing this resource.");
+
+    public static readonly Error ChecklistIncomplete = Error.Conflict("content.checklist_incomplete", "Confirm every item on the checklist before approving.");
+
+    public static Error WrongState(string why) => Error.Conflict("content.wrong_state", $"This resource {why}.");
 }

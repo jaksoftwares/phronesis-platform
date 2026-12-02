@@ -59,6 +59,7 @@ public static class AuthorizationMatrix
 
     private static readonly RoleDefinition[] CurriculumManage = [Roles.SuperAdmin, Roles.ContentManager];
     private static readonly RoleDefinition[] ContentManage = [Roles.SuperAdmin, Roles.ContentManager];
+    private static readonly RoleDefinition[] ContentReview = [Roles.SuperAdmin, Roles.AcademicReviewer];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -226,6 +227,22 @@ public static class AuthorizationMatrix
         Staff("PUT", "/api/v1/admin/resources/{id:guid}/classification", $"/api/v1/admin/resources/{Nobody}/classification", ContentManage, body: new { }),
         Staff("POST", "/api/v1/admin/resources/{id:guid}/archive", $"/api/v1/admin/resources/{Nobody}/archive", ContentManage),
         Staff("PUT", "/api/v1/admin/resources/{id:guid}/licence", $"/api/v1/admin/resources/{Nobody}/licence", ContentManage, body: new { type = "PhronesisOriginal", rightsHolder = "" }),
+        Staff("POST", "/api/v1/me/resources/{id:guid}/submit", $"/api/v1/me/resources/{Nobody}/submit", [Roles.Teacher], body: new { }),
+        Staff("POST", "/api/v1/me/resources/{id:guid}/versions", $"/api/v1/me/resources/{Nobody}/versions", [Roles.Teacher]),
+        Staff("POST", "/api/v1/me/resources/{id:guid}/comments", $"/api/v1/me/resources/{Nobody}/comments", [Roles.Teacher], body: new { body = "" }),
+        Staff("POST", "/api/v1/admin/resources/{id:guid}/submit", $"/api/v1/admin/resources/{Nobody}/submit", ContentManage, body: new { }),
+        Staff("POST", "/api/v1/admin/resources/{id:guid}/versions", $"/api/v1/admin/resources/{Nobody}/versions", ContentManage),
+        Staff("POST", "/api/v1/admin/resources/{id:guid}/comments", $"/api/v1/admin/resources/{Nobody}/comments", ContentManage, body: new { body = "" }),
+        Staff("POST", "/api/v1/admin/resources/{id:guid}/publish", $"/api/v1/admin/resources/{Nobody}/publish", ContentManage, body: new { }),
+        Staff("POST", "/api/v1/admin/resources/{id:guid}/unschedule", $"/api/v1/admin/resources/{Nobody}/unschedule", ContentManage),
+        Staff("GET", "/api/v1/admin/content-review/", "/api/v1/admin/content-review", ContentReview),
+        Staff("GET", "/api/v1/admin/content-review/{id:guid}", $"/api/v1/admin/content-review/{Nobody}", ContentReview),
+        Staff("POST", "/api/v1/admin/content-review/{id:guid}/start", $"/api/v1/admin/content-review/{Nobody}/start", ContentReview),
+        Staff("PUT", "/api/v1/admin/content-review/{id:guid}/checks", $"/api/v1/admin/content-review/{Nobody}/checks", ContentReview, body: new { checks = Array.Empty<string>() }),
+        Staff("POST", "/api/v1/admin/content-review/{id:guid}/comments", $"/api/v1/admin/content-review/{Nobody}/comments", ContentReview, body: new { body = "" }),
+        Staff("POST", "/api/v1/admin/content-review/{id:guid}/request-changes", $"/api/v1/admin/content-review/{Nobody}/request-changes", ContentReview, body: new { message = "" }),
+        Staff("POST", "/api/v1/admin/content-review/{id:guid}/approve", $"/api/v1/admin/content-review/{Nobody}/approve", ContentReview, body: new { }),
+        Staff("POST", "/api/v1/admin/content-review/{id:guid}/reject", $"/api/v1/admin/content-review/{Nobody}/reject", ContentReview, body: new { reason = "" }),
 
         // Access: roles and permissions
         Staff("GET", "/api/v1/admin/roles", "/api/v1/admin/roles", [Roles.SuperAdmin, Roles.Admin]),

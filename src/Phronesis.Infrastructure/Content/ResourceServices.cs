@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Academic;
 using Phronesis.Application.Content;
@@ -15,7 +18,12 @@ internal sealed class EfResourceRepository(PhronesisDbContext db) : IResourceRep
     public void Add(Resource resource) => db.Add(resource);
 
     public Task<Resource?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Set<Resource>().Include(r => r.Versions).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        db.Set<Resource>().Include(r => r.Versions).Include(r => r.Comments).AsSplitQuery().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Resource>> DueForPublishingAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        await db.Set<Resource>().Include(r => r.Versions).AsSplitQuery()
+            .Where(r => r.Status == ResourceStatus.Scheduled && r.Versions.Any(v => v.Status == VersionStatus.Scheduled && v.ScheduledFor <= now))
+            .ToListAsync(cancellationToken);
 }
 
 /// <summary>Reads the curriculum's tables to check where sub-strands and learning outcomes sit.</summary>
@@ -41,13 +49,17 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
 {
     public async Task<ResourceDetail?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
-        var resource = await db.Set<Resource>().AsNoTracking().Include(r => r.Versions).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        var resource = await db.Set<Resource>().AsNoTracking().Include(r => r.Versions).Include(r => r.Comments).AsSplitQuery()
+            .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
         if (resource is null)
         {
             return null;
         }
 
-        var names = await AuthorNamesAsync([resource.AuthorUserId], cancellationToken);
+        var people = resource.Versions.Where(v => v.ReviewerUserId is not null).Select(v => v.ReviewerUserId!.Value)
+            .Concat(resource.Comments.Select(c => c.AuthorUserId)).Append(resource.AuthorUserId).Distinct().ToList();
+        var names = await AuthorNamesAsync(people, cancellationToken);
+        ResourcePerson Person(Guid userId) => new(userId, names.GetValueOrDefault(userId, string.Empty));
         var snapshot = await catalogue.CurrentAsync(cancellationToken);
         var topicIds = resource.TopicIds.ToList();
         var topics = await (from sub in db.Set<SubStrand>()
@@ -82,7 +94,12 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
             new ResourceAuthor(resource.AuthorUserId, names.GetValueOrDefault(resource.AuthorUserId, string.Empty)),
             new ResourceLicenceView(resource.LicenceType, resource.RightsHolder, resource.LicenceReference, resource.LicenceExpiresOn),
             classification,
-            resource.Versions.OrderBy(v => v.Number).Select(v => new ResourceVersionView(v.Number, v.ChangeNote, v.CreatedAt)).ToList(),
+            resource.PublishedVersion,
+            resource.Versions.OrderBy(v => v.Number).Select(v => new ResourceVersionView(
+                v.Number, v.Status, v.ChangeNote, v.CreatedAt, v.SubmittedAt, v.ReviewerUserId is { } r ? Person(r) : null, v.ReviewStartedAt,
+                v.Checks.Order().ToList(), v.DecidedAt, v.ScheduledFor, v.PublishedAt)).ToList(),
+            resource.Comments.OrderBy(c => c.CreatedAt).Select(c => new ResourceCommentView(
+                c.Id, c.VersionNumber, Person(c.AuthorUserId), c.Kind, c.Body, c.ReplyToId, c.CreatedAt)).ToList(),
             resource.CreatedAt,
             resource.UpdatedAt);
     }
@@ -135,6 +152,35 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
         return new PagedResult<ResourceSummary>(items, page.Page, page.Size, total);
     }
 
+    public async Task<PagedResult<ReviewQueueItem>> ReviewQueueAsync(Guid? reviewerUserId, PageRequest page, CancellationToken cancellationToken)
+    {
+        var query = from r in db.Set<Resource>().AsNoTracking()
+                    from v in db.Set<ResourceVersion>().AsNoTracking()
+                    where v.ResourceId == r.Id && v.Number == db.Set<ResourceVersion>().Where(x => x.ResourceId == r.Id).Max(x => x.Number)
+                    select new { r, v };
+        query = reviewerUserId is { } reviewer
+            ? query.Where(x => x.r.Status == ResourceStatus.InReview && x.v.ReviewerUserId == reviewer)
+            : query.Where(x => x.r.Status == ResourceStatus.Submitted || x.r.Status == ResourceStatus.InReview);
+
+        var total = await query.LongCountAsync(cancellationToken);
+        var rows = await query
+            .OrderBy(x => x.r.Status == ResourceStatus.Submitted ? 0 : 1).ThenBy(x => x.v.SubmittedAt)
+            .Skip(page.Skip).Take(page.Size)
+            .Select(x => new
+            {
+                x.r.Id, x.r.Number, x.r.Type, Title = x.v.Title ?? x.r.Title, x.r.Status, x.r.AuthorUserId, Version = x.v.Number,
+                x.v.Grades, x.v.SubjectCodes, x.v.SubmittedAt, x.v.ReviewerUserId,
+            })
+            .ToListAsync(cancellationToken);
+        var ids = rows.Select(r => r.AuthorUserId).Concat(rows.Where(r => r.ReviewerUserId != null).Select(r => r.ReviewerUserId!.Value)).Distinct().ToList();
+        var names = await AuthorNamesAsync(ids, cancellationToken);
+        var items = rows.Select(r => new ReviewQueueItem(
+            r.Id, $"R{r.Number:D6}", r.Type, r.Title, r.Status, new ResourceAuthor(r.AuthorUserId, names.GetValueOrDefault(r.AuthorUserId, string.Empty)),
+            r.Version, r.Grades.ToList(), r.SubjectCodes.ToList(), r.SubmittedAt!.Value,
+            r.ReviewerUserId is { } rv ? new ResourcePerson(rv, names.GetValueOrDefault(rv, string.Empty)) : null)).ToList();
+        return new PagedResult<ReviewQueueItem>(items, page.Page, page.Size, total);
+    }
+
     private async Task<Dictionary<Guid, string>> AuthorNamesAsync(List<Guid> ids, CancellationToken cancellationToken) =>
         await db.Set<User>().AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
 
@@ -159,6 +205,7 @@ internal sealed class ResourceConfiguration : IEntityTypeConfiguration<Resource>
         builder.Ignore(r => r.Reference);
         builder.Ignore(r => r.Licence);
         builder.Ignore(r => r.IsEditable);
+        builder.Ignore(r => r.Working);
         builder.Property(r => r.Type).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.LicenceType).HasConversion<string>().HasMaxLength(30);
@@ -175,6 +222,8 @@ internal sealed class ResourceConfiguration : IEntityTypeConfiguration<Resource>
         builder.PrimitiveCollection(r => r.Tags).HasField("_tags").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("tags");
         builder.HasMany(r => r.Versions).WithOne().HasForeignKey(v => v.ResourceId).OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(r => r.Versions).HasField("_versions").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(r => r.Comments).WithOne().HasForeignKey(c => c.ResourceId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(r => r.Comments).HasField("_comments").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 
@@ -186,5 +235,64 @@ internal sealed class ResourceVersionConfiguration : IEntityTypeConfiguration<Re
         builder.HasKey(v => v.Id);
         builder.HasIndex(v => new { v.ResourceId, v.Number }).IsUnique();
         builder.Property(v => v.ChangeNote).HasMaxLength(ResourceVersion.MaxChangeNoteLength);
+        builder.Property(v => v.Status).HasConversion<string>().HasMaxLength(30);
+        builder.Property(v => v.Type).HasConversion<string>().HasMaxLength(30);
+        builder.Property(v => v.Title).HasMaxLength(Resource.MaxTitleLength);
+        builder.Property(v => v.Description).HasMaxLength(Resource.MaxDescriptionLength);
+        builder.HasIndex(v => new { v.Status, v.ScheduledFor });
+        builder.Ignore(v => v.Checks);
+        builder.PrimitiveCollection<List<string>>("_checks").HasColumnName("checks");
+        builder.PrimitiveCollection(v => v.Grades).HasField("_grades").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("grades");
+        builder.PrimitiveCollection(v => v.SubjectCodes).HasField("_subjectCodes").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("subject_codes");
+        builder.PrimitiveCollection(v => v.TopicIds).HasField("_topicIds").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("topic_ids");
+        builder.PrimitiveCollection(v => v.ObjectiveIds).HasField("_objectiveIds").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("objective_ids");
+        builder.PrimitiveCollection(v => v.Tags).HasField("_tags").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("tags");
     }
+}
+
+internal sealed class ResourceCommentConfiguration : IEntityTypeConfiguration<ResourceComment>
+{
+    public void Configure(EntityTypeBuilder<ResourceComment> builder)
+    {
+        builder.ToTable("resource_comments", Schemas.Content);
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Kind).HasConversion<string>().HasMaxLength(30);
+        builder.Property(c => c.Body).HasMaxLength(ResourceComment.MaxBodyLength);
+        builder.HasIndex(c => new { c.ResourceId, c.CreatedAt });
+    }
+}
+
+/// <summary>Publishes scheduled resources when their time comes. Runs with the background jobs, once a minute.</summary>
+internal sealed partial class ScheduledPublisher(IServiceScopeFactory scopes, ILogger<ScheduledPublisher> logger) : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(Interval);
+        do
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<PublishDueResources, int>>();
+                var result = await handler.Handle(new PublishDueResources(), stoppingToken);
+                if (result is { IsSuccess: true, Value: > 0 })
+                {
+                    LogPublished(result.Value);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogFailed(ex);
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Published {Count} scheduled resources")]
+    private partial void LogPublished(int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Publishing scheduled resources failed")]
+    private partial void LogFailed(Exception exception);
 }

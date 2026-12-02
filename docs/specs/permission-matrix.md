@@ -28,7 +28,8 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | |
 | `content.contribute` | Write learning resources as a teacher: create drafts, describe and classify them. Open once you have accepted the teacher agreement; Phronesis reviews everything before it is published. | | | | | | | | ✓ | | |
-| `content.manage` | Manage learning resources: create them for Phronesis, see and edit every draft, set licences and withdraw resources. Every change is audited. | ✓ | | | | ✓ | | | | | |
+| `content.manage` | Manage learning resources: create them for Phronesis, see and edit every draft, set licences, publish or schedule approved resources and withdraw resources. Every change is audited. | ✓ | | | | ✓ | | | | | |
+| `content.review` | Review learning resources sent for review: take one, work through the checklist, discuss it with the author, request changes, approve or reject. Nobody reviews their own resource. | ✓ | | | ✓ | | | | | | |
 | `curriculum.manage` | Edit the curriculum: levels, grades, subjects, strands, sub-strands and learning outcomes; import and export it. Every change is audited. | ✓ | | | | ✓ | | | | | |
 | `guardian.links` | Link learners to your account, with consent, and manage those links. | | | | | | | | | | ✓ |
 | `guardian.profile` | Keep your own parent or guardian details up to date: county and phone number. | | | | | | | | | | ✓ |

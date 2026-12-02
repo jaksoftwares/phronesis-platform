@@ -62,7 +62,7 @@ public static class Roles
         "Reviews teacher applications and learning content.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Teachers.Review]);
+        [Authorization.Permissions.Content.Review, Authorization.Permissions.Teachers.Review]);
 
     public static readonly RoleDefinition ContentManager = new(
         "content_manager",
