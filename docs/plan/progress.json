@@ -1,11 +1,11 @@
 {
-  "overallPercent": 43,
+  "overallPercent": 44.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 91,
+    "done": 92,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 62
+    "todo": 61
   },
   "currentPhase": 0,
   "phases": [
@@ -561,13 +561,13 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 8,
+        "done": 9,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 2
+        "todo": 1
       },
       "total": 10,
-      "percent": 80,
+      "percent": 90,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -614,7 +614,7 @@
         {
           "id": "P5.F2",
           "title": "Review queue and review screen (side-by-side preview, checklist, comments, decision).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.F3",
