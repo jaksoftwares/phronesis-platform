@@ -5772,6 +5772,68 @@
         }
       }
     },
+    "/api/v1/admin/resources/{id}/featured": {
+      "put": {
+        "tags": [
+          "Staff Console: resources"
+        ],
+        "summary": "Feature a resource in the library (shown once published), or stop featuring it",
+        "operationId": "SetResourceFeatured",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeaturedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/resources/{id}/publish": {
       "post": {
         "tags": [
@@ -5889,6 +5951,183 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/search": {
+      "get": {
+        "tags": [
+          "Library"
+        ],
+        "summary": "Search published resources: words in titles, descriptions and tags (spelling mistakes tolerated), filters by grade, subject, sub-strand, type and access, sorting, and result counts per filter value",
+        "operationId": "SearchLibrary",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ResourceType"
+            }
+          },
+          {
+            "name": "access",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/AccessLevel"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/LibrarySort"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibrarySearchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/lists/{list}": {
+      "get": {
+        "tags": [
+          "Library"
+        ],
+        "summary": "Featured, recently published or popular resources (most opened in the last 30 days), optionally for a grade or subject",
+        "operationId": "GetLibraryList",
+        "parameters": [
+          {
+            "name": "list",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/LibraryList"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LibraryCard"
+                  }
                 }
               }
             }
@@ -8465,6 +8704,26 @@
           }
         }
       },
+      "FacetCount": {
+        "required": [
+          "value",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "FeatureFlagResponse": {
         "required": [
           "key",
@@ -8506,6 +8765,17 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "FeaturedRequest": {
+        "required": [
+          "featured"
+        ],
+        "type": "object",
+        "properties": {
+          "featured": {
+            "type": "boolean"
           }
         }
       },
@@ -9265,6 +9535,115 @@
           }
         }
       },
+      "LibraryCard": {
+        "required": [
+          "id",
+          "reference",
+          "type",
+          "title",
+          "summary",
+          "author",
+          "grades",
+          "subjects",
+          "publishedAt",
+          "featured",
+          "access"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/ResourceAuthor"
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassifiedSubject"
+            }
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "access": {
+            "$ref": "#/components/schemas/AccessDecision"
+          }
+        }
+      },
+      "LibraryFacets": {
+        "required": [
+          "types",
+          "grades",
+          "subjects",
+          "access"
+        ],
+        "type": "object",
+        "properties": {
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetCount"
+            }
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetCount"
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetCount"
+            }
+          },
+          "access": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetCount"
+            }
+          }
+        }
+      },
+      "LibraryList": {
+        "enum": [
+          "Featured",
+          "Recent",
+          "Popular"
+        ]
+      },
       "LibraryResource": {
         "required": [
           "id",
@@ -9321,6 +9700,60 @@
             "$ref": "#/components/schemas/AccessDecision"
           }
         }
+      },
+      "LibrarySearchResult": {
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total",
+          "facets"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryCard"
+            }
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "size": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "facets": {
+            "$ref": "#/components/schemas/LibraryFacets"
+          }
+        }
+      },
+      "LibrarySort": {
+        "enum": [
+          "Relevance",
+          "Newest",
+          "Popular",
+          "Title",
+          null
+        ]
       },
       "LicenceType": {
         "enum": [
@@ -10483,6 +10916,7 @@
           "author",
           "licence",
           "access",
+          "featuredAt",
           "classification",
           "publishedVersion",
           "versions",
@@ -10522,6 +10956,13 @@
           },
           "access": {
             "$ref": "#/components/schemas/ResourceAccessSettings"
+          },
+          "featuredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "classification": {
             "$ref": "#/components/schemas/ResourceClassification"

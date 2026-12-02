@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Content.IResourceRepository, Content.EfResourceRepository>();
         services.AddScoped<Application.Content.IClassificationLookup, Content.EfClassificationLookup>();
         services.AddScoped<Application.Content.IResourceReader, Content.EfResourceReader>();
+        services.AddScoped<Application.Content.ILibraryIndex, Content.LibraryIndex>();
         services.AddScoped<Application.Content.IEntitlements, Content.PlanEntitlements>();
         services.AddSingleton<Application.Content.IPdfDocuments, Content.PdfSharpDocuments>();
         services.AddOptions<Content.BunnyStreamOptions>().BindConfiguration(Content.BunnyStreamOptions.Section);

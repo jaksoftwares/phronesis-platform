@@ -103,6 +103,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
             new ResourceAuthor(resource.AuthorUserId, names.GetValueOrDefault(resource.AuthorUserId, string.Empty)),
             new ResourceLicenceView(resource.LicenceType, resource.RightsHolder, resource.LicenceReference, resource.LicenceExpiresOn),
             new ResourceAccessSettings(resource.Access, resource.PreviewPages),
+            resource.FeaturedAt,
             classification,
             resource.PublishedVersion,
             resource.Versions.OrderBy(v => v.Number).Select(v => new ResourceVersionView(
@@ -295,6 +296,22 @@ internal sealed class ResourceVersionConfiguration : IEntityTypeConfiguration<Re
         builder.Property(v => v.Title).HasMaxLength(Resource.MaxTitleLength);
         builder.Property(v => v.Description).HasMaxLength(Resource.MaxDescriptionLength);
         builder.HasIndex(v => new { v.Status, v.ScheduledFor });
+
+        // Library search (P5.5): a stored, weighted text vector (title A, description B and C; English stems and
+        // plain words), trigram matching on titles for spelling mistakes, and array indexes for the filters.
+        builder.Property<NpgsqlTypes.NpgsqlTsVector>("SearchVector")
+            .HasColumnName("search_vector")
+            .HasComputedColumnSql(
+                "setweight(to_tsvector('english'::regconfig, coalesce(title, '')), 'A') || " +
+                "setweight(to_tsvector('simple'::regconfig, coalesce(title, '')), 'A') || " +
+                "setweight(to_tsvector('english'::regconfig, coalesce(description, '')), 'B') || " +
+                "setweight(to_tsvector('simple'::regconfig, coalesce(description, '')), 'C')",
+                stored: true);
+        builder.HasIndex("SearchVector").HasMethod("gin");
+        builder.HasIndex(v => v.Title).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_resource_versions_title_trgm");
+        builder.HasIndex(v => v.Grades).HasMethod("gin");
+        builder.HasIndex(v => v.SubjectCodes).HasMethod("gin");
+        builder.HasIndex(v => v.TopicIds).HasMethod("gin");
         builder.Ignore(v => v.Checks);
         builder.Ignore(v => v.File);
         builder.Ignore(v => v.PreviewClipSeconds);

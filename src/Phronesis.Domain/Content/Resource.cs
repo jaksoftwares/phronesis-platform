@@ -539,6 +539,9 @@ public sealed partial class Resource : AggregateRoot
 
     public DateTimeOffset? ArchivedAt { get; private set; }
 
+    /// <summary>When content staff featured it in the library; null when not featured.</summary>
+    public DateTimeOffset? FeaturedAt { get; private set; }
+
     public const int MaxPreviewPages = 20;
 
     /// <summary>The longest preview clip of a premium video.</summary>
@@ -729,6 +732,18 @@ public sealed partial class Resource : AggregateRoot
 
         Access = access;
         PreviewPages = access == AccessLevel.Premium ? previewPages : null;
+        return Result.Success();
+    }
+
+    /// <summary>Features the resource in the library (it shows there once published), or stops featuring it.</summary>
+    public Result SetFeatured(bool featured, DateTimeOffset at)
+    {
+        if (Status == ResourceStatus.Archived)
+        {
+            return Result.Failure(ResourceErrors.WrongState("is archived"));
+        }
+
+        FeaturedAt = featured ? FeaturedAt ?? at : null;
         return Result.Success();
     }
 

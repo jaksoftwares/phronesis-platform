@@ -116,6 +116,7 @@ public sealed record ResourceDetail(
     ResourceAuthor Author,
     ResourceLicenceView Licence,
     ResourceAccessSettings Access,
+    DateTimeOffset? FeaturedAt,
     ResourceClassification Classification,
     int? PublishedVersion,
     IReadOnlyList<ResourceVersionView> Versions,

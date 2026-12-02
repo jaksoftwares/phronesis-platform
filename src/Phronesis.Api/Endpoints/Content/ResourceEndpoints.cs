@@ -29,6 +29,8 @@ public sealed record SetAccessRequest(AccessLevel Access, int? PreviewPages);
 /// <param name="Kind">The lesson video, or the short preview clip of a premium one.</param>
 public sealed record StartVideoUploadRequest(VideoKind Kind);
 
+public sealed record FeaturedRequest(bool Featured);
+
 /// <param name="ReplyTo">The comment this answers, if any.</param>
 public sealed record CommentRequest(string Body, Guid? ReplyTo);
 
@@ -111,6 +113,39 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .WithSummary("A published resource as learners see it, and how much of it you may open: in full, a preview, or locked")
             .Produces<LibraryResource>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        admin.MapPut("/{id:guid}/featured", async (Guid id, FeaturedRequest body, ICommandHandler<SetResourceFeatured, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new SetResourceFeatured(id, body.Featured), ct)).ToOk())
+            .WithName("SetResourceFeatured")
+            .WithSummary("Feature a resource in the library (shown once published), or stop featuring it")
+            .Produces<ResourceDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        var library = api.MapGroup("/library").WithTags("Library").AllowAnonymous().RequireFeature(Features.Library);
+
+        library.MapGet("/search", async (
+                string? q, int? grade, string? subject, Guid? topic, ResourceType? type, AccessLevel? access, LibrarySort? sort, int? page, int? size,
+                IQueryHandler<SearchLibrary, LibrarySearchResult> handler, HttpContext http, CancellationToken ct) =>
+            {
+                // Cards say what this viewer may open, so they are never shared between viewers.
+                http.Response.Headers.CacheControl = "private, no-store";
+                return (await handler.Handle(new SearchLibrary(q, grade, subject, topic, type, access, sort ?? LibrarySort.Relevance, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToOk();
+            })
+            .WithName("SearchLibrary")
+            .WithSummary("Search published resources: words in titles, descriptions and tags (spelling mistakes tolerated), filters by grade, subject, sub-strand, type and access, sorting, and result counts per filter value")
+            .Produces<LibrarySearchResult>()
+            .ProducesValidationProblem();
+
+        library.MapGet("/lists/{list}", async (LibraryList list, int? grade, string? subject, int? limit,
+                IQueryHandler<GetLibraryList, IReadOnlyList<LibraryCard>> handler, HttpContext http, CancellationToken ct) =>
+            {
+                http.Response.Headers.CacheControl = "private, no-store";
+                return (await handler.Handle(new GetLibraryList(list, grade, subject, limit ?? 12), ct)).ToOk();
+            })
+            .WithName("GetLibraryList")
+            .WithSummary("Featured, recently published or popular resources (most opened in the last 30 days), optionally for a grade or subject")
+            .Produces<IReadOnlyList<LibraryCard>>();
 
         admin.MapPost("/{id:guid}/publish", async (Guid id, PublishResourceRequest body, ICommandHandler<PublishResource, ResourceDetail> handler, CancellationToken ct) =>
                 (await handler.Handle(new PublishResource(id, body.PublishAt), ct)).ToOk())

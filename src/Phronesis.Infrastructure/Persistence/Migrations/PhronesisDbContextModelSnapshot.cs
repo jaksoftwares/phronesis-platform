@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 using Phronesis.Infrastructure.Persistence;
 
 #nullable disable
@@ -21,6 +22,7 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.HasSequence("admission_numbers", "people");
@@ -769,6 +771,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<DateTimeOffset?>("FeaturedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("featured_at");
+
                     b.PrimitiveCollection<int[]>("Grades")
                         .IsRequired()
                         .HasColumnType("integer[]")
@@ -1079,6 +1085,12 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("scheduled_for");
 
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasColumnName("search_vector")
+                        .HasComputedColumnSql("setweight(to_tsvector('english'::regconfig, coalesce(title, '')), 'A') || setweight(to_tsvector('simple'::regconfig, coalesce(title, '')), 'A') || setweight(to_tsvector('english'::regconfig, coalesce(description, '')), 'B') || setweight(to_tsvector('simple'::regconfig, coalesce(description, '')), 'C')", true);
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1135,6 +1147,32 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_resource_versions");
+
+                    b.HasIndex("Grades")
+                        .HasDatabaseName("ix_resource_versions_grades");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Grades"), "gin");
+
+                    b.HasIndex("SearchVector")
+                        .HasDatabaseName("ix_resource_versions_search_vector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "gin");
+
+                    b.HasIndex("SubjectCodes")
+                        .HasDatabaseName("ix_resource_versions_subject_codes");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SubjectCodes"), "gin");
+
+                    b.HasIndex("Title")
+                        .HasDatabaseName("ix_resource_versions_title_trgm");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Title"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Title"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("TopicIds")
+                        .HasDatabaseName("ix_resource_versions_topic_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("TopicIds"), "gin");
 
                     b.HasIndex("ResourceId", "Number")
                         .IsUnique()

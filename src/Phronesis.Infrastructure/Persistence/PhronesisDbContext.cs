@@ -20,6 +20,10 @@ public sealed class PhronesisDbContext(DbContextOptions<PhronesisDbContext> opti
         ArgumentNullException.ThrowIfNull(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PhronesisDbContext).Assembly);
 
+        // Trigram matching for library search that tolerates spelling mistakes (P5.5). A trusted extension:
+        // the database owner can enable it without superuser rights.
+        modelBuilder.HasPostgresExtension("pg_trgm");
+
         // Admission numbers: a sequence never hands out the same number twice, even across failed transactions.
         modelBuilder.HasSequence<long>(People.PeopleServices.AdmissionSequence, Schemas.People);
 

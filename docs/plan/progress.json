@@ -1,11 +1,11 @@
 {
-  "overallPercent": 38.4,
+  "overallPercent": 39.6,
   "totalWeeks": 44,
   "totals": {
-    "done": 87,
+    "done": 88,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 66
+    "todo": 65
   },
   "currentPhase": 0,
   "phases": [
@@ -561,13 +561,13 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 4,
+        "done": 5,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 6
+        "todo": 5
       },
       "total": 10,
-      "percent": 40,
+      "percent": 50,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -594,7 +594,7 @@
         {
           "id": "P5.5",
           "title": "Discovery: PostgreSQL full-text search with weights, trigram fuzzy matching, filters (grade, subject, topic, type, free/premium), sorting, facets; featured, recent and popular lists.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.6",
