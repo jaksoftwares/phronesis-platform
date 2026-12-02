@@ -22,6 +22,10 @@ public sealed record SetLicenceRequest(LicenceType Type, string RightsHolder, st
 
 public sealed record SubmitResourceRequest(string? ChangeNote);
 
+/// <param name="PreviewPages">Premium documents: opening pages anyone may see.</param>
+/// <param name="PreviewSeconds">Premium videos: opening seconds anyone may watch.</param>
+public sealed record SetAccessRequest(AccessLevel Access, int? PreviewPages, int? PreviewSeconds);
+
 /// <param name="ReplyTo">The comment this answers, if any.</param>
 public sealed record CommentRequest(string Body, Guid? ReplyTo);
 
@@ -79,6 +83,29 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        admin.MapPut("/{id:guid}/access", async (Guid id, SetAccessRequest body, ICommandHandler<SetResourceAccess, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new SetResourceAccess(id, body.Access, body.PreviewPages, body.PreviewSeconds), ct)).ToOk())
+            .WithName("SetResourceAccess")
+            .WithSummary("Make a resource free (its sub-strands' one sample), premium with an optional preview, or staff only. Takes effect at once")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        api.MapGet("/library/resources/{id:guid}", async (Guid id, IQueryHandler<GetLibraryResource, LibraryResource> handler, HttpContext http, CancellationToken ct) =>
+            {
+                // Access depends on who is asking; never cache it in shared caches.
+                http.Response.Headers.CacheControl = "private, no-store";
+                return (await handler.Handle(new GetLibraryResource(id), ct)).ToOk();
+            })
+            .AllowAnonymous()
+            .RequireFeature(Features.Library)
+            .WithTags("Library")
+            .WithName("GetLibraryResource")
+            .WithSummary("A published resource as learners see it, and how much of it you may open: in full, a preview, or locked")
+            .Produces<LibraryResource>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         admin.MapPost("/{id:guid}/publish", async (Guid id, PublishResourceRequest body, ICommandHandler<PublishResource, ResourceDetail> handler, CancellationToken ct) =>
                 (await handler.Handle(new PublishResource(id, body.PublishAt), ct)).ToOk())

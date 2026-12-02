@@ -24,6 +24,16 @@ internal sealed class EfResourceRepository(PhronesisDbContext db) : IResourceRep
         await db.Set<Resource>().Include(r => r.Versions).AsSplitQuery()
             .Where(r => r.Status == ResourceStatus.Scheduled && r.Versions.Any(v => v.Status == VersionStatus.Scheduled && v.ScheduledFor <= now))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> FreeSampleTopicsAsync(IReadOnlyCollection<Guid> topicIds, Guid exceptResourceId, CancellationToken cancellationToken)
+    {
+        var ids = topicIds.ToList();
+        var others = await db.Set<Resource>().AsNoTracking().Include(r => r.Versions).AsSplitQuery()
+            .Where(r => r.Id != exceptResourceId && r.Access == AccessLevel.Free && r.Status != ResourceStatus.Archived)
+            .Where(r => r.TopicIds.Any(t => ids.Contains(t)) || r.Versions.Any(v => v.Number == r.PublishedVersion && v.TopicIds.Any(t => ids.Contains(t))))
+            .ToListAsync(cancellationToken);
+        return others.SelectMany(r => r.LiveTopicIds.Concat(r.TopicIds)).Where(ids.Contains).Distinct().ToList();
+    }
 }
 
 /// <summary>Reads the curriculum's tables to check where sub-strands and learning outcomes sit.</summary>
@@ -40,12 +50,22 @@ internal sealed class EfClassificationLookup(PhronesisDbContext db) : IClassific
                    sub.IsArchived || strand.IsArchived || offering.IsArchived || grade.IsArchived || subject.IsArchived))
             .AsNoTracking().ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ClassifiedTopic>> TopicNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        await (from sub in db.Set<SubStrand>()
+               join strand in db.Set<Strand>() on sub.StrandId equals strand.Id
+               join offering in db.Set<GradeSubject>() on strand.OfferingId equals offering.Id
+               join grade in db.Set<Grade>() on offering.GradeId equals grade.Id
+               join subject in db.Set<Subject>() on offering.SubjectId equals subject.Id
+               where ids.Contains(sub.Id)
+               select new ClassifiedTopic(sub.Id, grade.Number, subject.Code, sub.Number, sub.Name))
+            .AsNoTracking().ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ObjectivePlace>> ObjectivesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         await db.Set<LearningOutcome>().AsNoTracking().Where(o => ids.Contains(o.Id))
             .Select(o => new ObjectivePlace(o.Id, o.SubStrandId, o.IsArchived)).ToListAsync(cancellationToken);
 }
 
-internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalogue catalogue) : IResourceReader
+internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalogue catalogue, IClassificationLookup lookup) : IResourceReader
 {
     public async Task<ResourceDetail?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -60,29 +80,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
             .Concat(resource.Comments.Select(c => c.AuthorUserId)).Append(resource.AuthorUserId).Distinct().ToList();
         var names = await AuthorNamesAsync(people, cancellationToken);
         ResourcePerson Person(Guid userId) => new(userId, names.GetValueOrDefault(userId, string.Empty));
-        var snapshot = await catalogue.CurrentAsync(cancellationToken);
-        var topicIds = resource.TopicIds.ToList();
-        var topics = await (from sub in db.Set<SubStrand>()
-                            join strand in db.Set<Strand>() on sub.StrandId equals strand.Id
-                            join offering in db.Set<GradeSubject>() on strand.OfferingId equals offering.Id
-                            join grade in db.Set<Grade>() on offering.GradeId equals grade.Id
-                            join subject in db.Set<Subject>() on offering.SubjectId equals subject.Id
-                            where topicIds.Contains(sub.Id)
-                            select new ClassifiedTopic(sub.Id, grade.Number, subject.Code, sub.Number, sub.Name))
-            .AsNoTracking().ToListAsync(cancellationToken);
-        var objectiveIds = resource.ObjectiveIds.ToList();
-        var objectives = await db.Set<LearningOutcome>().AsNoTracking().Where(o => objectiveIds.Contains(o.Id))
-            .Select(o => new ClassifiedObjective(o.Id, o.SubStrandId, o.Text)).ToListAsync(cancellationToken);
-
-        // Kept in the order the resource lists them.
-        var topicOrder = topicIds.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
-        var objectiveOrder = objectiveIds.Select((o, i) => (o, i)).ToDictionary(x => x.o, x => x.i);
-        var classification = new ResourceClassification(
-            resource.Grades,
-            resource.SubjectCodes.Select(c => new ClassifiedSubject(c, snapshot.FindSubject(c)?.Name ?? c)).ToList(),
-            topics.OrderBy(t => topicOrder[t.Id]).ToList(),
-            objectives.OrderBy(o => objectiveOrder[o.Id]).ToList(),
-            resource.Tags);
+        var classification = await ClassificationAsync(resource.Grades, resource.SubjectCodes, resource.TopicIds, resource.ObjectiveIds, resource.Tags, cancellationToken);
 
         return new ResourceDetail(
             resource.Id,
@@ -93,6 +91,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
             resource.Status,
             new ResourceAuthor(resource.AuthorUserId, names.GetValueOrDefault(resource.AuthorUserId, string.Empty)),
             new ResourceLicenceView(resource.LicenceType, resource.RightsHolder, resource.LicenceReference, resource.LicenceExpiresOn),
+            new ResourceAccessSettings(resource.Access, resource.PreviewPages, resource.PreviewSeconds),
             classification,
             resource.PublishedVersion,
             resource.Versions.OrderBy(v => v.Number).Select(v => new ResourceVersionView(
@@ -102,6 +101,46 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
                 c.Id, c.VersionNumber, Person(c.AuthorUserId), c.Kind, c.Body, c.ReplyToId, c.CreatedAt)).ToList(),
             resource.CreatedAt,
             resource.UpdatedAt);
+    }
+
+    public async Task<PublishedResource?> GetPublishedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var resource = await db.Set<Resource>().AsNoTracking().Include(r => r.Versions)
+            .SingleOrDefaultAsync(r => r.Id == id && r.PublishedVersion != null && r.Status != ResourceStatus.Archived, cancellationToken);
+        if (resource is null)
+        {
+            return null;
+        }
+
+        var live = resource.Versions.Single(v => v.Number == resource.PublishedVersion);
+        var names = await AuthorNamesAsync([resource.AuthorUserId], cancellationToken);
+        var classification = await ClassificationAsync(live.Grades, live.SubjectCodes, live.TopicIds, live.ObjectiveIds, live.Tags, cancellationToken);
+        return new PublishedResource(
+            resource.Id, resource.Reference, live.Type ?? resource.Type, live.Title ?? resource.Title, live.Description,
+            new ResourceAuthor(resource.AuthorUserId, names.GetValueOrDefault(resource.AuthorUserId, string.Empty)),
+            classification, live.Number, live.PublishedAt!.Value, resource.Access, resource.PreviewPages, resource.PreviewSeconds);
+    }
+
+    /// <summary>Names the curriculum items a resource is classified under, in the order it lists them.</summary>
+    private async Task<ResourceClassification> ClassificationAsync(
+        IReadOnlyList<int> grades, IReadOnlyList<string> subjectCodes, IReadOnlyList<Guid> topicIds, IReadOnlyList<Guid> objectiveIds, IReadOnlyList<string> tags,
+        CancellationToken cancellationToken)
+    {
+        var snapshot = await catalogue.CurrentAsync(cancellationToken);
+        var topics = topicIds.Count == 0 ? [] : await lookup.TopicNamesAsync(topicIds, cancellationToken);
+        var ids = objectiveIds.ToList();
+        var objectives = ids.Count == 0
+            ? []
+            : await db.Set<LearningOutcome>().AsNoTracking().Where(o => ids.Contains(o.Id))
+                .Select(o => new ClassifiedObjective(o.Id, o.SubStrandId, o.Text)).ToListAsync(cancellationToken);
+        var topicOrder = topicIds.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
+        var objectiveOrder = ids.Select((o, i) => (o, i)).ToDictionary(x => x.o, x => x.i);
+        return new ResourceClassification(
+            grades.ToList(),
+            subjectCodes.Select(c => new ClassifiedSubject(c, snapshot.FindSubject(c)?.Name ?? c)).ToList(),
+            topics.OrderBy(t => topicOrder[t.Id]).ToList(),
+            objectives.OrderBy(o => objectiveOrder[o.Id]).ToList(),
+            tags.ToList());
     }
 
     public async Task<PagedResult<ResourceSummary>> ListAsync(ResourceFilter filter, PageRequest page, CancellationToken cancellationToken)
@@ -206,6 +245,8 @@ internal sealed class ResourceConfiguration : IEntityTypeConfiguration<Resource>
         builder.Ignore(r => r.Licence);
         builder.Ignore(r => r.IsEditable);
         builder.Ignore(r => r.Working);
+        builder.Ignore(r => r.LiveTopicIds);
+        builder.Property(r => r.Access).HasConversion<string>().HasMaxLength(20);
         builder.Property(r => r.Type).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.LicenceType).HasConversion<string>().HasMaxLength(30);
@@ -295,4 +336,13 @@ internal sealed partial class ScheduledPublisher(IServiceScopeFactory scopes, IL
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Publishing scheduled resources failed")]
     private partial void LogFailed(Exception exception);
+}
+
+/// <summary>
+/// Entitlements come from plans and subscriptions, which arrive in Phase 7 (P7.1-P7.4). Until then nobody holds
+/// one, so premium resources open only as previews to learners (staff and authors still open them in full).
+/// </summary>
+internal sealed class PlanEntitlements : IEntitlements
+{
+    public Task<bool> HoldsAsync(Guid userId, string key, CancellationToken cancellationToken) => Task.FromResult(false);
 }

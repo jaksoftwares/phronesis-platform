@@ -16,6 +16,9 @@ public interface IResourceRepository
 
     /// <summary>Scheduled resources whose publishing time has come.</summary>
     Task<IReadOnlyList<Resource>> DueForPublishingAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Which of the given sub-strands another free, unarchived resource already covers.</summary>
+    Task<IReadOnlyList<Guid>> FreeSampleTopicsAsync(IReadOnlyCollection<Guid> topicIds, Guid exceptResourceId, CancellationToken cancellationToken);
 }
 
 /// <summary>Where a sub-strand sits in the curriculum, for checking a resource's classification.</summary>
@@ -30,11 +33,17 @@ public interface IClassificationLookup
     Task<IReadOnlyList<TopicPlace>> TopicsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ObjectivePlace>> ObjectivesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>Sub-strands with their grade, subject, number and name, for messages.</summary>
+    Task<IReadOnlyList<ClassifiedTopic>> TopicNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 }
 
 public interface IResourceReader
 {
     Task<ResourceDetail?> GetAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The live version of a published, unarchived resource; null otherwise.</summary>
+    Task<PublishedResource?> GetPublishedAsync(Guid id, CancellationToken cancellationToken);
 
     Task<PagedResult<ResourceSummary>> ListAsync(ResourceFilter filter, PageRequest page, CancellationToken cancellationToken);
 
@@ -47,6 +56,8 @@ public interface IResourceReader
 public sealed record ResourceAuthor(Guid Id, string Name);
 
 public sealed record ResourceLicenceView(LicenceType Type, string RightsHolder, string? Reference, DateOnly? ExpiresOn);
+
+public sealed record ResourceAccessSettings(AccessLevel Level, int? PreviewPages, int? PreviewSeconds);
 
 public sealed record ClassifiedSubject(string Code, string Name);
 
@@ -89,6 +100,7 @@ public sealed record ResourceDetail(
     ResourceStatus Status,
     ResourceAuthor Author,
     ResourceLicenceView Licence,
+    ResourceAccessSettings Access,
     ResourceClassification Classification,
     int? PublishedVersion,
     IReadOnlyList<ResourceVersionView> Versions,

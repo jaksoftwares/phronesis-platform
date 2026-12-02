@@ -154,7 +154,7 @@ internal sealed class RejectResourceHandler(ReviewActions review) : ICommandHand
 [Audited("content.resource_publish")]
 public sealed record PublishResource(Guid Id, DateTimeOffset? PublishAt) : ICommand<ResourceDetail>;
 
-internal sealed class PublishResourceHandler(ResourceEditing editing, IClock clock) : ICommandHandler<PublishResource, ResourceDetail>
+internal sealed class PublishResourceHandler(ResourceEditing editing, FreeSamples samples, IClock clock) : ICommandHandler<PublishResource, ResourceDetail>
 {
     public async Task<Result<ResourceDetail>> Handle(PublishResource command, CancellationToken ct)
     {
@@ -162,6 +162,16 @@ internal sealed class PublishResourceHandler(ResourceEditing editing, IClock clo
         if (resource is null || !editing.Access.IsStaff)
         {
             return ContentErrors.NotFound;
+        }
+
+        // A free sample's new version must still be the only free sample of the sub-strands it now covers.
+        if (resource.Access == AccessLevel.Free)
+        {
+            var sample = await samples.CheckAsync(resource.Id, resource.Working.TopicIds, ct);
+            if (sample.IsFailure)
+            {
+                return sample.Error;
+            }
         }
 
         var now = clock.UtcNow;

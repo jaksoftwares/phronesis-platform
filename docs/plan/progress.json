@@ -1,11 +1,11 @@
 {
-  "overallPercent": 36.2,
+  "overallPercent": 37.3,
   "totalWeeks": 44,
   "totals": {
-    "done": 85,
+    "done": 86,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 68
+    "todo": 67
   },
   "currentPhase": 0,
   "phases": [
@@ -561,13 +561,13 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 2,
+        "done": 3,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 8
+        "todo": 7
       },
       "total": 10,
-      "percent": 20,
+      "percent": 30,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -584,7 +584,7 @@
         {
           "id": "P5.3",
           "title": "Access rules per resource: free, premium (entitlement key), staff-only; preview segments.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.4",

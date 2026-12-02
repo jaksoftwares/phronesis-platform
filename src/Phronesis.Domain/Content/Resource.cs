@@ -97,6 +97,19 @@ public enum CommentKind
     Rejected,
 }
 
+/// <summary>Who may open a published resource (D-026).</summary>
+public enum AccessLevel
+{
+    /// <summary>Needs an entitlement (a plan, Phase 7). Without one, only the preview opens.</summary>
+    Premium,
+
+    /// <summary>Open to everyone: the one sample per topic.</summary>
+    Free,
+
+    /// <summary>For Phronesis staff only; never shown to learners.</summary>
+    StaffOnly,
+}
+
 /// <summary>On what terms Phronesis uses a resource (D-026).</summary>
 public enum LicenceType
 {
@@ -375,6 +388,21 @@ public sealed partial class Resource : AggregateRoot
 
     public DateTimeOffset? ArchivedAt { get; private set; }
 
+    public const int MaxPreviewPages = 20;
+    public const int MinPreviewSeconds = 10;
+    public const int MaxPreviewSeconds = 600;
+
+    /// <summary>Notes show their first pages free to everyone (D-026).</summary>
+    public const int DefaultNotesPreviewPages = 2;
+
+    public AccessLevel Access { get; private set; }
+
+    /// <summary>For premium documents: how many opening pages anyone may see.</summary>
+    public int? PreviewPages { get; private set; }
+
+    /// <summary>For premium videos and animations: how many opening seconds anyone may watch.</summary>
+    public int? PreviewSeconds { get; private set; }
+
     public LicenceType LicenceType { get; private set; }
 
     public string RightsHolder { get; private set; } = string.Empty;
@@ -423,6 +451,8 @@ public sealed partial class Resource : AggregateRoot
         }
 
         resource.ApplyLicence(licence);
+        resource.Access = AccessLevel.Premium;
+        resource.PreviewPages = type == ResourceType.Notes ? DefaultNotesPreviewPages : null;
         resource._versions.Add(ResourceVersion.Start(resource.Id, 1, authorUserId, at));
         return resource;
     }
@@ -518,6 +548,48 @@ public sealed partial class Resource : AggregateRoot
         Replace(_tags, tagList);
         return Result.Success();
     }
+
+    /// <summary>
+    /// Sets who may open the resource and how much of a premium one anyone may preview. Content staff decide this;
+    /// it takes effect at once, without review. Free and staff-only resources have no preview: they open in full or
+    /// not at all. Whether a free resource is its topics' only sample is checked by the caller.
+    /// </summary>
+    public Result SetAccess(AccessLevel access, int? previewPages, int? previewSeconds)
+    {
+        if (Status == ResourceStatus.Archived)
+        {
+            return Result.Failure(ResourceErrors.WrongState("is archived"));
+        }
+
+        var errors = new Dictionary<string, string[]>();
+        if (!Enum.IsDefined(access))
+        {
+            errors["access"] = ["Choose free, premium or staff only."];
+        }
+
+        if (previewPages is < 1 or > MaxPreviewPages)
+        {
+            errors["previewPages"] = [$"Preview from 1 to {MaxPreviewPages} pages, or none."];
+        }
+
+        if (previewSeconds is < MinPreviewSeconds or > MaxPreviewSeconds)
+        {
+            errors["previewSeconds"] = [$"Preview from {MinPreviewSeconds} to {MaxPreviewSeconds} seconds, or none."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return Result.Failure(new ValidationError(errors));
+        }
+
+        Access = access;
+        PreviewPages = access == AccessLevel.Premium ? previewPages : null;
+        PreviewSeconds = access == AccessLevel.Premium ? previewSeconds : null;
+        return Result.Success();
+    }
+
+    /// <summary>The sub-strands learners see the resource under: the live version's, or the working copy's before it is published.</summary>
+    public IReadOnlyList<Guid> LiveTopicIds => PublishedVersion is { } live ? _versions.Single(v => v.Number == live).TopicIds : TopicIds;
 
     public Result SetLicence(ResourceLicence licence)
     {

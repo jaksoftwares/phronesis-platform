@@ -746,6 +746,12 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Access")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("access");
+
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("archived_at");
@@ -794,6 +800,14 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("uuid[]")
                         .HasColumnName("objective_ids");
+
+                    b.Property<int?>("PreviewPages")
+                        .HasColumnType("integer")
+                        .HasColumnName("preview_pages");
+
+                    b.Property<int?>("PreviewSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("preview_seconds");
 
                     b.Property<int?>("PublishedVersion")
                         .HasColumnType("integer")

@@ -194,6 +194,7 @@ public static class AuthorizationMatrix
 
         // Academic: curriculum
         Public("GET", "/api/v1/curriculum/grades/{grade:int}/subjects/{code}", $"/api/v1/curriculum/grades/7/subjects/english"),
+        Public("GET", "/api/v1/library/resources/{id:guid}", $"/api/v1/library/resources/{Nobody}"),
         Staff("GET", "/api/v1/admin/curriculum/", "/api/v1/admin/curriculum", CurriculumManage),
         Staff("POST", "/api/v1/admin/curriculum/levels", "/api/v1/admin/curriculum/levels", CurriculumManage, body: new { code = "", name = "" }),
         Staff("POST", "/api/v1/admin/curriculum/grades", "/api/v1/admin/curriculum/grades", CurriculumManage, body: new { number = 0, name = "", levelCode = "" }),
@@ -235,6 +236,7 @@ public static class AuthorizationMatrix
         Staff("POST", "/api/v1/admin/resources/{id:guid}/comments", $"/api/v1/admin/resources/{Nobody}/comments", ContentManage, body: new { body = "" }),
         Staff("POST", "/api/v1/admin/resources/{id:guid}/publish", $"/api/v1/admin/resources/{Nobody}/publish", ContentManage, body: new { }),
         Staff("POST", "/api/v1/admin/resources/{id:guid}/unschedule", $"/api/v1/admin/resources/{Nobody}/unschedule", ContentManage),
+        Staff("PUT", "/api/v1/admin/resources/{id:guid}/access", $"/api/v1/admin/resources/{Nobody}/access", ContentManage, body: new { access = "Premium" }),
         Staff("GET", "/api/v1/admin/content-review/", "/api/v1/admin/content-review", ContentReview),
         Staff("GET", "/api/v1/admin/content-review/{id:guid}", $"/api/v1/admin/content-review/{Nobody}", ContentReview),
         Staff("POST", "/api/v1/admin/content-review/{id:guid}/start", $"/api/v1/admin/content-review/{Nobody}/start", ContentReview),

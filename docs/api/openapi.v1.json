@@ -1096,6 +1096,48 @@
         }
       }
     },
+    "/api/v1/library/resources/{id}": {
+      "get": {
+        "tags": [
+          "Library"
+        ],
+        "summary": "A published resource as learners see it, and how much of it you may open: in full, a preview, or locked",
+        "operationId": "GetLibraryResource",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/legal/{kind}": {
       "get": {
         "tags": [
@@ -5042,6 +5084,78 @@
         }
       }
     },
+    "/api/v1/admin/resources/{id}/access": {
+      "put": {
+        "tags": [
+          "Staff Console: resources"
+        ],
+        "summary": "Make a resource free (its sub-strands' one sample), premium with an optional preview, or staff only. Takes effect at once",
+        "operationId": "SetResourceAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAccessRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/resources/{id}/publish": {
       "post": {
         "tags": [
@@ -6832,6 +6946,69 @@
           }
         }
       },
+      "AccessDecision": {
+        "required": [
+          "level",
+          "mode",
+          "reason",
+          "previewPages",
+          "previewSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AccessLevel"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AccessMode"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/AccessReason"
+          },
+          "previewPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "previewSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "AccessLevel": {
+        "enum": [
+          "Premium",
+          "Free",
+          "StaffOnly"
+        ]
+      },
+      "AccessMode": {
+        "enum": [
+          "Full",
+          "Preview",
+          "Locked"
+        ]
+      },
+      "AccessReason": {
+        "enum": [
+          "Free",
+          "Entitled",
+          "Staff",
+          "Author",
+          "NotEntitled",
+          "SignInRequired"
+        ]
+      },
       "AccessTokenResponse": {
         "required": [
           "accessToken",
@@ -8360,6 +8537,63 @@
           }
         }
       },
+      "LibraryResource": {
+        "required": [
+          "id",
+          "reference",
+          "type",
+          "title",
+          "description",
+          "author",
+          "classification",
+          "version",
+          "publishedAt",
+          "access"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/ResourceAuthor"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/ResourceClassification"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "access": {
+            "$ref": "#/components/schemas/AccessDecision"
+          }
+        }
+      },
       "LicenceType": {
         "enum": [
           "PhronesisOriginal",
@@ -9373,6 +9607,37 @@
           }
         }
       },
+      "ResourceAccessSettings": {
+        "required": [
+          "level",
+          "previewPages",
+          "previewSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/AccessLevel"
+          },
+          "previewPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "previewSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ResourceAuthor": {
         "required": [
           "id",
@@ -9492,6 +9757,7 @@
           "status",
           "author",
           "licence",
+          "access",
           "classification",
           "publishedVersion",
           "versions",
@@ -9528,6 +9794,9 @@
           },
           "licence": {
             "$ref": "#/components/schemas/ResourceLicenceView"
+          },
+          "access": {
+            "$ref": "#/components/schemas/ResourceAccessSettings"
           },
           "classification": {
             "$ref": "#/components/schemas/ResourceClassification"
@@ -10190,6 +10459,37 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SetAccessRequest": {
+        "required": [
+          "access",
+          "previewPages",
+          "previewSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/AccessLevel"
+          },
+          "previewPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "previewSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -11585,6 +11885,9 @@
     },
     {
       "name": "Account"
+    },
+    {
+      "name": "Library"
     },
     {
       "name": "Legal"
