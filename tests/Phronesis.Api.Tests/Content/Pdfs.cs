@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 
@@ -51,6 +52,16 @@ internal static class Pdfs
         var file = new ByteArrayContent(content);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
         return new MultipartFormDataContent { { file, "file", fileName } };
+    }
+
+    /// <summary>For past papers and exams, the exam details they need before review; nothing for other types.</summary>
+    public static async Task ExamAsync(HttpClient client, string root, Guid id, string type, CancellationToken ct = default)
+    {
+        if (type is "PastPaper" or "Exam")
+        {
+            using var response = await client.PutAsJsonAsync($"{root}/{id}/exam", new { kind = "PastPaper", year = 2024, paperNumber = 1, durationMinutes = 150, totalMarks = 100 }, ct);
+            response.EnsureSuccessStatusCode();
+        }
     }
 
     /// <summary>Uploads a sample PDF as the resource's document under <paramref name="root"/> (/me/resources or /admin/resources).</summary>

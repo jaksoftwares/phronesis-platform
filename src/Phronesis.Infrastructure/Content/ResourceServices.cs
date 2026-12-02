@@ -104,6 +104,12 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
             new ResourceLicenceView(resource.LicenceType, resource.RightsHolder, resource.LicenceReference, resource.LicenceExpiresOn),
             new ResourceAccessSettings(resource.Access, resource.PreviewPages),
             resource.FeaturedAt,
+            resource.Exam,
+            resource.MarkingSchemeId is { } schemeId && await db.Set<Resource>().AsNoTracking().Where(r => r.Id == schemeId)
+                .Select(r => new { r.Id, r.Number, r.Title }).SingleOrDefaultAsync(cancellationToken) is { } scheme
+                ? new MarkingSchemeLink(scheme.Id, $"R{scheme.Number:D6}", scheme.Title)
+                : null,
+            resource.Evidence is { } evidence ? new RightsEvidenceView(evidence.Name, evidence.UploadedAt) : null,
             classification,
             resource.PublishedVersion,
             resource.Versions.OrderBy(v => v.Number).Select(v => new ResourceVersionView(
@@ -133,7 +139,8 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
         return new PublishedResource(
             resource.Id, resource.Reference, live.Type ?? resource.Type, live.Title ?? resource.Title, live.Description,
             new ResourceAuthor(resource.AuthorUserId, names.GetValueOrDefault(resource.AuthorUserId, string.Empty)),
-            classification, live.Number, live.PublishedAt!.Value, resource.Access, resource.PreviewPages, live.PreviewClipSeconds);
+            classification, live.Number, live.PublishedAt!.Value, resource.Access, resource.PreviewPages, live.PreviewClipSeconds,
+            resource.Exam, resource.MarkingSchemeId is not null);
     }
 
     /// <summary>Names the curriculum items a resource is classified under, in the order it lists them.</summary>
@@ -262,6 +269,14 @@ internal sealed class ResourceConfiguration : IEntityTypeConfiguration<Resource>
         builder.Ignore(r => r.Working);
         builder.Ignore(r => r.LiveTopicIds);
         builder.Property(r => r.Access).HasConversion<string>().HasMaxLength(20);
+        builder.Ignore(r => r.Exam);
+        builder.Ignore(r => r.Evidence);
+        builder.Property(r => r.ExamKind).HasConversion<string>().HasMaxLength(30);
+        builder.Property(r => r.ExamSource).HasMaxLength(ExamDetails.MaxSourceLength);
+        builder.Property(r => r.RightsEvidenceKey).HasMaxLength(300);
+        builder.Property(r => r.RightsEvidenceName).HasMaxLength(ResourceFile.MaxNameLength);
+        builder.Property(r => r.RightsEvidenceContentType).HasMaxLength(100);
+        builder.HasOne<Resource>().WithMany().HasForeignKey(r => r.MarkingSchemeId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(r => r.Type).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.LicenceType).HasConversion<string>().HasMaxLength(30);

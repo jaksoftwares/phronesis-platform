@@ -73,6 +73,7 @@ public sealed class ResourceAccessTests(IdentityFactory factory) : IClassFixture
             topics = topic is { } t ? new[] { t } : Array.Empty<Guid>(),
         }, Ct);
         (await Pdfs.UploadAsync(manager, Staff, id, ct: Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await Pdfs.ExamAsync(manager, Staff, id, type, Ct);
         await manager.PostAsJsonAsync($"{Staff}/{id}/submit", new { }, Ct);
         await reviewer.PostAsync($"{Review}/{id}/start", null, Ct);
         await reviewer.PutAsJsonAsync($"{Review}/{id}/checks", new { checks = AllChecks }, Ct);

@@ -5,6 +5,7 @@ using Phronesis.Application.Abstractions;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Content;
 using Phronesis.Application.Features;
+using Phronesis.Domain.Common;
 using Phronesis.Domain.Content;
 
 namespace Phronesis.Api.Endpoints.Content;
@@ -30,6 +31,11 @@ public sealed record SetAccessRequest(AccessLevel Access, int? PreviewPages);
 public sealed record StartVideoUploadRequest(VideoKind Kind);
 
 public sealed record FeaturedRequest(bool Featured);
+
+/// <param name="Source">Who set the paper, e.g. Nakuru County; required for mocks and county or zonal papers.</param>
+public sealed record ExamRequest(ExamKind Kind, int Year, int? Term, int? PaperNumber, int DurationMinutes, int TotalMarks, string? Source);
+
+public sealed record MarkingSchemeRequest(Guid? MarkingSchemeId);
 
 /// <param name="ReplyTo">The comment this answers, if any.</param>
 public sealed record CommentRequest(string Body, Guid? ReplyTo);
@@ -112,6 +118,50 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .WithName("GetLibraryResource")
             .WithSummary("A published resource as learners see it, and how much of it you may open: in full, a preview, or locked")
             .Produces<LibraryResource>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        admin.MapPut("/{id:guid}/marking-scheme", async (Guid id, MarkingSchemeRequest body, ICommandHandler<LinkMarkingScheme, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new LinkMarkingScheme(id, body.MarkingSchemeId), ct)).ToOk())
+            .WithName("LinkMarkingScheme")
+            .WithSummary("Link a past paper or exam to its marking scheme (a marking scheme resource, always staff only), or unlink it")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        admin.MapPost("/{id:guid}/rights-evidence", async (Guid id, IFormFile file, ICommandHandler<UploadRightsEvidence, ResourceDetail> handler, CancellationToken ct) =>
+            {
+                await using var content = file.OpenReadStream();
+                return (await handler.Handle(new UploadRightsEvidence(id, content, file.FileName), ct)).ToOk();
+            })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(ExamPaperPolicies.RightsEvidence.MaxBytes + (64 * 1024)))
+            .WithName("UploadRightsEvidence")
+            .WithSummary("Attach proof of the right to use the resource, e.g. a signed permission letter (PDF, PNG or JPEG, up to 10 MB)")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        admin.MapGet("/{id:guid}/rights-evidence", async (Guid id, ICommandHandler<OpenRightsEvidence, StoredDocument> handler, IFileStorage storage, HttpContext http, CancellationToken ct) =>
+            {
+                var opened = await handler.Handle(new OpenRightsEvidence(id), ct);
+                if (opened.IsFailure)
+                {
+                    return opened.ToProblem();
+                }
+
+                var stream = await storage.OpenReadAsync(opened.Value.Key, ct);
+                if (stream is null)
+                {
+                    return Result.Failure(Error.NotFound("content.no_rights_evidence", "The rights evidence file could not be found.")).ToProblem();
+                }
+
+                http.Response.Headers.CacheControl = "no-store, private";
+                http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                return Results.File(stream, opened.Value.ContentType, opened.Value.FileName);
+            })
+            .WithName("OpenRightsEvidence")
+            .WithSummary("Open the rights evidence (each opening is audited)")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         admin.MapPut("/{id:guid}/featured", async (Guid id, FeaturedRequest body, ICommandHandler<SetResourceFeatured, ResourceDetail> handler, CancellationToken ct) =>
@@ -342,6 +392,15 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .WithSummary("A short-lived link to a version's document (watermarked with your name) or video, the working version unless one is named; ?video=Preview for the preview clip")
             .Produces<FileLink>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPut("/{id:guid}/exam", async (Guid id, ExamRequest body, ICommandHandler<SetResourceExam, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new SetResourceExam(id, body.Kind, body.Year, body.Term, body.PaperNumber, body.DurationMinutes, body.TotalMarks, body.Source), ct)).ToOk())
+            .WithName($"Set{prefix}ResourceExam")
+            .WithSummary("A past paper's or exam's details: kind, year, term, paper number, duration, marks and who set it")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id:guid}/video-upload", async (Guid id, StartVideoUploadRequest body, ICommandHandler<StartResourceVideoUpload, VideoUpload> handler, CancellationToken ct) =>
                 (await handler.Handle(new StartResourceVideoUpload(id, body.Kind), ct)).ToOk())

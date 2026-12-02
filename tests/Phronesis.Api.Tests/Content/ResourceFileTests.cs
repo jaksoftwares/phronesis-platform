@@ -51,6 +51,7 @@ public sealed class ResourceFileTests(IdentityFactory factory) : IClassFixture<I
         (await manager.PutAsJsonAsync($"{Staff}/{id}/classification", classification ?? new { grades = new[] { 7 }, subjects = new[] { "mathematics" } }, Ct))
             .StatusCode.ShouldBe(HttpStatusCode.OK);
         (await Pdfs.UploadAsync(manager, Staff, id, pages, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await Pdfs.ExamAsync(manager, Staff, id, type, Ct);
         return (manager, id);
     }
 

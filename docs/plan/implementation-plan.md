@@ -306,7 +306,7 @@ How it is enforced:
 - [x] P5.4 Media: upload sessions, validation, private storage, processing status; signed short-lived access endpoints streaming files; PDF viewing with per-user watermark; download policy; access logging; video via external host with signed playback (O-07).
 - [x] P5.5 Discovery: PostgreSQL full-text search with weights, trigram fuzzy matching, filters (grade, subject, topic, type, free/premium), sorting, facets; featured, recent and popular lists.
 - [x] P5.6 Events: `ResourcePublished` → notifications/projections via outbox.
-- [ ] P5.7 Exam-paper metadata on resources: exam type (past paper, mock, end-of-term, opener, county/zonal, Phronesis original), year, term, paper number, duration, total marks, grade(s), subject, and a **linked marking scheme** resource (kept as a separate, restricted resource). Rights record per paper (owner, licence, evidence; O-18). Prepares the Phase 7 store.
+- [x] P5.7 Exam-paper metadata on resources: exam type (past paper, mock, end-of-term, opener, county/zonal, Phronesis original), year, term, paper number, duration, total marks, grade(s), subject, and a **linked marking scheme** resource (kept as a separate, restricted resource). Rights record per paper (owner, licence, evidence; O-18). Prepares the Phase 7 store.
 
 **Frontend**
 - [ ] P5.F1 Content studio (Staff Console → Content, and Teacher Arena → My contributions): create, classify, upload, preview, submit, respond to review.

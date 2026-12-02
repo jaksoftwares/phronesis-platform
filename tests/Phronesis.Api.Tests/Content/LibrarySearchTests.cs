@@ -59,6 +59,7 @@ public sealed class LibrarySearchTests(IdentityFactory factory) : IClassFixture<
         var id = (await Body(await manager.PostAsJsonAsync(Staff, new { type, title, description }, Ct))).GetProperty("id").GetGuid();
         await manager.PutAsJsonAsync($"{Staff}/{id}/classification", new { grades = new[] { grade }, subjects = new[] { subject }, tags = tags ?? [] }, Ct);
         await Pdfs.UploadAsync(manager, Staff, id, ct: Ct);
+        await Pdfs.ExamAsync(manager, Staff, id, type, Ct);
         await manager.PostAsJsonAsync($"{Staff}/{id}/submit", new { }, Ct);
         var (reviewer, _) = await factory.SignInAsAsync(Roles.AcademicReviewer);
         await reviewer.PostAsync($"{Review}/{id}/start", null, Ct);

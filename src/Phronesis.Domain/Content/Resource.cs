@@ -179,6 +179,78 @@ public sealed class ResourceFileAccess : Entity
         new() { ResourceId = resourceId, VersionNumber = version, UserId = userId, Mode = mode, Pages = pages, IpAddress = ipAddress, At = at };
 }
 
+/// <summary>Where an exam paper comes from (P5.7).</summary>
+public enum ExamKind
+{
+    /// <summary>A national examination paper from an earlier year.</summary>
+    PastPaper,
+    Mock,
+    EndOfTerm,
+    Opener,
+
+    /// <summary>Set by a county or a zone.</summary>
+    CountyOrZonal,
+    PhronesisOriginal,
+}
+
+/// <summary>An exam paper's details: what exam it is and how it is sat. Grade and subject come from the classification.</summary>
+public sealed record ExamDetails(ExamKind Kind, int Year, int? Term, int? PaperNumber, int DurationMinutes, int TotalMarks, string? Source)
+{
+    public const int FirstYear = 1990;
+    public const int MaxSourceLength = 120;
+
+    public static Result<ExamDetails> Create(ExamKind kind, int year, int? term, int? paperNumber, int durationMinutes, int totalMarks, string? source, DateTimeOffset now)
+    {
+        var errors = new Dictionary<string, string[]>();
+        var src = string.IsNullOrWhiteSpace(source) ? null : source.Trim();
+        if (!Enum.IsDefined(kind))
+        {
+            errors["kind"] = ["Choose what kind of exam this is."];
+        }
+
+        if (year < FirstYear || year > now.Year + 1)
+        {
+            errors["year"] = [$"Enter the year the exam was set, from {FirstYear} to {now.Year + 1}."];
+        }
+
+        if (term is < 1 or > 3)
+        {
+            errors["term"] = ["Choose term 1, 2 or 3, or leave it blank."];
+        }
+
+        if (paperNumber is < 1 or > 9)
+        {
+            errors["paperNumber"] = ["Enter the paper number, from 1 to 9, or leave it blank."];
+        }
+
+        if (durationMinutes is < 10 or > 360)
+        {
+            errors["durationMinutes"] = ["Enter how long the paper takes, from 10 to 360 minutes."];
+        }
+
+        if (totalMarks is < 1 or > 1000)
+        {
+            errors["totalMarks"] = ["Enter the total marks, from 1 to 1,000."];
+        }
+
+        if (src is { Length: > MaxSourceLength })
+        {
+            errors["source"] = [$"Keep the source to {MaxSourceLength} characters."];
+        }
+        else if (src is null && kind is ExamKind.CountyOrZonal or ExamKind.Mock)
+        {
+            errors["source"] = ["Say who set the paper, e.g. Nakuru County or Kiambu Zone."];
+        }
+
+        return errors.Count > 0
+            ? Result.Failure<ExamDetails>(new ValidationError(errors))
+            : new ExamDetails(kind, year, term, paperNumber, durationMinutes, totalMarks, src);
+    }
+}
+
+/// <summary>Proof of the right to use a resource, e.g. a signed permission letter (O-18). Kept privately; only content staff open it.</summary>
+public sealed record RightsEvidence(string Key, string Name, string ContentType, DateTimeOffset UploadedAt, Guid UploadedBy);
+
 /// <summary>On what terms Phronesis uses a resource (D-026).</summary>
 public enum LicenceType
 {
@@ -545,6 +617,43 @@ public sealed partial class Resource : AggregateRoot
     /// <summary>When content staff featured it in the library; null when not featured.</summary>
     public DateTimeOffset? FeaturedAt { get; private set; }
 
+    // ---- exam papers (past papers and exams)
+
+    public ExamKind? ExamKind { get; private set; }
+
+    public int? ExamYear { get; private set; }
+
+    public int? ExamTerm { get; private set; }
+
+    public int? ExamPaperNumber { get; private set; }
+
+    public int? ExamDurationMinutes { get; private set; }
+
+    public int? ExamTotalMarks { get; private set; }
+
+    public string? ExamSource { get; private set; }
+
+    public ExamDetails? Exam => ExamKind is { } kind
+        ? new ExamDetails(kind, ExamYear!.Value, ExamTerm, ExamPaperNumber, ExamDurationMinutes!.Value, ExamTotalMarks!.Value, ExamSource)
+        : null;
+
+    /// <summary>The paper's marking scheme: a separate resource of type marking scheme, always restricted.</summary>
+    public Guid? MarkingSchemeId { get; private set; }
+
+    public string? RightsEvidenceKey { get; private set; }
+
+    public string? RightsEvidenceName { get; private set; }
+
+    public string? RightsEvidenceContentType { get; private set; }
+
+    public DateTimeOffset? RightsEvidenceUploadedAt { get; private set; }
+
+    public Guid? RightsEvidenceUploadedBy { get; private set; }
+
+    public RightsEvidence? Evidence => RightsEvidenceKey is null
+        ? null
+        : new RightsEvidence(RightsEvidenceKey, RightsEvidenceName!, RightsEvidenceContentType!, RightsEvidenceUploadedAt!.Value, RightsEvidenceUploadedBy!.Value);
+
     public const int MaxPreviewPages = 20;
 
     /// <summary>The longest preview clip of a premium video.</summary>
@@ -606,7 +715,7 @@ public sealed partial class Resource : AggregateRoot
         }
 
         resource.ApplyLicence(licence);
-        resource.Access = AccessLevel.Premium;
+        resource.Access = type == ResourceType.MarkingScheme ? AccessLevel.StaffOnly : AccessLevel.Premium;
         resource.PreviewPages = type == ResourceType.Notes ? DefaultNotesPreviewPages : null;
         resource._versions.Add(ResourceVersion.Start(resource.Id, 1, authorUserId, at));
         return resource;
@@ -645,6 +754,12 @@ public sealed partial class Resource : AggregateRoot
         Type = type;
         Title = t;
         Description = d;
+        if (type == ResourceType.MarkingScheme)
+        {
+            // Marking schemes are always restricted (released on request in Phase 7).
+            (Access, PreviewPages) = (AccessLevel.StaffOnly, null);
+        }
+
         return Result.Success();
     }
 
@@ -722,6 +837,10 @@ public sealed partial class Resource : AggregateRoot
         {
             errors["access"] = ["Choose free, premium or staff only."];
         }
+        else if (Type == ResourceType.MarkingScheme && access != AccessLevel.StaffOnly)
+        {
+            errors["access"] = ["Marking schemes stay staff only. They are released to buyers on request (Phase 7)."];
+        }
 
         if (previewPages is < 1 or > MaxPreviewPages)
         {
@@ -736,6 +855,58 @@ public sealed partial class Resource : AggregateRoot
         Access = access;
         PreviewPages = access == AccessLevel.Premium ? previewPages : null;
         return Result.Success();
+    }
+
+    /// <summary>Past papers and exams carry exam details (P5.7).</summary>
+    public static bool IsExamPaper(ResourceType type) => type is ResourceType.PastPaper or ResourceType.Exam;
+
+    /// <summary>Records an exam paper's details. Part of the working copy, so they change only while the author may edit.</summary>
+    public Result SetExam(ExamDetails exam)
+    {
+        ArgumentNullException.ThrowIfNull(exam);
+        if (!IsEditable)
+        {
+            return Result.Failure(ResourceErrors.NotEditable);
+        }
+
+        if (!IsExamPaper(Type))
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["kind"] = ["Only past papers and exams have exam details."] }));
+        }
+
+        (ExamKind, ExamYear, ExamTerm, ExamPaperNumber, ExamDurationMinutes, ExamTotalMarks, ExamSource) =
+            (exam.Kind, exam.Year, exam.Term, exam.PaperNumber, exam.DurationMinutes, exam.TotalMarks, exam.Source);
+        return Result.Success();
+    }
+
+    /// <summary>Links (or unlinks) the paper's marking scheme. The caller checks the scheme is a marking scheme resource.</summary>
+    public Result LinkMarkingScheme(Guid? markingSchemeId)
+    {
+        if (Status == ResourceStatus.Archived)
+        {
+            return Result.Failure(ResourceErrors.WrongState("is archived"));
+        }
+
+        if (!IsExamPaper(Type))
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["markingSchemeId"] = ["Only past papers and exams have a marking scheme."] }));
+        }
+
+        if (markingSchemeId == Id)
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["markingSchemeId"] = ["A paper can't be its own marking scheme."] }));
+        }
+
+        MarkingSchemeId = markingSchemeId;
+        return Result.Success();
+    }
+
+    /// <summary>Attaches proof of the right to use the resource, replacing earlier proof.</summary>
+    public void AttachRightsEvidence(RightsEvidence evidence)
+    {
+        ArgumentNullException.ThrowIfNull(evidence);
+        (RightsEvidenceKey, RightsEvidenceName, RightsEvidenceContentType, RightsEvidenceUploadedAt, RightsEvidenceUploadedBy) =
+            (evidence.Key, evidence.Name, evidence.ContentType, evidence.UploadedAt, evidence.UploadedBy);
     }
 
     /// <summary>Features the resource in the library (it shows there once published), or stops featuring it.</summary>
@@ -865,6 +1036,11 @@ public sealed partial class Resource : AggregateRoot
         else if (Working.File is null)
         {
             errors["file"] = ["Upload the PDF before sending it for review."];
+        }
+
+        if (IsExamPaper(Type) && ExamKind is null)
+        {
+            errors["exam"] = ["Add the exam details (kind, year, duration and marks) before sending it for review."];
         }
 
         if (note is { Length: > ResourceVersion.MaxChangeNoteLength })

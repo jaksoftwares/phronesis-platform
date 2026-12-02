@@ -771,6 +771,36 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<int?>("ExamDurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("exam_duration_minutes");
+
+                    b.Property<string>("ExamKind")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("exam_kind");
+
+                    b.Property<int?>("ExamPaperNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("exam_paper_number");
+
+                    b.Property<string>("ExamSource")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("exam_source");
+
+                    b.Property<int?>("ExamTerm")
+                        .HasColumnType("integer")
+                        .HasColumnName("exam_term");
+
+                    b.Property<int?>("ExamTotalMarks")
+                        .HasColumnType("integer")
+                        .HasColumnName("exam_total_marks");
+
+                    b.Property<int?>("ExamYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("exam_year");
+
                     b.Property<DateTimeOffset?>("FeaturedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("featured_at");
@@ -795,6 +825,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("licence_type");
 
+                    b.Property<Guid?>("MarkingSchemeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("marking_scheme_id");
+
                     b.Property<int>("Number")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -814,6 +848,29 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Property<int?>("PublishedVersion")
                         .HasColumnType("integer")
                         .HasColumnName("published_version");
+
+                    b.Property<string>("RightsEvidenceContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("rights_evidence_content_type");
+
+                    b.Property<string>("RightsEvidenceKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("rights_evidence_key");
+
+                    b.Property<string>("RightsEvidenceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("rights_evidence_name");
+
+                    b.Property<DateTimeOffset?>("RightsEvidenceUploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rights_evidence_uploaded_at");
+
+                    b.Property<Guid?>("RightsEvidenceUploadedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rights_evidence_uploaded_by");
 
                     b.Property<string>("RightsHolder")
                         .IsRequired()
@@ -863,6 +920,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AuthorUserId")
                         .HasDatabaseName("ix_resources_author_user_id");
+
+                    b.HasIndex("MarkingSchemeId")
+                        .HasDatabaseName("ix_resources_marking_scheme_id");
 
                     b.HasIndex("Number")
                         .IsUnique()
@@ -2611,6 +2671,15 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_legal_documents_user_published_by");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Content.Resource", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Content.Resource", null)
+                        .WithMany()
+                        .HasForeignKey("MarkingSchemeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_resources_resources_marking_scheme_id");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Content.ResourceComment", b =>

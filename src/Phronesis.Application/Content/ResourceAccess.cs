@@ -166,12 +166,14 @@ public sealed record LibraryResource(
     ResourceClassification Classification,
     int Version,
     DateTimeOffset PublishedAt,
+    ExamDetails? Exam,
+    bool HasMarkingScheme,
     AccessDecision Access);
 
 /// <summary>The live version of a published resource, as stored.</summary>
 public sealed record PublishedResource(
     Guid Id, string Reference, ResourceType Type, string Title, string? Description, ResourceAuthor Author, ResourceClassification Classification,
-    int Version, DateTimeOffset PublishedAt, AccessLevel Access, int? PreviewPages, int? PreviewSeconds);
+    int Version, DateTimeOffset PublishedAt, AccessLevel Access, int? PreviewPages, int? PreviewSeconds, ExamDetails? Exam, bool HasMarkingScheme);
 // PreviewSeconds: the live version's ready preview clip length, for premium videos.
 
 public sealed record GetLibraryResource(Guid Id) : IQuery<LibraryResource>;
@@ -191,6 +193,6 @@ internal sealed class GetLibraryResourceHandler(IResourceReader reader, Resource
             ? ContentErrors.NotFound
             : new LibraryResource(
                 published.Id, published.Reference, published.Type, published.Title, published.Description, published.Author,
-                published.Classification, published.Version, published.PublishedAt, decision);
+                published.Classification, published.Version, published.PublishedAt, published.Exam, published.HasMarkingScheme, decision);
     }
 }

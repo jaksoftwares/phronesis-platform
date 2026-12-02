@@ -1,11 +1,11 @@
 {
-  "overallPercent": 40.7,
+  "overallPercent": 41.9,
   "totalWeeks": 44,
   "totals": {
-    "done": 89,
+    "done": 90,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 64
+    "todo": 63
   },
   "currentPhase": 0,
   "phases": [
@@ -561,13 +561,13 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 6,
+        "done": 7,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 4
+        "todo": 3
       },
       "total": 10,
-      "percent": 60,
+      "percent": 70,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -604,7 +604,7 @@
         {
           "id": "P5.7",
           "title": "Exam-paper metadata on resources: exam type (past paper, mock, end-of-term, opener, county/zonal, Phronesis original), year, term, paper number, duration, total marks, grade(s), subject, and a linked marking scheme resource (kept as a separate, restricted resource). Rights record per paper (owner, licence, evidence; O-18). Prepares the Phase 7 store.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P5.F1",

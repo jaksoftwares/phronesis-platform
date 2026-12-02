@@ -133,4 +133,23 @@ public sealed class ResourceTests
         resource.Versions.Select(v => v.Status).ShouldBe([VersionStatus.Superseded, VersionStatus.Published]);
         resource.Working.PublishedBy.ShouldBe(publisher);
     }
+
+    [Theory]
+    [InlineData(ExamKind.PastPaper, 2024, null, true)]
+    [InlineData(ExamKind.PastPaper, 1989, null, false)]
+    [InlineData(ExamKind.PastPaper, 2028, null, false)]
+    [InlineData(ExamKind.Mock, 2024, null, false)]
+    [InlineData(ExamKind.Mock, 2024, "Kiambu Zone", true)]
+    public void Exam_details_have_a_sensible_year_and_say_who_set_mocks(ExamKind kind, int year, string? source, bool valid) =>
+        ExamDetails.Create(kind, year, null, 1, 150, 100, source, Now).IsSuccess.ShouldBe(valid);
+
+    [Fact]
+    public void Marking_schemes_are_always_staff_only()
+    {
+        var scheme = Resource.Draft(Guid.CreateVersion7(), ResourceType.MarkingScheme, "Answers", null, Original, Now).Value;
+
+        scheme.Access.ShouldBe(AccessLevel.StaffOnly);
+        scheme.SetAccess(AccessLevel.Premium, null).Error.ShouldBeOfType<ValidationError>();
+        scheme.LinkMarkingScheme(Guid.CreateVersion7()).Error.ShouldBeOfType<ValidationError>("only papers link to a marking scheme");
+    }
 }
