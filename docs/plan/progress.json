@@ -1,11 +1,11 @@
 {
-  "overallPercent": 44.1,
+  "overallPercent": 45.3,
   "totalWeeks": 44,
   "totals": {
-    "done": 92,
+    "done": 93,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 61
+    "todo": 60
   },
   "currentPhase": 0,
   "phases": [
@@ -561,15 +561,15 @@
       "title": "Content, review, secure media & discovery",
       "weeks": 5,
       "counts": {
-        "done": 9,
+        "done": 10,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 1
+        "todo": 0
       },
       "total": 10,
-      "percent": 90,
+      "percent": 100,
       "exited": false,
-      "state": "In progress",
+      "state": "Awaiting exit review",
       "items": [
         {
           "id": "P5.1",
@@ -619,7 +619,7 @@
         {
           "id": "P5.F3",
           "title": "Learner library: subject → topic pages, resource cards, search with filters, resource viewer (PDF viewer with watermark, video player, worksheet download), premium lock states with upgrade prompt.",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },

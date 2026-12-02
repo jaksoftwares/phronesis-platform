@@ -311,7 +311,7 @@ How it is enforced:
 **Frontend**
 - [x] P5.F1 Content studio (Staff Console → Content, and Teacher Arena → My contributions): create, classify, upload, preview, submit, respond to review.
 - [x] P5.F2 Review queue and review screen (side-by-side preview, checklist, comments, decision).
-- [ ] P5.F3 Learner library: subject → topic pages, resource cards, search with filters, resource viewer (PDF viewer with watermark, video player, worksheet download), premium lock states with upgrade prompt.
+- [x] P5.F3 Learner library: subject → topic pages, resource cards, search with filters, resource viewer (PDF viewer with watermark, video player, worksheet download), premium lock states with upgrade prompt.
 
 **Exit criteria (Milestone M3):** E2E: teacher drafts → reviewer requests changes → teacher revises → reviewer approves → scheduled publish → learner finds it via search and views it; premium file unreachable without entitlement (tested at API level with direct URLs); every lifecycle action audited.
 
