@@ -109,6 +109,23 @@ def tidy(name):
     return name[:1].upper() + name[1:]
 
 
+def lesson_differences(design, strands, body):
+    """Sub-strands whose body label "(N lessons)" differs from the figure used (the summary's).
+
+    Thematic language designs label lessons per theme, not per sub-strand, so they are not compared; nor is a body
+    reading whose name ran into other numbers (it came from a total line, not a sub-strand label)."""
+    if split_design(design)[0] in ('Mandarin', 'English', 'Kiswahili', 'Kiswahili-Lugha', 'Fasihi-ya-Kiswahili', 'Literature-in-English'):
+        return []
+    labels = {r['subNo']: r for r in body[design]['rows'] if not re.search(r'\d', r['sub'])}
+    out = []
+    for s in strands:
+        for b in s['subs']:
+            r = labels.get(b['subNo'])
+            if r and b['lessons'] is not None and r['lessons'] != b['lessons']:
+                out.append(f"{b['subNo']} {b['sub']} (summary {b['lessons']}, body {r['lessons']})")
+    return out
+
+
 def read_curated(paths):
     blocks, renames, notes = {}, defaultdict(dict), defaultdict(list)
     current = None
@@ -148,6 +165,7 @@ def from_merged(rows, renames):
 
 def main():
     merged = json.load(open('merged.json', encoding='utf-8'))
+    body = json.load(open('extracted.json', encoding='utf-8'))
     blocks, renames, notes = read_curated([CURATED / 'outlines.txt', CURATED / 'languages.txt', CURATED / 'thematic.txt'])
     unknown = set(blocks) - set(merged)
     if unknown:
@@ -175,6 +193,10 @@ def main():
         sources.append((grade, subject, code, source, page, 'Checked by hand' if design in blocks else 'Extracted'))
         for n in ([DESIGN_NOTES[design]] if design in DESIGN_NOTES else []) + notes.get(design, []):
             review.append((grade, subject, n))
+        differ = lesson_differences(design, strands, body)
+        if differ:
+            review.append((grade, subject, 'The design gives different lessons in its summary and in its body for: ' + '; '.join(differ)
+                           + '. The summary\'s figures are used.'))
         if design in renames:
             review.append((grade, subject, 'Sub-strand names were shortened to their headings; the design\'s cell runs on into its key topics.'))
 

@@ -115,7 +115,7 @@
 @ Metal-Technology-Grade-10
 1.0 Fundamentals of Metal Technology
   1.1 Introduction to Metal Technology | 4
-  1.2 Safety at the Workshop | 8
+  1.2 Safety at Workshop | 8
 2.0 Tools and Materials in Metal Technology
   2.1 Hand Tools and Bench Tools | 20
   2.2 Measuring and Marking Out Tools | 20

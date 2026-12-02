@@ -11,7 +11,7 @@ START = re.compile(r'(?<![\d.])\d{1,2}\s?\.\d\.1\b')
 ENTRY = re.compile(r'(\d{1,2})\s?\.(\d)\.1\.?:?\s+(.+?)(?:\s+(\d{1,2}))?\s*$')
 HEAD = re.compile(r'^(MUHTASARI WA MADA|SUMMARY OF STRANDS)', re.I)
 END = re.compile(r'^(Jumla|Total|MADA NA MADA NDOGO|1\.0)', re.I)
-NOISE = re.compile(r'^(Kumbuka|Note|\d+\s*Lessons?|Reading [12]( and 2)?( Reading 1)?$|[ivxlc]{1,5}$|Mada Mada|STRAND SUB|Strand Sub|Vilivyopendekezwa|Lessons)', re.I)
+NOISE = re.compile(r'^(Kumbuka|Note|\d+\s*Lessons?|Reading [12]( and 2)?( Reading 1)?$|and 2$|[ivxlc]{1,5}$|Mada Mada|STRAND SUB|Strand Sub|Vilivyopendekezwa|Lessons)', re.I)
 
 DESIGNS = {
     'English-Grade-7': ['Listening and Speaking', 'Reading 1', 'Grammar', 'Reading 2', 'Writing'],
@@ -49,7 +49,9 @@ def parse(name):
             continue
         if not line or re.fullmatch(r'\d{1,3}', line) or NOISE.match(line):
             continue
-        line = STRAND_WORDS.sub('', line)
+        if START.search(line):
+            # Strand labels sit before the first entry on a line; a wrapped name can itself start with "and".
+            line = STRAND_WORDS.sub('', line)
         line = re.sub(r'\s+[ivxlc]{1,5}$', '', line)
         starts = [m.start() for m in START.finditer(line)]
         if not starts:

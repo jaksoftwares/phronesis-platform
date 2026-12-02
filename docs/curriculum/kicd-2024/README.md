@@ -15,7 +15,7 @@ approver's name and the date are entered when it is applied, and they are record
 | Read me | What the file is, what it leaves out and how it was made. |
 | Curriculum | One row per sub-strand: grade, subject code and name, strand, sub-strand, suggested lessons, source. This is the sheet the import reads. |
 | Sources | For each grade and subject, the design it comes from, with the edition printed in that design, and whether the outline was extracted or checked by hand. |
-| Review notes | 51 places where a design contradicts itself or had to be interpreted, and what was done. **Read these first.** |
+| Review notes | 69 notes on where a design contradicts itself or had to be interpreted, and what was done. 18 of them list sub-strands whose lessons differ between the design's summary and its body. **Read these first.** |
 
 The import's preview on a freshly seeded curriculum gives 1,563 rows and 0 problems. It adds 1,943 items, including 17
 new subjects and their offerings, and changes 56: two subject renames and the source of each existing offering.
@@ -63,6 +63,24 @@ To regenerate it, download the designs in `design-copies.txt` into a working fol
 `pdftotext -raw <name>.pdf raw/<name>.txt`. From that folder, run `extract.py`, `summary_parse.py`, `merge.py`,
 `thematic.py` and `build.py` in that order. `scripts/view.py <design>` shows a design's summary next to what was
 extracted. The KICD text itself is not kept in this repository.
+
+## Accuracy checks
+
+`scripts/verify.py` checks the workbook against the design text, independently of how the outlines were extracted.
+
+- **Names:** 1,893 of the 1,894 strand and sub-strand names appear word for word in the design they cite, ignoring case
+  and punctuation. The one exception is deliberate: Arabic Grade 10, 4.4 spells "Propositions", and "Prepositions" is
+  used here, as the review notes say.
+- **Lessons:** each design states lessons twice, in its summary table and as "(N lessons)" labels in its body.
+  719 sub-strands can be compared, and the two agree for 636 of them. The thematic language designs are left out
+  because they label lessons per theme, not per sub-strand. KICD's own figures differ for the other 83, in 18
+  designs; each one is listed on the Review notes sheet with both figures. The summary's figure is used.
+- **Totals:** each outline's lessons are compared with the total the design states. Every difference has a review
+  note, for example where lessons are given per strand only, for optional sub-strands, or where KICD's own sums are off.
+- **Import:** on a freshly seeded curriculum the file previews with 0 problems and applies cleanly.
+
+These checks show the file says what KICD's designs say. They can't show the designs are right where they contradict
+themselves; that judgement is the academic team's.
 
 ## For the reviewer
 

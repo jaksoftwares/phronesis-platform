@@ -35,7 +35,7 @@
   3.1 Word classes -Nouns | 2
   3.2 Word classes- Nouns | 2
   3.3 Verbs and tense-regular and irregular verbs | 2
-  3.4 Verbs and tense-simple present past | 2
+  3.4 Verbs and tense-simple present and past | 2
   3.5 Comparative and superlative adjectives | 2
   3.6 Adverbs | 2
   3.7 Personal and possessive Pronouns | 2
@@ -61,7 +61,7 @@
   4.11 Intensive reading-Dilemma Narratives | 2
   4.12 Reading for Main idea | 2
   4.13 Praise songs-Purpose and occasion | 2
-  4.14 Features of style-Identification use | 2
+  4.14 Features of style-Identification and use | 2
   4.15 Poetry | 2
 5.0 Writing
   5.1 Handwriting - Legibility | 2
@@ -74,11 +74,11 @@
   5.8 Composition-Self assessment | 2
   5.9 Narrative Composition | 2
   5.10 Packing and Shopping lists | 2
-  5.11 Spelling Antonyms, Synonyms Numbers | 2
+  5.11 Spelling Antonyms, Synonyms and Numbers | 2
   5.12 Writing process-Dialogues | 2
   5.13 Narrative Composition | 2
   5.14 Descriptive writing | 2
-  5.15 Functional Writing - Notices Posters | 2
+  5.15 Functional Writing - Notices and Posters | 2
 ! KICD numbers these sub-strands by theme then strand (e.g. 2.1.1 is theme 2 of strand 1); here each is numbered under its strand by theme (2.1.1 becomes 1.2).
 ! The summary gives lessons per strand (Listening and Speaking 30, Reading 1 and 2 60, Grammar 30, Writing 30); each sub-strand in the body is labelled 2 lessons, used here.
 
@@ -182,7 +182,7 @@
   1.12 Listening to respond-Expressing feelings | 2
   1.13 Extensive listening- Speeches | 2
   1.14 Intonation in sentences-question tags | 2
-  1.15 Oral reports- News (role play) 2 | 2
+  1.15 Oral reports- News (role play) | 2
 2.0 Reading 1
   2.1 Independent reading-Grade appropriate texts | 2
   2.2 Intensive reading-Simple poems | 2
