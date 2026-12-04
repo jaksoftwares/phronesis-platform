@@ -61,6 +61,8 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] ContentManage = [Roles.SuperAdmin, Roles.ContentManager];
     private static readonly RoleDefinition[] ContentReview = [Roles.SuperAdmin, Roles.AcademicReviewer];
     private static readonly RoleDefinition[] Graders = [Roles.SuperAdmin, Roles.AcademicReviewer];
+    private static readonly RoleDefinition[] ProgressViewers = [Roles.SuperAdmin, Roles.Admin, Roles.AcademicReviewer];
+    private static readonly RoleDefinition[] TeacherAssigners = [Roles.SuperAdmin, Roles.Admin];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -253,6 +255,14 @@ public static class AuthorizationMatrix
         Staff("POST", "/api/v1/admin/resources/{id:guid}/file", $"/api/v1/admin/resources/{Nobody}/file", ContentManage, body: FormUpload.Instance),
         Staff("GET", "/api/v1/admin/resources/{id:guid}/file-link", $"/api/v1/admin/resources/{Nobody}/file-link", ContentManage),
         Staff("GET", "/api/v1/admin/content-review/{id:guid}/file-link", $"/api/v1/admin/content-review/{Nobody}/file-link", ContentReview),
+        Staff("GET", "/api/v1/me/learning/progress", "/api/v1/me/learning/progress", [Roles.Learner]),
+        Staff("GET", "/api/v1/guardian/learners/{learnerId:guid}/progress", $"/api/v1/guardian/learners/{Nobody}/progress", [Roles.Guardian]),
+        Staff("GET", "/api/v1/teacher/learners/", "/api/v1/teacher/learners", [Roles.Teacher]),
+        Staff("GET", "/api/v1/teacher/learners/{learnerId:guid}/progress", $"/api/v1/teacher/learners/{Nobody}/progress", [Roles.Teacher]),
+        Staff("GET", "/api/v1/admin/learners/{learnerId:guid}/progress", $"/api/v1/admin/learners/{Nobody}/progress", ProgressViewers),
+        Staff("GET", "/api/v1/admin/teacher-assignments/", "/api/v1/admin/teacher-assignments", TeacherAssigners),
+        Staff("POST", "/api/v1/admin/teacher-assignments/", "/api/v1/admin/teacher-assignments", TeacherAssigners, body: new { teacherUserId = Nobody, learnerId = Nobody, subjectCode = "" }),
+        Staff("DELETE", "/api/v1/admin/teacher-assignments/{id:guid}", $"/api/v1/admin/teacher-assignments/{Nobody}", TeacherAssigners),
         Staff("GET", "/api/v1/me/learning/", "/api/v1/me/learning", [Roles.Learner]),
         Staff("GET", "/api/v1/me/learning/history", "/api/v1/me/learning/history", [Roles.Learner]),
         Staff("GET", "/api/v1/me/learning/bookmarks", "/api/v1/me/learning/bookmarks", [Roles.Learner]),

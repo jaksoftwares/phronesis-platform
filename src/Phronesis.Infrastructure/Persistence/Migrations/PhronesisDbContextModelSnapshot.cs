@@ -2117,6 +2117,64 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("resource_progress", "learning");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Learning.TeacherAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at");
+
+                    b.Property<Guid>("AssignedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_by");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<Guid?>("EndedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ended_by");
+
+                    b.Property<Guid>("LearnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_id");
+
+                    b.Property<string>("SubjectCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("subject_code");
+
+                    b.Property<Guid>("TeacherUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_user_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_teacher_assignments");
+
+                    b.HasIndex("LearnerId")
+                        .HasDatabaseName("ix_teacher_assignments_learner_id");
+
+                    b.HasIndex("TeacherUserId", "LearnerId", "SubjectCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_teacher_assignments_teacher_user_id_learner_id_subject_code")
+                        .HasFilter("ended_at IS NULL");
+
+                    b.ToTable("teacher_assignments", "learning");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.People.GuardianLink", b =>
                 {
                     b.Property<Guid>("Id")

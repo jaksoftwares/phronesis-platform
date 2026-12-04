@@ -41,6 +41,8 @@ public static class DependencyInjection
             services.AddScoped<Assessments.AssessmentEditing>();
             services.AddScoped<Assessments.AssessmentFreezer>();
             services.AddScoped<Assessments.AttemptMaterials>();
+            services.AddScoped<Learning.ProgressAccess>();
+            services.AddScoped<Learning.AssignmentViews>();
             services.AddScoped<Content.ResourceAccessPolicy>();
             services.AddScoped<Content.FileLinks>();
             services.AddScoped<Content.LibraryCards>();

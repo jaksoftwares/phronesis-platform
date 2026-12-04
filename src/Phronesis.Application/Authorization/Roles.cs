@@ -39,6 +39,8 @@ public static class Roles
         RoleKind.Staff,
         MaxHolders: null,
         [
+            Authorization.Permissions.Learners.AssignTeachers,
+            Authorization.Permissions.Learners.ViewProgress,
             Authorization.Permissions.Roles.Assign,
             Authorization.Permissions.Roles.View,
             Authorization.Permissions.Security.ViewEvents,
@@ -62,7 +64,7 @@ public static class Roles
         "Reviews teacher applications and learning content.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Assessments.Grade, Authorization.Permissions.Content.Review, Authorization.Permissions.Teachers.Review]);
+        [Authorization.Permissions.Assessments.Grade, Authorization.Permissions.Content.Review, Authorization.Permissions.Learners.ViewProgress, Authorization.Permissions.Teachers.Review]);
 
     public static readonly RoleDefinition ContentManager = new(
         "content_manager",
@@ -94,7 +96,7 @@ public static class Roles
         "Teacher Arena. Teaching and publishing open only after verification and onboarding.",
         RoleKind.Member,
         MaxHolders: null,
-        [Authorization.Permissions.Content.Contribute, Authorization.Permissions.Teacher.Application]);
+        [Authorization.Permissions.Content.Contribute, Authorization.Permissions.Teacher.Application, Authorization.Permissions.Teaching.Learners]);
 
     public static readonly RoleDefinition Learner = new(
         "learner",
@@ -110,7 +112,7 @@ public static class Roles
         "Guardian portal for linked learners only.",
         RoleKind.Member,
         MaxHolders: null,
-        [Authorization.Permissions.Guardian.Links, Authorization.Permissions.Guardian.Profile]);
+        [Authorization.Permissions.Guardian.Links, Authorization.Permissions.Guardian.Profile, Authorization.Permissions.Guardian.Progress]);
 
     public static readonly IReadOnlyList<RoleDefinition> All =
         [SuperAdmin, Admin, FinanceAdmin, AcademicReviewer, ContentManager, SupportAgent, SafeguardingLead, Teacher, Learner, Guardian];

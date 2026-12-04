@@ -7,6 +7,7 @@ using Phronesis.Domain.Academic;
 using Phronesis.Domain.Assessments;
 using Phronesis.Domain.Content;
 using Phronesis.Domain.Learning;
+using Phronesis.Domain.People;
 using Phronesis.Infrastructure.Persistence;
 
 namespace Phronesis.Infrastructure.Learning;
@@ -26,7 +27,7 @@ internal sealed class EfLearningRepository(PhronesisDbContext db) : ILearningRep
     public void Remove(Bookmark bookmark) => db.Remove(bookmark);
 }
 
-internal sealed class EfWorkspaceReader(PhronesisDbContext db, ICurriculumCatalogue catalogue) : IWorkspaceReader
+internal sealed class EfWorkspaceReader(PhronesisDbContext db, ICurriculumCatalogue catalogue) : IWorkspaceReader, IProgressReader
 {
     private const int ContinueCount = 5;
     private const int RecentCount = 8;
@@ -157,6 +158,57 @@ internal sealed class EfWorkspaceReader(PhronesisDbContext db, ICurriculumCatalo
         return new SubjectProgress(grade, subjectCode, snapshot.FindSubject(subjectCode)?.Name ?? subjectCode, views);
     }
 
+    public async Task<LearnerProgressReport> ReportAsync(LearnerProfile learner, string learnerName, IReadOnlyCollection<string>? subjectCodes, CancellationToken cancellationToken)
+    {
+        var snapshot = await catalogue.CurrentAsync(cancellationToken);
+        var codes = (subjectCodes ?? learner.SubjectCodes).Distinct(StringComparer.Ordinal).ToList();
+        var grade = learner.Grade;
+        var learnerUser = learner.UserId;
+        bool InScope(Live l) => l.SubjectCodes.Any(codes.Contains);
+
+        var live = (await LiveResources().Where(l => l.Grades.Contains(grade)).ToListAsync(cancellationToken)).Where(InScope).ToDictionary(l => l.Id);
+        var completedProgress = await db.Set<ResourceProgress>().AsNoTracking()
+            .Where(p => p.LearnerUserId == learnerUser && p.CompletedAt != null).Select(p => new { p.ResourceId, CompletedAt = p.CompletedAt!.Value })
+            .ToListAsync(cancellationToken);
+        var attempts = await db.Set<Attempt>().AsNoTracking()
+            .Where(a => a.LearnerUserId == learnerUser && a.Status == AttemptStatus.Completed && a.TotalMarks > 0)
+            .Select(a => new { a.Id, a.ResourceId, a.Score, a.TotalMarks, CompletedAt = a.CompletedAt!.Value })
+            .ToListAsync(cancellationToken);
+
+        // Only resources the viewer may see a learner's progress on: those in scope that are still live.
+        var done = completedProgress.Where(p => live.ContainsKey(p.ResourceId)).ToList();
+        var results = attempts.Where(a => live.ContainsKey(a.ResourceId))
+            .Select(a => new { a.Id, a.ResourceId, Percent = Math.Round((a.Score ?? 0) * 100 / a.TotalMarks, 1), a.CompletedAt }).ToList();
+
+        var subjects = codes.Select(code =>
+        {
+            var inSubject = live.Values.Where(l => l.SubjectCodes.Contains(code)).ToList();
+            var ids = inSubject.Select(l => l.Id).ToHashSet();
+            var subjectResults = results.Where(r => ids.Contains(r.ResourceId)).ToList();
+            var bestByTopic = subjectResults
+                .SelectMany(r => live[r.ResourceId].TopicIds.Select(t => (Topic: t, r.Percent)))
+                .GroupBy(x => x.Topic).Select(g => g.Max(x => x.Percent)).ToList();
+            return new SubjectMastery(
+                code,
+                snapshot.FindSubject(code)?.Name ?? code,
+                inSubject.Count,
+                done.Count(d => ids.Contains(d.ResourceId)),
+                bestByTopic.Count,
+                bestByTopic.Count > 0 ? Math.Round(bestByTopic.Average(), 1) : null,
+                subjectResults.Count,
+                subjectResults.Count > 0 ? Math.Round(subjectResults.Average(r => r.Percent), 1) : null);
+        }).ToList();
+
+        var assessments = results.OrderByDescending(r => r.CompletedAt)
+            .Select(r => new AssessmentResult(r.Id, r.ResourceId, live[r.ResourceId].Title, live[r.ResourceId].SubjectCodes.Where(codes.Contains).ToList(), r.Percent, r.CompletedAt))
+            .ToList();
+        var timeline = done.Select(d => new TimelineEntry(d.CompletedAt, TimelineKind.ResourceCompleted, d.ResourceId, live[d.ResourceId].Title, null))
+            .Concat(results.Select(r => new TimelineEntry(r.CompletedAt, TimelineKind.AssessmentCompleted, r.ResourceId, live[r.ResourceId].Title, r.Percent)))
+            .OrderByDescending(e => e.At).Take(50).ToList();
+
+        return new LearnerProgressReport(learner.Id, learnerName, grade, subjects, assessments, timeline);
+    }
+
     private async Task<Dictionary<Guid, Live>> Titles(IEnumerable<Guid> resourceIds, CancellationToken cancellationToken)
     {
         var ids = resourceIds.Distinct().ToList();
@@ -186,5 +238,42 @@ internal sealed class BookmarkConfiguration : IEntityTypeConfiguration<Bookmark>
         builder.HasKey(b => b.Id);
         builder.HasIndex(b => new { b.LearnerUserId, b.ResourceId }).IsUnique();
         builder.HasIndex(b => new { b.LearnerUserId, b.SavedAt });
+    }
+}
+
+internal sealed class EfTeacherAssignmentRepository(PhronesisDbContext db) : ITeacherAssignmentRepository
+{
+    public void Add(TeacherAssignment assignment) => db.Add(assignment);
+
+    public Task<TeacherAssignment?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<TeacherAssignment>().SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<TeacherAssignment>> ActiveAsync(Guid? teacherUserId, Guid? learnerId, CancellationToken cancellationToken)
+    {
+        var query = db.Set<TeacherAssignment>().Where(a => a.EndedAt == null);
+        if (teacherUserId is { } teacher)
+        {
+            query = query.Where(a => a.TeacherUserId == teacher);
+        }
+
+        if (learnerId is { } learner)
+        {
+            query = query.Where(a => a.LearnerId == learner);
+        }
+
+        return await query.OrderBy(a => a.AssignedAt).ToListAsync(cancellationToken);
+    }
+}
+
+internal sealed class TeacherAssignmentConfiguration : IEntityTypeConfiguration<TeacherAssignment>
+{
+    public void Configure(EntityTypeBuilder<TeacherAssignment> builder)
+    {
+        builder.ToTable("teacher_assignments", Schemas.Learning);
+        builder.HasKey(a => a.Id);
+        builder.Ignore(a => a.IsActive);
+        builder.Property(a => a.SubjectCode).HasMaxLength(60);
+        builder.HasIndex(a => new { a.TeacherUserId, a.LearnerId, a.SubjectCode }).IsUnique().HasFilter("ended_at IS NULL");
+        builder.HasIndex(a => a.LearnerId);
     }
 }

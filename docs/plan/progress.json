@@ -1,11 +1,11 @@
 {
-  "overallPercent": 50.5,
+  "overallPercent": 51.8,
   "totalWeeks": 44,
   "totals": {
-    "done": 97,
+    "done": 98,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 56
+    "todo": 55
   },
   "currentPhase": 0,
   "phases": [
@@ -628,13 +628,13 @@
       "title": "Learning workspace, assessments & progress",
       "weeks": 4,
       "counts": {
-        "done": 4,
+        "done": 5,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 3
+        "todo": 2
       },
       "total": 7,
-      "percent": 57.1,
+      "percent": 71.4,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -666,7 +666,7 @@
         {
           "id": "P6.6",
           "title": "Progress analytics: per subject/topic mastery, assessment performance, timeline; role-controlled visibility (learner, linked guardian, assigned teacher, staff).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P6.7",

@@ -34,8 +34,11 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `curriculum.manage` | Edit the curriculum: levels, grades, subjects, strands, sub-strands and learning outcomes; import and export it. Every change is audited. | ✓ | | | | ✓ | | | | | |
 | `guardian.links` | Link learners to your account, with consent, and manage those links. | | | | | | | | | | ✓ |
 | `guardian.profile` | Keep your own parent or guardian details up to date: county and phone number. | | | | | | | | | | ✓ |
+| `guardian.progress` | See the progress of learners you are linked to, when the link allows it. | | | | | | | | | | ✓ |
 | `learner.guardians` | Invite your parents or guardians, and choose what they see once you're 18. | | | | | | | | | ✓ | |
 | `learner.profile` | Keep your own learner details up to date: date of birth, grade, subjects and county. | | | | | | | | | ✓ | |
+| `learners.assign_teachers` | Link a teacher to a learner for a subject, so the teacher can follow the learner's progress there (D-033); end such links. | ✓ | ✓ | | | | | | | | |
+| `learners.view_progress` | See any learner's progress: mastery by subject and topic, assessment results and their learning timeline. | ✓ | ✓ | | ✓ | | | | | | |
 | `learning.attempt` | Take assessments you may open: start or resume an attempt, save answers, submit, and see your results. | | | | | | | | | ✓ | |
 | `learning.workspace` | Use your learning workspace: dashboard, bookmarks, history and progress in your subjects. Only totals are kept: what you opened, finished and roughly how long you spent. | | | | | | | | | ✓ | |
 | `legal.publish` | Publish a new version of the terms of use or the privacy notice. | ✓ | | | | | | | | | |
@@ -47,6 +50,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `teacher.application` | Fill in your application to teach, and follow it through review. | | | | | | | | ✓ | | |
 | `teachers.manage` | Suspend a teacher, reinstate them, or revoke their approval for good, always with a reason the teacher is told. | ✓ | ✓ | | | | | ✓ | | | |
 | `teachers.review` | Review applications to teach: open applicants' documents (every view is logged), request changes, interview and decide. | ✓ | | | ✓ | | | | | | |
+| `teaching.learners` | See the learners you are assigned to, and their progress in the subjects you are assigned for. | | | | | | | | ✓ | | |
 | `users.suspend` | Suspend an account, with a reason, and reactivate it. | ✓ | ✓ | | | | | | | | |
 | `users.view` | Find people and see their account status, roles and sign-in details. | ✓ | ✓ | | | | ✓ | ✓ | | | |
 

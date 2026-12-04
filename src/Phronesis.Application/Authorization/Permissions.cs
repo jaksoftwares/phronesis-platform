@@ -42,6 +42,21 @@ public static class Permissions
         public const string Workspace = "learning.workspace";
     }
 
+    public static class Learners
+    {
+        [Description("Link a teacher to a learner for a subject, so the teacher can follow the learner's progress there (D-033); end such links.")]
+        public const string AssignTeachers = "learners.assign_teachers";
+
+        [Description("See any learner's progress: mastery by subject and topic, assessment results and their learning timeline.")]
+        public const string ViewProgress = "learners.view_progress";
+    }
+
+    public static class Teaching
+    {
+        [Description("See the learners you are assigned to, and their progress in the subjects you are assigned for.")]
+        public const string Learners = "teaching.learners";
+    }
+
     public static class Assessments
     {
         [Description("Grade written answers (D-032): see each answer with its question and grading guide, without the learner's name, and give marks and feedback.")]
@@ -55,6 +70,9 @@ public static class Permissions
 
         [Description("Link learners to your account, with consent, and manage those links.")]
         public const string Links = "guardian.links";
+
+        [Description("See the progress of learners you are linked to, when the link allows it.")]
+        public const string Progress = "guardian.progress";
     }
 
     public static class Teacher
@@ -134,7 +152,7 @@ public static class Permissions
 
     /// <summary>A person's own learner, guardian or teacher details: only those roles hold them, not staff.</summary>
     public static IReadOnlyList<string> MemberSelfService { get; } =
-        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute, Learning.Attempt, Learning.Workspace];
+        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute, Learning.Attempt, Learning.Workspace, Guardian.Progress, Teaching.Learners];
 
     /// <summary>Every permission, ordered by code.</summary>
     public static IReadOnlyList<PermissionDefinition> Catalogue => Definitions.Value;
