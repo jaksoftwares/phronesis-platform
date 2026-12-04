@@ -36,6 +36,8 @@ public static class DependencyInjection
             services.AddScoped<Content.ResourceEditing>();
             services.AddScoped<Content.ReviewActions>();
             services.AddScoped<Content.FreeSamples>();
+            services.AddScoped<Content.CurriculumPlacement>();
+            services.AddScoped<Assessments.QuestionEditing>();
             services.AddScoped<Content.ResourceAccessPolicy>();
             services.AddScoped<Content.FileLinks>();
             services.AddScoped<Content.LibraryCards>();

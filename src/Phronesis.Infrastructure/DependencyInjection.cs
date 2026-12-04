@@ -50,6 +50,8 @@ public static class DependencyInjection
         services.AddScoped<Application.Content.IResourceRepository, Content.EfResourceRepository>();
         services.AddScoped<Application.Content.IClassificationLookup, Content.EfClassificationLookup>();
         services.AddScoped<Application.Content.IResourceReader, Content.EfResourceReader>();
+        services.AddScoped<Application.Assessments.IQuestionRepository, Assessments.EfQuestionRepository>();
+        services.AddScoped<Application.Assessments.IQuestionReader, Assessments.EfQuestionReader>();
         services.AddScoped<Application.Content.ILibraryIndex, Content.LibraryIndex>();
         services.AddScoped<Application.Content.IEntitlements, Content.PlanEntitlements>();
         services.AddSingleton<Application.Content.IPdfDocuments, Content.PdfSharpDocuments>();

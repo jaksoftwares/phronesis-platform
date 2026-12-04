@@ -93,7 +93,7 @@ public sealed record ClassifyResource(
     Guid Id, IReadOnlyList<int> Grades, IReadOnlyList<string> Subjects, IReadOnlyList<Guid> Topics, IReadOnlyList<Guid> Objectives, IReadOnlyList<string> Tags)
     : ICommand<ResourceDetail>;
 
-internal sealed class ClassifyResourceHandler(ResourceEditing editing, ICurriculumCatalogue catalogue, IClassificationLookup lookup) : ICommandHandler<ClassifyResource, ResourceDetail>
+internal sealed class ClassifyResourceHandler(ResourceEditing editing, CurriculumPlacement curriculum) : ICommandHandler<ClassifyResource, ResourceDetail>
 {
     public async Task<Result<ResourceDetail>> Handle(ClassifyResource command, CancellationToken ct)
     {
@@ -103,12 +103,8 @@ internal sealed class ClassifyResourceHandler(ResourceEditing editing, ICurricul
             return found.Error;
         }
 
-        var grades = (command.Grades ?? []).Distinct().ToList();
-        var subjects = (command.Subjects ?? []).Select(s => s?.Trim() ?? string.Empty).Distinct(StringComparer.Ordinal).ToList();
-        var topics = (command.Topics ?? []).Distinct().ToList();
-        var objectives = (command.Objectives ?? []).Distinct().ToList();
-
-        var checkedPlaces = await CheckAsync(grades, subjects, topics, objectives, ct);
+        var placement = CurriculumPlacement.Tidy(command.Grades, command.Subjects, command.Topics, command.Objectives);
+        var checkedPlaces = await curriculum.CheckAsync(placement, ct);
         if (checkedPlaces.IsFailure)
         {
             return checkedPlaces.Error;
@@ -116,54 +112,11 @@ internal sealed class ClassifyResourceHandler(ResourceEditing editing, ICurricul
 
         var resource = found.Value;
         var before = new { resource.Grades, resource.SubjectCodes, resource.TopicIds, resource.ObjectiveIds, resource.Tags };
-        var classified = resource.Classify(grades, subjects, topics, objectives, command.Tags ?? []);
+        var classified = resource.Classify(placement.Grades, placement.Subjects, placement.Topics, placement.Objectives, command.Tags ?? []);
         return classified.IsFailure
             ? classified.Error
             : await editing.SavedAsync("content.resource_classify", resource, before,
                 new { resource.Grades, resource.SubjectCodes, resource.TopicIds, resource.ObjectiveIds, resource.Tags }, ct);
-    }
-
-    private async Task<Result> CheckAsync(List<int> grades, List<string> subjects, List<Guid> topics, List<Guid> objectives, CancellationToken ct)
-    {
-        var snapshot = await catalogue.CurrentAsync(ct);
-        foreach (var grade in grades.Where(g => !snapshot.IsOpenGrade(g)))
-        {
-            return Result.Failure(ContentErrors.Invalid("grades", $"Grade {grade} isn't in the curriculum."));
-        }
-
-        foreach (var code in subjects)
-        {
-            if (!grades.Any(g => snapshot.IsOffered(g, code)))
-            {
-                var name = snapshot.FindSubject(code)?.Name ?? code;
-                return Result.Failure(ContentErrors.Invalid("subjects", grades.Count == 0
-                    ? "Choose the grades first: a subject is classified within a grade."
-                    : $"{name} isn't offered in the chosen grades."));
-            }
-        }
-
-        if (topics.Count > 0)
-        {
-            var places = (await lookup.TopicsAsync(topics, ct)).ToDictionary(t => t.Id);
-            foreach (var id in topics)
-            {
-                if (!places.TryGetValue(id, out var place) || place.IsArchived || !grades.Contains(place.Grade) || !subjects.Contains(place.SubjectCode, StringComparer.Ordinal))
-                {
-                    return Result.Failure(ContentErrors.Invalid("topics", "Choose sub-strands from the chosen grades and subjects."));
-                }
-            }
-        }
-
-        if (objectives.Count > 0)
-        {
-            var places = (await lookup.ObjectivesAsync(objectives, ct)).ToDictionary(o => o.Id);
-            if (objectives.Any(id => !places.TryGetValue(id, out var place) || place.IsArchived || !topics.Contains(place.SubStrandId)))
-            {
-                return Result.Failure(ContentErrors.Invalid("objectives", "Choose learning outcomes of the chosen sub-strands."));
-            }
-        }
-
-        return Result.Success();
     }
 }
 
