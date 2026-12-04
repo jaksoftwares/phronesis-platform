@@ -117,11 +117,13 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
                 v.Checks.Order().ToList(), v.DecidedAt, v.ScheduledFor, v.PublishedAt,
                 v.File is { } f ? new ResourceFileView(f.Name, f.SizeBytes, f.Pages, v.FileUploadedAt!.Value) : null,
                 v.VideoState is { } vs ? new ResourceVideoView(vs, v.VideoSeconds) : null,
-                v.PreviewVideoState is { } ps ? new ResourceVideoView(ps, v.PreviewVideoSeconds) : null)).ToList(),
+                v.PreviewVideoState is { } ps ? new ResourceVideoView(ps, v.PreviewVideoSeconds) : null,
+                v.AssessmentVersion)).ToList(),
             resource.Comments.OrderBy(c => c.CreatedAt).Select(c => new ResourceCommentView(
                 c.Id, c.VersionNumber, Person(c.AuthorUserId), c.Kind, c.Body, c.ReplyToId, c.CreatedAt)).ToList(),
             resource.CreatedAt,
-            resource.UpdatedAt);
+            resource.UpdatedAt,
+            resource.AssessmentId);
     }
 
     public async Task<PublishedResource?> GetPublishedAsync(Guid id, CancellationToken cancellationToken)

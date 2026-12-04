@@ -10,7 +10,8 @@ namespace Phronesis.Application.Content;
 [Audited("content.resource_submit")]
 public sealed record SubmitResource(Guid Id, string? ChangeNote) : ICommand<ResourceDetail>;
 
-internal sealed class SubmitResourceHandler(ResourceEditing editing, IClock clock) : ICommandHandler<SubmitResource, ResourceDetail>
+internal sealed class SubmitResourceHandler(ResourceEditing editing, Assessments.AssessmentFreezer assessments, IClock clock)
+    : ICommandHandler<SubmitResource, ResourceDetail>
 {
     public async Task<Result<ResourceDetail>> Handle(SubmitResource command, CancellationToken ct)
     {
@@ -21,7 +22,20 @@ internal sealed class SubmitResourceHandler(ResourceEditing editing, IClock cloc
         }
 
         var resource = found.Value;
-        var submitted = resource.Submit(editing.Access.UserId, command.ChangeNote, clock.UtcNow);
+        int? assessmentVersion = null;
+        if (resource.AssessmentId is { } assessmentId && resource.IsEditable && resource.AuthorUserId == editing.Access.UserId)
+        {
+            // An online assessment is reviewed exactly as learners will take it: its questions and settings are frozen now.
+            var frozen = await assessments.FreezeAsync(assessmentId, clock.UtcNow, ct);
+            if (frozen.IsFailure)
+            {
+                return frozen.Error;
+            }
+
+            assessmentVersion = frozen.Value;
+        }
+
+        var submitted = resource.Submit(editing.Access.UserId, command.ChangeNote, clock.UtcNow, assessmentVersion);
         return submitted.IsFailure
             ? submitted.Error
             : await editing.SavedAsync("content.resource_submit", resource, null, new { resource.Working.Number, resource.Working.ChangeNote }, ct);

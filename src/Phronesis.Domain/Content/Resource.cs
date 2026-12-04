@@ -463,8 +463,12 @@ public sealed class ResourceVersion : Entity
         FileUploadedAt = at;
     }
 
-    internal void Submit(Resource from, string? changeNote, DateTimeOffset at)
+    /// <summary>For an online assessment: the frozen assessment version this version was sent for review with.</summary>
+    public int? AssessmentVersion { get; private set; }
+
+    internal void Submit(Resource from, string? changeNote, DateTimeOffset at, int? assessmentVersion)
     {
+        AssessmentVersion = assessmentVersion;
         Status = VersionStatus.Submitted;
         ChangeNote = changeNote;
         SubmittedAt = at;
@@ -988,8 +992,31 @@ public sealed partial class Resource : AggregateRoot
 
     // ---------------------------------------------------------------- review
 
-    /// <summary>The author sends the working version for review. It must name at least one grade and subject.</summary>
-    public Result Submit(Guid by, string? changeNote, DateTimeOffset at)
+    /// <summary>The online assessment this resource is published as, if it is one (Assessments module).</summary>
+    public Guid? AssessmentId { get; private set; }
+
+    /// <summary>Makes this resource the published form of an online assessment. Done once, when the assessment is created.</summary>
+    public Result LinkAssessment(Guid assessmentId)
+    {
+        if (assessmentId == Guid.Empty)
+        {
+            throw new ArgumentException("An assessment ID is needed.", nameof(assessmentId));
+        }
+
+        if (AssessmentId is not null || IsVideo(Type) || PublishedVersion is not null)
+        {
+            return Result.Failure(ResourceErrors.WrongState("can't become an online assessment"));
+        }
+
+        AssessmentId = assessmentId;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// The author sends the working version for review. It must name at least one grade and subject, and have its
+    /// content: a PDF, a ready video, or, for an online assessment, a frozen <paramref name="assessmentVersion"/>.
+    /// </summary>
+    public Result Submit(Guid by, string? changeNote, DateTimeOffset at, int? assessmentVersion = null)
     {
         if (by != AuthorUserId)
         {
@@ -1033,12 +1060,20 @@ public sealed partial class Resource : AggregateRoot
                 errors["previewVideo"] = [$"Keep the preview clip to {MaxPreviewClipSeconds / 60} minutes."];
             }
         }
+        else if (AssessmentId is not null)
+        {
+            if (assessmentVersion is null)
+            {
+                errors["assessment"] = ["Add at least one question before sending it for review."];
+            }
+        }
         else if (Working.File is null)
         {
             errors["file"] = ["Upload the PDF before sending it for review."];
         }
 
-        if (IsExamPaper(Type) && ExamKind is null)
+        // Exam-paper details describe papers (PDFs); an online assessment carries its own settings.
+        if (IsExamPaper(Type) && ExamKind is null && AssessmentId is null)
         {
             errors["exam"] = ["Add the exam details (kind, year, duration and marks) before sending it for review."];
         }
@@ -1053,7 +1088,7 @@ public sealed partial class Resource : AggregateRoot
             return Result.Failure(new ValidationError(errors));
         }
 
-        Working.Submit(this, note, at);
+        Working.Submit(this, note, at, assessmentVersion);
         Status = ResourceStatus.Submitted;
         return Result.Success();
     }

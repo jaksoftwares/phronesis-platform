@@ -630,6 +630,120 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("feature_flags", "admin");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Assessments.Assessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("instructions");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("Number")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Number"));
+
+                    b.PrimitiveCollection<Guid[]>("QuestionIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("question_ids");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<string>("Settings")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("settings");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assessments");
+
+                    b.HasIndex("AuthorUserId")
+                        .HasDatabaseName("ix_assessments_author_user_id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_assessments_number");
+
+                    b.HasIndex("ResourceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_assessments_resource_id");
+
+                    b.ToTable("assessments", "assessment");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Assessments.AssessmentVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("instructions");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Settings")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("settings");
+
+                    b.Property<int>("TotalMarks")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_marks");
+
+                    b.Property<string>("_items")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("items");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assessment_versions");
+
+                    b.HasIndex("AssessmentId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_assessment_versions_assessment_id_number");
+
+                    b.ToTable("assessment_versions", "assessment");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Assessments.Question", b =>
                 {
                     b.Property<Guid>("Id")
@@ -902,6 +1016,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ArchivedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("archived_at");
+
+                    b.Property<Guid?>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
 
                     b.Property<Guid>("AuthorUserId")
                         .HasColumnType("uuid")
@@ -1180,6 +1298,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<int?>("AssessmentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("assessment_version");
 
                     b.Property<string>("ChangeNote")
                         .HasMaxLength(500)
@@ -2791,6 +2913,16 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_user_roles_user_user_id");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Assessments.AssessmentVersion", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Assessments.Assessment", null)
+                        .WithMany("Versions")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessment_versions_assessments_assessment_id");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Assessments.QuestionVersion", b =>
                 {
                     b.HasOne("Phronesis.Domain.Assessments.Question", null)
@@ -3230,6 +3362,11 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_staff_profiles_users_user_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Assessments.Assessment", b =>
+                {
+                    b.Navigation("Versions");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Assessments.Question", b =>

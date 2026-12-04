@@ -97,7 +97,8 @@ public sealed record ResourceVersionView(
     DateTimeOffset? PublishedAt,
     ResourceFileView? File,
     ResourceVideoView? Video,
-    ResourceVideoView? PreviewVideo);
+    ResourceVideoView? PreviewVideo,
+    int? AssessmentVersion = null);
 
 public sealed record ResourceCommentView(Guid Id, int Version, ResourcePerson Author, CommentKind Kind, string Body, Guid? ReplyToId, DateTimeOffset CreatedAt);
 
@@ -125,7 +126,8 @@ public sealed record ResourceDetail(
     IReadOnlyList<ResourceVersionView> Versions,
     IReadOnlyList<ResourceCommentView> Comments,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    Guid? AssessmentId = null);
 
 public sealed record ResourceSummary(
     Guid Id, string Reference, ResourceType Type, string Title, ResourceStatus Status, ResourceAuthor Author,

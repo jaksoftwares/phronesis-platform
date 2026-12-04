@@ -37,11 +37,7 @@ internal sealed class CreateResourceHandler(ResourceEditing editing, IIdentityRe
             return allowed.Error;
         }
 
-        // Staff make resources for Phronesis; a teacher's work stays theirs, licensed to Phronesis (D-026).
-        var author = await identity.FindUserAsync(access.UserId, ct);
-        var licence = access.IsStaff
-            ? ResourceLicence.Create(LicenceType.PhronesisOriginal, "Phronesis", null, null)
-            : ResourceLicence.Create(LicenceType.ContributorLicence, author?.DisplayName, "Phronesis teacher agreement", null);
+        var licence = await AuthorLicence.ForAsync(access, identity, ct);
         if (licence.IsFailure)
         {
             return licence.Error;

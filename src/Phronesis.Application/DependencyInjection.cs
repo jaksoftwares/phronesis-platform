@@ -38,6 +38,8 @@ public static class DependencyInjection
             services.AddScoped<Content.FreeSamples>();
             services.AddScoped<Content.CurriculumPlacement>();
             services.AddScoped<Assessments.QuestionEditing>();
+            services.AddScoped<Assessments.AssessmentEditing>();
+            services.AddScoped<Assessments.AssessmentFreezer>();
             services.AddScoped<Content.ResourceAccessPolicy>();
             services.AddScoped<Content.FileLinks>();
             services.AddScoped<Content.LibraryCards>();
