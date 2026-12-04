@@ -323,7 +323,7 @@ How it is enforced:
 - [ ] P6.2 Activity tracking (resource opened/completed, time on task — privacy-aware) and topic progress.
 - [x] P6.3 Question bank: questions with types (multiple choice, multiple select, true/false, short answer, long answer, matching, ordering), options, marking schemes, difficulty, taxonomy tags; versioned.
 - [x] P6.4 Assessments: topical exercises, timed tests, mock exams; assembly from the bank; publishing via the content review workflow; availability windows and attempt limits.
-- [ ] P6.5 Attempts: server-side timer enforcement, autosave, submission, automatic marking for objective types, **manual grading queue** for subjective answers, results with feedback and answer review (when policy allows).
+- [x] P6.5 Attempts: server-side timer enforcement, autosave, submission, automatic marking for objective types, **manual grading queue** for subjective answers, results with feedback and answer review (when policy allows).
 - [ ] P6.6 Progress analytics: per subject/topic mastery, assessment performance, timeline; role-controlled visibility (learner, linked guardian, assigned teacher, staff).
 - [ ] P6.7 Frontend: learner dashboard, assessment player (mobile-first, resilient to connection drops), results; Teacher Arena grading inbox and grading screen; Family portal progress views.
 

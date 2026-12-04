@@ -744,6 +744,106 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("assessment_versions", "assessment");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Assessments.Attempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
+
+                    b.Property<int>("AssessmentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("assessment_version");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("Deadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deadline");
+
+                    b.Property<Guid>("LearnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_user_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("score");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<bool>("SubmittedAutomatically")
+                        .HasColumnType("boolean")
+                        .HasColumnName("submitted_automatically");
+
+                    b.Property<int>("TotalMarks")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_marks");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("_answers")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("answers");
+
+                    b.Property<string>("_layout")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("layout");
+
+                    b.Property<string>("_results")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("results");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attempts");
+
+                    b.HasIndex("Status", "Deadline")
+                        .HasDatabaseName("ix_attempts_status_deadline");
+
+                    b.HasIndex("Status", "SubmittedAt")
+                        .HasDatabaseName("ix_attempts_status_submitted_at");
+
+                    b.HasIndex("LearnerUserId", "AssessmentId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_attempts_learner_user_id_assessment_id_number");
+
+                    b.ToTable("attempts", "assessment");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Assessments.Question", b =>
                 {
                     b.Property<Guid>("Id")

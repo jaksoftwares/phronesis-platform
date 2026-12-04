@@ -40,6 +40,7 @@ public static class DependencyInjection
             services.AddScoped<Assessments.QuestionEditing>();
             services.AddScoped<Assessments.AssessmentEditing>();
             services.AddScoped<Assessments.AssessmentFreezer>();
+            services.AddScoped<Assessments.AttemptMaterials>();
             services.AddScoped<Content.ResourceAccessPolicy>();
             services.AddScoped<Content.FileLinks>();
             services.AddScoped<Content.LibraryCards>();

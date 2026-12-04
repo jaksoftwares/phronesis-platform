@@ -27,6 +27,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | |
+| `assessments.grade` | Grade written answers (D-032): see each answer with its question and grading guide, without the learner's name, and give marks and feedback. | ✓ | | | ✓ | | | | | | |
 | `content.contribute` | Write learning resources and questions as a teacher: create drafts, describe and classify them. Open once your onboarding is complete (teacher agreement accepted, onboarding fee paid); Phronesis reviews everything before it is published. | | | | | | | | ✓ | | |
 | `content.manage` | Manage learning resources and the question bank: create them for Phronesis, see and edit every draft, set licences, publish or schedule approved resources and withdraw resources. Every change is audited. | ✓ | | | | ✓ | | | | | |
 | `content.review` | Review learning resources sent for review: take one, work through the checklist, discuss it with the author, request changes, approve or reject. Nobody reviews their own resource. | ✓ | | | ✓ | | | | | | |
@@ -35,6 +36,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `guardian.profile` | Keep your own parent or guardian details up to date: county and phone number. | | | | | | | | | | ✓ |
 | `learner.guardians` | Invite your parents or guardians, and choose what they see once you're 18. | | | | | | | | | ✓ | |
 | `learner.profile` | Keep your own learner details up to date: date of birth, grade, subjects and county. | | | | | | | | | ✓ | |
+| `learning.attempt` | Take assessments you may open: start or resume an attempt, save answers, submit, and see your results. | | | | | | | | | ✓ | |
 | `legal.publish` | Publish a new version of the terms of use or the privacy notice. | ✓ | | | | | | | | | |
 | `roles.assign` | Give staff roles to staff members and take them away. Only Super Admins can give or remove the Super Admin and Admin roles. | ✓ | ✓ | | | | | | | | |
 | `roles.view` | See roles, the permissions each one grants and how many people hold it. | ✓ | ✓ | | | | | | | | |

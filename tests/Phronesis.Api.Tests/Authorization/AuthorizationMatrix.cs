@@ -60,6 +60,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] CurriculumManage = [Roles.SuperAdmin, Roles.ContentManager];
     private static readonly RoleDefinition[] ContentManage = [Roles.SuperAdmin, Roles.ContentManager];
     private static readonly RoleDefinition[] ContentReview = [Roles.SuperAdmin, Roles.AcademicReviewer];
+    private static readonly RoleDefinition[] Graders = [Roles.SuperAdmin, Roles.AcademicReviewer];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -252,6 +253,14 @@ public static class AuthorizationMatrix
         Staff("POST", "/api/v1/admin/resources/{id:guid}/file", $"/api/v1/admin/resources/{Nobody}/file", ContentManage, body: FormUpload.Instance),
         Staff("GET", "/api/v1/admin/resources/{id:guid}/file-link", $"/api/v1/admin/resources/{Nobody}/file-link", ContentManage),
         Staff("GET", "/api/v1/admin/content-review/{id:guid}/file-link", $"/api/v1/admin/content-review/{Nobody}/file-link", ContentReview),
+        Staff("POST", "/api/v1/library/resources/{id:guid}/attempts/", $"/api/v1/library/resources/{Nobody}/attempts", [Roles.Learner]),
+        Staff("GET", "/api/v1/library/resources/{id:guid}/attempts/", $"/api/v1/library/resources/{Nobody}/attempts", [Roles.Learner]),
+        Staff("GET", "/api/v1/me/attempts/{id:guid}", $"/api/v1/me/attempts/{Nobody}", [Roles.Learner]),
+        Staff("PUT", "/api/v1/me/attempts/{id:guid}/answers/{questionId:guid}", $"/api/v1/me/attempts/{Nobody}/answers/{Nobody}", [Roles.Learner], body: new { }),
+        Staff("POST", "/api/v1/me/attempts/{id:guid}/submit", $"/api/v1/me/attempts/{Nobody}/submit", [Roles.Learner]),
+        Staff("GET", "/api/v1/admin/grading/", "/api/v1/admin/grading", Graders),
+        Staff("GET", "/api/v1/admin/grading/{attemptId:guid}/{questionId:guid}", $"/api/v1/admin/grading/{Nobody}/{Nobody}", Graders),
+        Staff("PUT", "/api/v1/admin/grading/{attemptId:guid}/{questionId:guid}", $"/api/v1/admin/grading/{Nobody}/{Nobody}", Graders, body: new { score = 0 }),
         Staff("POST", "/api/v1/me/assessments/", "/api/v1/me/assessments", [Roles.Teacher], body: new { kind = "TopicalExercise", title = "" }),
         Staff("GET", "/api/v1/me/assessments/{id:guid}", $"/api/v1/me/assessments/{Nobody}", [Roles.Teacher]),
         Staff("PUT", "/api/v1/me/assessments/{id:guid}/settings", $"/api/v1/me/assessments/{Nobody}/settings", [Roles.Teacher], body: new { answerRelease = "AfterSubmit" }),

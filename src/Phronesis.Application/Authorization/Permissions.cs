@@ -33,6 +33,18 @@ public static class Permissions
         public const string Guardians = "learner.guardians";
     }
 
+    public static class Learning
+    {
+        [Description("Take assessments you may open: start or resume an attempt, save answers, submit, and see your results.")]
+        public const string Attempt = "learning.attempt";
+    }
+
+    public static class Assessments
+    {
+        [Description("Grade written answers (D-032): see each answer with its question and grading guide, without the learner's name, and give marks and feedback.")]
+        public const string Grade = "assessments.grade";
+    }
+
     public static class Guardian
     {
         [Description("Keep your own parent or guardian details up to date: county and phone number.")]
@@ -119,7 +131,7 @@ public static class Permissions
 
     /// <summary>A person's own learner, guardian or teacher details: only those roles hold them, not staff.</summary>
     public static IReadOnlyList<string> MemberSelfService { get; } =
-        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute];
+        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute, Learning.Attempt];
 
     /// <summary>Every permission, ordered by code.</summary>
     public static IReadOnlyList<PermissionDefinition> Catalogue => Definitions.Value;

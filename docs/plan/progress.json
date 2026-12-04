@@ -1,11 +1,11 @@
 {
-  "overallPercent": 47.9,
+  "overallPercent": 49.2,
   "totalWeeks": 44,
   "totals": {
-    "done": 95,
+    "done": 96,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 58
+    "todo": 57
   },
   "currentPhase": 0,
   "phases": [
@@ -628,13 +628,13 @@
       "title": "Learning workspace, assessments & progress",
       "weeks": 4,
       "counts": {
-        "done": 2,
+        "done": 3,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 5
+        "todo": 4
       },
       "total": 7,
-      "percent": 28.6,
+      "percent": 42.9,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -661,7 +661,7 @@
         {
           "id": "P6.5",
           "title": "Attempts: server-side timer enforcement, autosave, submission, automatic marking for objective types, manual grading queue for subjective answers, results with feedback and answer review (when policy allows).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P6.6",

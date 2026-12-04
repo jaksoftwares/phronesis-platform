@@ -392,6 +392,11 @@ internal sealed partial class ScheduledPublisher(IServiceScopeFactory scopes, IL
                 await using var videoScope = scopes.CreateAsyncScope();
                 await videoScope.ServiceProvider.GetRequiredService<ICommandHandler<RefreshVideosInProgress, int>>()
                     .Handle(new RefreshVideosInProgress(), stoppingToken);
+
+                // Attempts whose time ran out are submitted, so their written answers reach the graders.
+                await using var attemptScope = scopes.CreateAsyncScope();
+                await attemptScope.ServiceProvider.GetRequiredService<ICommandHandler<Application.Assessments.SubmitExpiredAttempts, int>>()
+                    .Handle(new Application.Assessments.SubmitExpiredAttempts(), stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

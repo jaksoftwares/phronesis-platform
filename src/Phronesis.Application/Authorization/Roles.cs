@@ -62,7 +62,7 @@ public static class Roles
         "Reviews teacher applications and learning content.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Content.Review, Authorization.Permissions.Teachers.Review]);
+        [Authorization.Permissions.Assessments.Grade, Authorization.Permissions.Content.Review, Authorization.Permissions.Teachers.Review]);
 
     public static readonly RoleDefinition ContentManager = new(
         "content_manager",
@@ -102,7 +102,7 @@ public static class Roles
         "Learner portal.",
         RoleKind.Member,
         MaxHolders: null,
-        [Authorization.Permissions.Learner.Guardians, Authorization.Permissions.Learner.Profile]);
+        [Authorization.Permissions.Learner.Guardians, Authorization.Permissions.Learner.Profile, Authorization.Permissions.Learning.Attempt]);
 
     public static readonly RoleDefinition Guardian = new(
         "guardian",
