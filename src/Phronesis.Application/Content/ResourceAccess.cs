@@ -168,7 +168,13 @@ public sealed record LibraryResource(
     DateTimeOffset PublishedAt,
     ExamDetails? Exam,
     bool HasMarkingScheme,
-    AccessDecision Access);
+    AccessDecision Access,
+    LibraryAssessment? Assessment = null);
+
+/// <summary>For an online assessment: what taking it involves, from the published version.</summary>
+public sealed record LibraryAssessment(
+    Domain.Assessments.AssessmentKind Kind, int Questions, int TotalMarks, int? TimeLimitMinutes, int? MaxAttempts,
+    DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, Domain.Assessments.AnswerRelease AnswerRelease, string? Instructions);
 
 /// <summary>The live version of a published resource, as stored.</summary>
 public sealed record PublishedResource(
@@ -178,7 +184,8 @@ public sealed record PublishedResource(
 
 public sealed record GetLibraryResource(Guid Id) : IQuery<LibraryResource>;
 
-internal sealed class GetLibraryResourceHandler(IResourceReader reader, ResourceAccessPolicy policy) : IQueryHandler<GetLibraryResource, LibraryResource>
+internal sealed class GetLibraryResourceHandler(IResourceReader reader, ResourceAccessPolicy policy, IResourceRepository resources, Assessments.IAssessmentRepository assessments)
+    : IQueryHandler<GetLibraryResource, LibraryResource>
 {
     public async Task<Result<LibraryResource>> Handle(GetLibraryResource query, CancellationToken cancellationToken)
     {
@@ -189,10 +196,24 @@ internal sealed class GetLibraryResourceHandler(IResourceReader reader, Resource
         }
 
         var decision = await policy.DecideAsync(published.Access, published.Author.Id, published.PreviewPages, published.PreviewSeconds, cancellationToken);
-        return decision is null
-            ? ContentErrors.NotFound
-            : new LibraryResource(
-                published.Id, published.Reference, published.Type, published.Title, published.Description, published.Author,
-                published.Classification, published.Version, published.PublishedAt, published.Exam, published.HasMarkingScheme, decision);
+        if (decision is null)
+        {
+            return ContentErrors.NotFound;
+        }
+
+        LibraryAssessment? assessment = null;
+        var resource = await resources.FindAsync(published.Id, cancellationToken);
+        var live = resource?.Versions.FirstOrDefault(v => v.Number == published.Version);
+        var linked = resource?.AssessmentId is { } assessmentId ? await assessments.FindAsync(assessmentId, cancellationToken) : null;
+        if (linked is not null && live?.AssessmentVersion is { } frozenNumber && linked.Versions.FirstOrDefault(v => v.Number == frozenNumber) is { } frozen)
+        {
+            var settings = frozen.Settings;
+            assessment = new LibraryAssessment(linked.Kind, frozen.Items.Count, frozen.TotalMarks, settings.TimeLimitMinutes, settings.MaxAttempts,
+                settings.OpensAt, settings.ClosesAt, settings.AnswerRelease, frozen.Instructions);
+        }
+
+        return new LibraryResource(
+            published.Id, published.Reference, published.Type, published.Title, published.Description, published.Author,
+            published.Classification, published.Version, published.PublishedAt, published.Exam, published.HasMarkingScheme, decision, assessment);
     }
 }

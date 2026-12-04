@@ -13665,6 +13665,82 @@
           }
         }
       },
+      "LibraryAssessment": {
+        "required": [
+          "kind",
+          "questions",
+          "totalMarks",
+          "timeLimitMinutes",
+          "maxAttempts",
+          "opensAt",
+          "closesAt",
+          "answerRelease",
+          "instructions"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AssessmentKind"
+          },
+          "questions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalMarks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "timeLimitMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxAttempts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "opensAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "answerRelease": {
+            "$ref": "#/components/schemas/AnswerRelease"
+          },
+          "instructions": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LibraryCard": {
         "required": [
           "id",
@@ -13843,6 +13919,16 @@
           },
           "access": {
             "$ref": "#/components/schemas/AccessDecision"
+          },
+          "assessment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LibraryAssessment"
+              }
+            ]
           }
         }
       },
