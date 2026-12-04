@@ -320,7 +320,7 @@ How it is enforced:
 ### Phase 6 — Learning workspace, assessments & progress (4 weeks) · M15–M17
 
 - [ ] P6.1 Learner workspace: dashboard (continue learning, upcoming classes, assigned work, recent activity), my subjects, bookmarks, recently viewed, learning history.
-- [ ] P6.2 Activity tracking (resource opened/completed, time on task — privacy-aware) and topic progress.
+- [x] P6.2 Activity tracking (resource opened/completed, time on task — privacy-aware) and topic progress.
 - [x] P6.3 Question bank: questions with types (multiple choice, multiple select, true/false, short answer, long answer, matching, ordering), options, marking schemes, difficulty, taxonomy tags; versioned.
 - [x] P6.4 Assessments: topical exercises, timed tests, mock exams; assembly from the bank; publishing via the content review workflow; availability windows and attempt limits.
 - [x] P6.5 Attempts: server-side timer enforcement, autosave, submission, automatic marking for objective types, **manual grading queue** for subjective answers, results with feedback and answer review (when policy allows).

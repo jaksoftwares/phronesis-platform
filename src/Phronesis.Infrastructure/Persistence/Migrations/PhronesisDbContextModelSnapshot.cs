@@ -2023,6 +2023,100 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("verification_tokens", "identity");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Learning.Bookmark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("LearnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_user_id");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bookmarks");
+
+                    b.HasIndex("LearnerUserId", "ResourceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bookmarks_learner_user_id_resource_id");
+
+                    b.HasIndex("LearnerUserId", "SavedAt")
+                        .HasDatabaseName("ix_bookmarks_learner_user_id_saved_at");
+
+                    b.ToTable("bookmarks", "learning");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Learning.ResourceProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("FirstOpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_opened_at");
+
+                    b.Property<DateTimeOffset>("LastOpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_opened_at");
+
+                    b.Property<Guid>("LearnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_user_id");
+
+                    b.Property<int>("Opens")
+                        .HasColumnType("integer")
+                        .HasColumnName("opens");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<int>("SecondsSpent")
+                        .HasColumnType("integer")
+                        .HasColumnName("seconds_spent");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resource_progress");
+
+                    b.HasIndex("LearnerUserId", "LastOpenedAt")
+                        .HasDatabaseName("ix_resource_progress_learner_user_id_last_opened_at");
+
+                    b.HasIndex("LearnerUserId", "ResourceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_resource_progress_learner_user_id_resource_id");
+
+                    b.ToTable("resource_progress", "learning");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.People.GuardianLink", b =>
                 {
                     b.Property<Guid>("Id")

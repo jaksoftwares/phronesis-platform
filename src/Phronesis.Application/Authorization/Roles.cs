@@ -102,7 +102,7 @@ public static class Roles
         "Learner portal.",
         RoleKind.Member,
         MaxHolders: null,
-        [Authorization.Permissions.Learner.Guardians, Authorization.Permissions.Learner.Profile, Authorization.Permissions.Learning.Attempt]);
+        [Authorization.Permissions.Learner.Guardians, Authorization.Permissions.Learner.Profile, Authorization.Permissions.Learning.Attempt, Authorization.Permissions.Learning.Workspace]);
 
     public static readonly RoleDefinition Guardian = new(
         "guardian",

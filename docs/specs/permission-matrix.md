@@ -37,6 +37,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `learner.guardians` | Invite your parents or guardians, and choose what they see once you're 18. | | | | | | | | | ✓ | |
 | `learner.profile` | Keep your own learner details up to date: date of birth, grade, subjects and county. | | | | | | | | | ✓ | |
 | `learning.attempt` | Take assessments you may open: start or resume an attempt, save answers, submit, and see your results. | | | | | | | | | ✓ | |
+| `learning.workspace` | Use your learning workspace: dashboard, bookmarks, history and progress in your subjects. Only totals are kept: what you opened, finished and roughly how long you spent. | | | | | | | | | ✓ | |
 | `legal.publish` | Publish a new version of the terms of use or the privacy notice. | ✓ | | | | | | | | | |
 | `roles.assign` | Give staff roles to staff members and take them away. Only Super Admins can give or remove the Super Admin and Admin roles. | ✓ | ✓ | | | | | | | | |
 | `roles.view` | See roles, the permissions each one grants and how many people hold it. | ✓ | ✓ | | | | | | | | |

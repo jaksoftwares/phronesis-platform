@@ -37,6 +37,9 @@ public static class Permissions
     {
         [Description("Take assessments you may open: start or resume an attempt, save answers, submit, and see your results.")]
         public const string Attempt = "learning.attempt";
+
+        [Description("Use your learning workspace: dashboard, bookmarks, history and progress in your subjects. Only totals are kept: what you opened, finished and roughly how long you spent.")]
+        public const string Workspace = "learning.workspace";
     }
 
     public static class Assessments
@@ -131,7 +134,7 @@ public static class Permissions
 
     /// <summary>A person's own learner, guardian or teacher details: only those roles hold them, not staff.</summary>
     public static IReadOnlyList<string> MemberSelfService { get; } =
-        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute, Learning.Attempt];
+        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute, Learning.Attempt, Learning.Workspace];
 
     /// <summary>Every permission, ordered by code.</summary>
     public static IReadOnlyList<PermissionDefinition> Catalogue => Definitions.Value;

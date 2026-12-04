@@ -3191,6 +3191,306 @@
         }
       }
     },
+    "/api/v1/me/learning": {
+      "get": {
+        "tags": [
+          "Learner: workspace"
+        ],
+        "summary": "Your dashboard: continue learning, recently viewed, recent attempts and your subjects",
+        "operationId": "GetWorkspace",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceDashboard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning/history": {
+      "get": {
+        "tags": [
+          "Learner: workspace"
+        ],
+        "summary": "Everything you have opened, most recent first",
+        "operationId": "GetLearningHistory",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfWorkspaceResource"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning/bookmarks": {
+      "get": {
+        "tags": [
+          "Learner: workspace"
+        ],
+        "summary": "Resources you saved, most recent first",
+        "operationId": "GetBookmarks",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfWorkspaceResource"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning/bookmarks/{resourceId}": {
+      "put": {
+        "tags": [
+          "Learner: workspace"
+        ],
+        "summary": "Save a resource to come back to",
+        "operationId": "SaveBookmark",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Learner: workspace"
+        ],
+        "summary": "Remove a saved resource",
+        "operationId": "RemoveBookmark",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning/resources/{resourceId}/activity": {
+      "post": {
+        "tags": [
+          "Learner: workspace"
+        ],
+        "summary": "Report that you opened a resource, spent time with it (up to 5 minutes per report) or finished it",
+        "operationId": "RecordActivity",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/learning/subjects/{code}/progress": {
+      "get": {
+        "tags": [
+          "Learner: workspace"
+        ],
+        "summary": "Your progress in a subject in your grade, sub-strand by sub-strand: resources finished and best assessment score",
+        "operationId": "GetMySubjectProgress",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectProgress"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/profile": {
       "patch": {
         "tags": [
@@ -10098,6 +10398,34 @@
           "Teacher"
         ]
       },
+      "ActivityKind": {
+        "enum": [
+          "Opened",
+          "TimeSpent",
+          "Completed"
+        ]
+      },
+      "ActivityRequest": {
+        "required": [
+          "kind",
+          "seconds"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ActivityKind"
+          },
+          "seconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "AgreementVersion": {
         "required": [
           "kind",
@@ -13802,6 +14130,24 @@
           }
         }
       },
+      "PageEnvelopeOfWorkspaceResource": {
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceResource"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
       "PageMeta": {
         "required": [
           "pagination"
@@ -14417,6 +14763,55 @@
             "type": "boolean"
           },
           "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RecentAttempt": {
+        "required": [
+          "attemptId",
+          "resourceId",
+          "title",
+          "status",
+          "score",
+          "totalMarks",
+          "startedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttemptStatus"
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "totalMarks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "startedAt": {
             "type": "string",
             "format": "date-time"
           }
@@ -15985,6 +16380,37 @@
           }
         }
       },
+      "SubjectProgress": {
+        "required": [
+          "grade",
+          "subjectCode",
+          "subjectName",
+          "topics"
+        ],
+        "type": "object",
+        "properties": {
+          "grade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "subjectCode": {
+            "type": "string"
+          },
+          "subjectName": {
+            "type": "string"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopicProgress"
+            }
+          }
+        }
+      },
       "SubjectResponse": {
         "required": [
           "code",
@@ -15997,6 +16423,39 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "SubjectSummary": {
+        "required": [
+          "code",
+          "name",
+          "resourcesAvailable",
+          "resourcesCompleted"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resourcesAvailable": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "resourcesCompleted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -16618,6 +17077,54 @@
           "Revoked"
         ]
       },
+      "TopicProgress": {
+        "required": [
+          "subStrandId",
+          "number",
+          "name",
+          "resourcesAvailable",
+          "resourcesCompleted",
+          "bestScorePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "subStrandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "resourcesAvailable": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "resourcesCompleted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bestScorePercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "UpdateItemRequest": {
         "required": [
           "name",
@@ -17070,6 +17577,103 @@
             "type": "boolean"
           }
         }
+      },
+      "WorkspaceDashboard": {
+        "required": [
+          "continueLearning",
+          "recentlyViewed",
+          "recentAttempts",
+          "subjects",
+          "bookmarks"
+        ],
+        "type": "object",
+        "properties": {
+          "continueLearning": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceResource"
+            }
+          },
+          "recentlyViewed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceResource"
+            }
+          },
+          "recentAttempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentAttempt"
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectSummary"
+            }
+          },
+          "bookmarks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "WorkspaceResource": {
+        "required": [
+          "resourceId",
+          "reference",
+          "type",
+          "title",
+          "lastOpenedAt",
+          "secondsSpent",
+          "completedAt",
+          "bookmarked"
+        ],
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lastOpenedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "secondsSpent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "bookmarked": {
+            "type": "boolean"
+          }
+        }
       }
     }
   },
@@ -17127,6 +17731,9 @@
     },
     {
       "name": "Staff Console: teacher applications"
+    },
+    {
+      "name": "Learner: workspace"
     },
     {
       "name": "Teacher Arena: my assessments"
