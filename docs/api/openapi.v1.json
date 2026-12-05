@@ -1545,6 +1545,37 @@
         }
       }
     },
+    "/api/v1/me/orders/onboarding-fee": {
+      "post": {
+        "tags": [
+          "Account: orders"
+        ],
+        "summary": "Approved teachers: the onboarding fee invoice with how to pay. Asking again returns the open one",
+        "operationId": "PayOnboardingFee",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/payments/{id}/proof": {
       "get": {
         "tags": [
@@ -8554,6 +8585,81 @@
         }
       }
     },
+    "/api/v1/admin/fees": {
+      "get": {
+        "tags": [
+          "Staff Console: plans"
+        ],
+        "summary": "One-off fees and their prices; a fee without a price can't be paid yet",
+        "operationId": "ListFees",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FeeView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/fees/{kind}": {
+      "put": {
+        "tags": [
+          "Staff Console: plans"
+        ],
+        "summary": "Set a fee's price. Invoices already issued keep theirs",
+        "operationId": "SetFeePrice",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FeeKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFeePriceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/orders": {
       "post": {
         "tags": [
@@ -15222,6 +15328,48 @@
           }
         }
       },
+      "FeeKind": {
+        "enum": [
+          "TeacherOnboarding"
+        ]
+      },
+      "FeeView": {
+        "required": [
+          "kind",
+          "name",
+          "price",
+          "currency",
+          "changedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/FeeKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "FileAccessMode": {
         "enum": [
           "View",
@@ -17168,6 +17316,35 @@
           }
         }
       },
+      "OnboardingFeeStatus": {
+        "required": [
+          "amount",
+          "currency",
+          "orderId"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "OptionInput": {
         "required": [
           "text",
@@ -17200,7 +17377,8 @@
       },
       "OrderItemType": {
         "enum": [
-          "Plan"
+          "Plan",
+          "Fee"
         ]
       },
       "OrderItemView": {
@@ -19897,6 +20075,22 @@
           }
         }
       },
+      "SetFeePriceRequest": {
+        "required": [
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "SetLicenceRequest": {
         "required": [
           "type",
@@ -20973,7 +21167,8 @@
           "agreementTitle",
           "agreementAccepted",
           "agreementAcceptedAt",
-          "feePaid"
+          "feePaid",
+          "fee"
         ],
         "type": "object",
         "properties": {
@@ -21004,6 +21199,16 @@
           },
           "feePaid": {
             "type": "boolean"
+          },
+          "fee": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OnboardingFeeStatus"
+              }
+            ]
           }
         }
       },
@@ -21994,6 +22199,9 @@
       "name": "Legal"
     },
     {
+      "name": "Account: orders"
+    },
+    {
       "name": "Staff Console: orders"
     },
     {
@@ -22036,13 +22244,10 @@
       "name": "Staff Console: entitlements"
     },
     {
-      "name": "Account: orders"
+      "name": "Staff Console: plans"
     },
     {
       "name": "Staff Console: payments"
-    },
-    {
-      "name": "Staff Console: plans"
     },
     {
       "name": "Staff Console: subscriptions"

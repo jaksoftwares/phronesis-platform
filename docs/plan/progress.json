@@ -1,11 +1,11 @@
 {
-  "overallPercent": 57.1,
+  "overallPercent": 57.8,
   "totalWeeks": 44,
   "totals": {
-    "done": 105,
+    "done": 106,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 48
+    "todo": 47
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 6,
+        "done": 7,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 14
+        "todo": 13
       },
       "total": 20,
-      "percent": 30,
+      "percent": 35,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -723,7 +723,7 @@
         {
           "id": "P7.7",
           "title": "Teacher onboarding fee and licence through the same flow; activates Teacher status `Active` (completes Phase 3's pending step).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.8",

@@ -278,6 +278,21 @@ public sealed class TeacherStandingTests
     }
 
     [Fact]
+    public void A_fee_confirmed_during_a_suspension_activates_the_teacher_when_reinstated()
+    {
+        var teacher = Verified();
+        teacher.AcceptAgreement(1, Now);
+        teacher.Suspend(Admin, "Complaint under investigation.", Now);
+        teacher.RecordOnboardingFee(Now);
+        teacher.Status.ShouldBe(TeacherStatus.Suspended);
+
+        teacher.Reinstate(Admin, "No concerns.", Now).IsSuccess.ShouldBeTrue();
+        teacher.Status.ShouldBe(TeacherStatus.Active);
+        teacher.DomainEvents.OfType<TeacherStandingChanged>().Select(e => e.To)
+            .ShouldBe([TeacherStatus.Suspended, TeacherStatus.Onboarding, TeacherStatus.Active]);
+    }
+
+    [Fact]
     public void Revocation_is_final()
     {
         TeacherProfile.Start(Guid.CreateVersion7()).Revoke(Admin, "No", Now).Error.ShouldBe(TeacherStandingErrors.CannotRevoke);

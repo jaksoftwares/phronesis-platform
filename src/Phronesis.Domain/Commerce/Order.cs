@@ -21,10 +21,13 @@ public enum OrderStatus
     Cancelled,
 }
 
-/// <summary>What an order line is for. Store papers, bundles and the teacher onboarding fee follow (P7.7, P7.13).</summary>
+/// <summary>What an order line is for. Store papers and bundles follow (P7.13).</summary>
 public enum OrderItemType
 {
     Plan,
+
+    /// <summary>A one-off fee (<see cref="FeeKind"/>); the reference is the fee's id.</summary>
+    Fee,
 }
 
 /// <summary>
@@ -126,6 +129,29 @@ public sealed class Order : AggregateRoot
             _items = [item],
             Total = item.Total,
             Currency = Plan.Currency,
+            IssuedAt = at,
+            DueAt = at + validFor,
+        };
+    }
+
+    /// <summary>An order for a one-off fee, paid by the person it is for, open for <paramref name="validFor"/>.</summary>
+    public static Order ForFee(Fee fee, Guid payerId, long invoiceNumber, DateTimeOffset at, TimeSpan validFor)
+    {
+        if (validFor <= TimeSpan.Zero || invoiceNumber < 1)
+        {
+            throw new ArgumentException("An invoice needs a number and time to pay.");
+        }
+
+        var item = new OrderItem(OrderItemType.Fee, fee.Id, Fee.CodeOf(fee.Kind), fee.Name, 1, fee.Price, null, null);
+        return new Order
+        {
+            InvoiceNumber = invoiceNumber,
+            PayerId = payerId,
+            ForUserId = payerId,
+            Status = OrderStatus.AwaitingPayment,
+            _items = [item],
+            Total = item.Total,
+            Currency = fee.Currency,
             IssuedAt = at,
             DueAt = at + validFor,
         };

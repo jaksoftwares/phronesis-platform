@@ -99,3 +99,25 @@ internal sealed class PlanConfiguration : IEntityTypeConfiguration<Plan>
         builder.Property(p => p.Entitlements).AsJson<IReadOnlyList<PlanEntitlement>>("entitlements", []);
     }
 }
+
+internal sealed class EfFeeRepository(PhronesisDbContext db) : IFeeRepository
+{
+    public void Add(Fee fee) => db.Add(fee);
+
+    public Task<Fee?> FindAsync(FeeKind kind, CancellationToken cancellationToken) =>
+        db.Set<Fee>().FirstOrDefaultAsync(f => f.Kind == kind, cancellationToken);
+}
+
+internal sealed class FeeConfiguration : IEntityTypeConfiguration<Fee>
+{
+    public void Configure(EntityTypeBuilder<Fee> builder)
+    {
+        builder.ToTable("fees", Schemas.Commerce);
+        builder.HasKey(f => f.Id);
+        builder.Property(f => f.Kind).HasConversion<string>().HasMaxLength(40);
+        builder.HasIndex(f => f.Kind).IsUnique();
+        builder.Property(f => f.Price).HasPrecision(19, 4);
+        builder.Property(f => f.Currency).HasMaxLength(3);
+        builder.Ignore(f => f.Name);
+    }
+}

@@ -36,7 +36,7 @@ public static class EntitlementCatalogue
     /// <summary>Joining group live classes (Phase 8).</summary>
     public const string GroupClasses = "class.group_access";
 
-    /// <summary>The Teacher Arena licence: an active teacher may teach and contribute while it lasts.</summary>
+    /// <summary>The Teacher Arena licence: an active teacher may teach live classes while it lasts (checked by the Arena, Phase 8).</summary>
     public const string TeacherArena = "teacher.arena_access";
 
     /// <summary>Each key with the audience that may be granted it, and whether it carries a quantity or a grade scope.</summary>

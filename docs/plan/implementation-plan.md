@@ -343,7 +343,7 @@ How it is enforced:
 - [x] P7.4 Payment submissions (code, amount, phone, time, optional proof) with idempotency and global uniqueness of M-PESA codes; **finance notification on every submission**.
 - [x] P7.5 Finance queue: confirm / reject / partial, separation of duties, SLA reminders; confirmation activates subscription and entitlements in one transaction; receipts.
 - [x] P7.6 Subscriptions: activation, expiry job, renewal reminders, cancellation, suspension.
-- [ ] P7.7 Teacher onboarding fee and licence through the same flow; activates Teacher status `Active` (completes Phase 3's pending step).
+- [x] P7.7 Teacher onboarding fee and licence through the same flow; activates Teacher status `Active` (completes Phase 3's pending step).
 - [ ] P7.8 Refunds (recorded, audited, entitlement effects) and reconciliation report against Paybill statements; exports (CSV).
 - [ ] P7.9 `IPaymentProvider` abstraction with `ManualPaybillProvider`; contract tests ready for Daraja later.
 - [ ] P7.10 Frontend: pricing/plan selection, checkout with Paybill instructions, payment confirmation form, payment status and history, receipts; guardian paying for linked learners; Staff Console → Finance (queue, payment detail, invoices, refunds, reconciliation, reports).

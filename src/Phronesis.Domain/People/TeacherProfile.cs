@@ -223,7 +223,14 @@ public sealed partial class TeacherProfile : AggregateRoot
         }
 
         StatusBeforeSuspension = null;
-        return ChangeStanding(previous, by, reason, at);
+        var changed = ChangeStanding(previous, by, reason, at);
+        if (changed.IsSuccess)
+        {
+            // The fee may have been confirmed during the suspension.
+            TryActivate(at);
+        }
+
+        return changed;
     }
 
     /// <summary>Permanent. The teacher keeps their account but can never teach on Phronesis again.</summary>

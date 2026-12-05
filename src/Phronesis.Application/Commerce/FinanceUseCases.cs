@@ -65,7 +65,7 @@ public sealed record ConfirmPayment(Guid Id, decimal? Amount, string? Difference
 
 internal sealed class ConfirmPaymentHandler(
     IPaymentSubmissionRepository payments, IOrderRepository orders, IOrderReader reader, ISubscriptionRepository subscriptions, EntitlementLedger ledger,
-    IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    People.ITeacherRepository teachers, IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<ConfirmPayment, OrderView>
 {
     public async Task<Result<OrderView>> Handle(ConfirmPayment command, CancellationToken cancellationToken)
@@ -119,11 +119,19 @@ internal sealed class ConfirmPaymentHandler(
 
                 started.Add(new { subscription.Id, subscription.PlanCode, subscription.StartsAt, subscription.EndsAt });
             }
+
+            // The onboarding fee completes a teacher's onboarding (P7.7): Active at once if the agreement is accepted.
+            if (order.Items.Any(i => i.Type == OrderItemType.Fee && i.Code == Fee.CodeOf(FeeKind.TeacherOnboarding))
+                && await teachers.FindProfileByUserAsync(order.ForUserId, cancellationToken) is { } teacher)
+            {
+                teacher.RecordOnboardingFee(now);
+                started.Add(new { Teacher = teacher.UserId, teacher.Status });
+            }
         }
 
         audit.Record("payments.confirm", nameof(PaymentSubmission), payment.Id.ToString(), before, new
         {
-            order.Reference, payment.Code, Amount = amount, order.Status, order.AmountPaid, order.SettlementNote, Subscriptions = started,
+            order.Reference, payment.Code, Amount = amount, order.Status, order.AmountPaid, order.SettlementNote, Activated = started,
         });
         await unitOfWork.FlushAsync(cancellationToken);
         return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, paybill.PaybillNumber);

@@ -96,6 +96,9 @@ public static class OrderErrors
 
     public static readonly Error PlanNotForThem = Error.Conflict("commerce.plan_not_for_them", "This plan is for a different kind of account.");
 
+    public static readonly Error TeacherNotActive = Error.Conflict(
+        "commerce.teacher_not_active", "Finish your onboarding (the agreement and the onboarding fee) before buying a licence.");
+
     public static readonly Error PaybillNotSet = Error.Conflict("commerce.paybill_not_set", "Payments aren't set up yet. Please try again later.");
 }
 
@@ -110,7 +113,7 @@ public sealed record PlaceOrder(Guid PlanId, Guid? ForLearnerId) : ICommand<Orde
 
 internal sealed class PlaceOrderHandler(
     IOrderRepository orders, IOrderReader reader, IPlanRepository plans, IGuardianLinkRepository links, IRoleAssignmentRepository roles,
-    IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    People.ITeacherRepository teachers, IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<PlaceOrder, OrderView>
 {
     public async Task<Result<OrderView>> Handle(PlaceOrder command, CancellationToken cancellationToken)
@@ -143,6 +146,12 @@ internal sealed class PlaceOrderHandler(
         if (!(await roles.ForUserAsync(forUser, cancellationToken)).Any(r => r.RoleKey == needed))
         {
             return OrderErrors.PlanNotForThem;
+        }
+
+        // A licence is for teachers who have finished onboarding (agreement and fee, P7.7).
+        if (plan.Audience == PlanAudience.Teacher && await teachers.FindProfileByUserAsync(forUser, cancellationToken) is not { CanTeach: true })
+        {
+            return OrderErrors.TeacherNotActive;
         }
 
         var open = (await orders.OpenAsync(me, forUser, now, cancellationToken))

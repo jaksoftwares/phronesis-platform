@@ -79,13 +79,15 @@ public sealed record RequiredDocument(TeacherDocumentType Type, bool Provided);
 
 /// <summary>What an approved teacher still has to do before teaching.</summary>
 /// <param name="AgreementVersion">The current teacher agreement, or null while Phronesis hasn't published one.</param>
-/// <param name="FeePaid">The onboarding fee is confirmed (Phase 7 payments).</param>
+/// <param name="FeePaid">Finance confirmed the onboarding fee.</param>
+/// <param name="Fee">The fee's amount and any open invoice for it; null once paid.</param>
 public sealed record TeacherOnboardingResponse(
     int? AgreementVersion,
     string? AgreementTitle,
     bool AgreementAccepted,
     DateTimeOffset? AgreementAcceptedAt,
-    bool FeePaid);
+    bool FeePaid,
+    Commerce.OnboardingFeeStatus? Fee);
 
 /// <param name="ByYou">You made this move (started or submitted); otherwise a reviewer did.</param>
 /// <param name="Note">The reviewer's reason, for changes requested and decisions.</param>
@@ -155,7 +157,8 @@ internal static class TeacherApplications
             profile.IsBlocked ? profile.StandingReason : null);
 
     /// <summary>Onboarding, once the application is approved (and while the teacher is active or suspended).</summary>
-    public static async Task<TeacherOnboardingResponse?> OnboardingAsync(TeacherProfile profile, AgreementStatus agreements, CancellationToken cancellationToken)
+    public static async Task<TeacherOnboardingResponse?> OnboardingAsync(
+        TeacherProfile profile, AgreementStatus agreements, Commerce.OnboardingFees fees, CancellationToken cancellationToken)
     {
         if (profile.Status is TeacherStatus.Applicant or TeacherStatus.Revoked)
         {
@@ -164,7 +167,8 @@ internal static class TeacherApplications
 
         var agreement = await agreements.CurrentAsync(LegalDocumentKind.TeacherAgreement, cancellationToken);
         return new TeacherOnboardingResponse(
-            agreement?.Version, agreement?.Title, profile.AgreementAcceptedAt is not null, profile.AgreementAcceptedAt, profile.OnboardingFeePaidAt is not null);
+            agreement?.Version, agreement?.Title, profile.AgreementAcceptedAt is not null, profile.AgreementAcceptedAt, profile.OnboardingFeePaidAt is not null,
+            profile.OnboardingFeePaidAt is null ? await fees.ForAsync(profile.UserId, cancellationToken) : null);
     }
 
     /// <summary>The applicant's profile and open application, created on first use.</summary>
@@ -204,7 +208,8 @@ internal static class TeacherApplications
 
 public sealed record GetMyTeacherApplication : IQuery<TeacherApplicationResponse>;
 
-internal sealed class GetMyTeacherApplicationHandler(ICurrentUser current, ITeacherRepository teachers, AgreementStatus agreements)
+internal sealed class GetMyTeacherApplicationHandler(
+    ICurrentUser current, ITeacherRepository teachers, AgreementStatus agreements, Commerce.OnboardingFees fees)
     : IQueryHandler<GetMyTeacherApplication, TeacherApplicationResponse>
 {
     public async Task<Result<TeacherApplicationResponse>> Handle(GetMyTeacherApplication query, CancellationToken cancellationToken)
@@ -222,7 +227,7 @@ internal sealed class GetMyTeacherApplicationHandler(ICurrentUser current, ITeac
         }
 
         var response = await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken);
-        return response with { Onboarding = await TeacherApplications.OnboardingAsync(profile, agreements, cancellationToken) };
+        return response with { Onboarding = await TeacherApplications.OnboardingAsync(profile, agreements, fees, cancellationToken) };
     }
 }
 
@@ -492,7 +497,7 @@ internal sealed class OpenTeacherDocumentHandler(ITeacherRepository teachers, IA
 public sealed record AcceptTeacherAgreement(int Version) : ICommand<TeacherApplicationResponse>;
 
 internal sealed class AcceptTeacherAgreementHandler(
-    ICurrentUser current, ITeacherRepository teachers, AgreementStatus agreements, IRequestContext request, IClock clock)
+    ICurrentUser current, ITeacherRepository teachers, AgreementStatus agreements, Commerce.OnboardingFees fees, IRequestContext request, IClock clock)
     : ICommandHandler<AcceptTeacherAgreement, TeacherApplicationResponse>
 {
     public async Task<Result<TeacherApplicationResponse>> Handle(AcceptTeacherAgreement command, CancellationToken cancellationToken)
@@ -522,6 +527,6 @@ internal sealed class AcceptTeacherAgreementHandler(
         }
 
         var response = await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken);
-        return response with { Onboarding = await TeacherApplications.OnboardingAsync(profile, agreements, cancellationToken) };
+        return response with { Onboarding = await TeacherApplications.OnboardingAsync(profile, agreements, fees, cancellationToken) };
     }
 }
