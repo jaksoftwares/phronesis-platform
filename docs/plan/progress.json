@@ -1,11 +1,11 @@
 {
-  "overallPercent": 57.8,
+  "overallPercent": 58.5,
   "totalWeeks": 44,
   "totals": {
-    "done": 106,
+    "done": 107,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 47
+    "todo": 46
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 7,
+        "done": 8,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 13
+        "todo": 12
       },
       "total": 20,
-      "percent": 35,
+      "percent": 40,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -728,7 +728,7 @@
         {
           "id": "P7.8",
           "title": "Refunds (recorded, audited, entitlement effects) and reconciliation report against Paybill statements; exports (CSV).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.9",

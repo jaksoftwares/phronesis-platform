@@ -75,6 +75,18 @@ public static class Permissions
         public const string Manage = "plans.manage";
     }
 
+    public static class Refunds
+    {
+        [Description("Record a refund made on M-PESA against an order, optionally ending what it bought. Never for your own orders.")]
+        public const string Record = "refunds.record";
+    }
+
+    public static class FinanceReports
+    {
+        [Description("Reconcile the M-PESA Paybill statement with Phronesis, and export orders, payments and refunds as CSV (names and emails included).")]
+        public const string View = "finance.reports";
+    }
+
     public static class Subscriptions
     {
         [Description("See people's subscriptions; suspend, resume or cancel one with a reason (access follows at once). Never your own.")]

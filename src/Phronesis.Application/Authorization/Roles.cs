@@ -56,7 +56,7 @@ public static class Roles
         "Payments queue, invoices, refunds, reconciliation and teacher earnings.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Entitlements.Manage, Authorization.Permissions.Orders.View, Authorization.Permissions.Payments.Confirm, Authorization.Permissions.Plans.Manage, Authorization.Permissions.Subscriptions.Manage]);
+        [Authorization.Permissions.Entitlements.Manage, Authorization.Permissions.Orders.View, Authorization.Permissions.Payments.Confirm, Authorization.Permissions.Plans.Manage, Authorization.Permissions.Subscriptions.Manage, Authorization.Permissions.Refunds.Record, Authorization.Permissions.FinanceReports.View]);
 
     public static readonly RoleDefinition AcademicReviewer = new(
         "academic_reviewer",

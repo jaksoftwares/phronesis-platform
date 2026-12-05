@@ -12,6 +12,8 @@ public interface ISubscriptionRepository
 
     Task<Subscription?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Subscription>> ForOrderAsync(Guid orderId, CancellationToken cancellationToken);
+
     /// <summary>Every subscription the person held, newest first.</summary>
     Task<IReadOnlyList<Subscription>> ForUserAsync(Guid userId, CancellationToken cancellationToken);
 

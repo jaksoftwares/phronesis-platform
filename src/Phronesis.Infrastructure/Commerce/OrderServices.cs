@@ -153,6 +153,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(o => o.Total).HasPrecision(19, 4);
         builder.Property(o => o.AmountPaid).HasPrecision(19, 4);
+        builder.Property(o => o.AmountRefunded).HasPrecision(19, 4);
         builder.Ignore(o => o.Balance);
         builder.Property(o => o.SettlementNote).HasMaxLength(500);
         builder.Property(o => o.Currency).HasMaxLength(3);

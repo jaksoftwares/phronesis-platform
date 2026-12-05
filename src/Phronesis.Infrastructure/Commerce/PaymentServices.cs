@@ -50,6 +50,9 @@ internal sealed class EfSubscriptionRepository(PhronesisDbContext db) : ISubscri
     public Task<Subscription?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.Set<Subscription>().FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Subscription>> ForOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
+        await db.Set<Subscription>().Where(s => s.OrderId == orderId).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Subscription>> ForUserAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.Set<Subscription>().Where(s => s.UserId == userId).OrderByDescending(s => s.StartsAt).ToListAsync(cancellationToken);
 
@@ -200,6 +203,13 @@ internal sealed class RazorCommerceEmails(IEmailRenderer renderer, IEmailSender 
             "Our finance team wrote:", reason,
             "If you did pay, check the code and amount on your M-PESA message and report it again. Contact support if you need help.",
             "See your order", MyOrder(orderId), cancellationToken);
+
+    public Task SendRefundAsync(EmailAddress to, string reference, decimal amount, string code, string reason, Guid orderId, CancellationToken cancellationToken) =>
+        NoticeAsync(
+            to, $"Refund for {reference}",
+            $"We have refunded {Kes(amount)} for invoice {reference} on M-PESA. The M-PESA code is {code}.",
+            "Our finance team wrote:", reason,
+            "Contact support if you haven't received it within a day.", "See your order", MyOrder(orderId), cancellationToken);
 
     public Task SendSubscriptionNoticeAsync(
         EmailAddress to, string subject, string message, string? note, string button, string path, CancellationToken cancellationToken) =>

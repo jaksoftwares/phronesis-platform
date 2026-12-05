@@ -70,7 +70,7 @@ public sealed record PaybillInstructions(string PaybillNumber, string Account, d
 public sealed record OrderView(
     Guid Id, string Reference, OrderStatus Status, IReadOnlyList<OrderItemView> Items, decimal Total, string Currency,
     Guid PayerId, string PayerName, Guid ForUserId, string ForName, DateTimeOffset IssuedAt, DateTimeOffset DueAt,
-    DateTimeOffset? PaidAt, DateTimeOffset? ClosedAt, PaybillInstructions? Pay, decimal AmountPaid, decimal Balance, string? SettlementNote)
+    DateTimeOffset? PaidAt, DateTimeOffset? ClosedAt, PaybillInstructions? Pay, decimal AmountPaid, decimal Balance, string? SettlementNote, decimal AmountRefunded)
 {
     public static OrderView Of(OrderWithPeople o, DateTimeOffset now, string? paybill)
     {
@@ -82,7 +82,7 @@ public sealed record OrderView(
             order.Total, order.Currency, o.Payer.Id, o.Payer.Name, o.For.Id, o.For.Name, order.IssuedAt, order.DueAt, order.PaidAt,
             order.ClosedAt ?? (order.StatusAt(now) == OrderStatus.Expired ? order.DueAt : null),
             open && paybill is not null ? new PaybillInstructions(paybill, order.Reference, order.Balance) : null,
-            order.AmountPaid, order.Balance, order.SettlementNote);
+            order.AmountPaid, order.Balance, order.SettlementNote, order.AmountRefunded);
     }
 }
 

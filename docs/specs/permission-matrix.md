@@ -33,6 +33,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `content.review` | Review learning resources sent for review: take one, work through the checklist, discuss it with the author, request changes, approve or reject. Nobody reviews their own resource. | ✓ | | | ✓ | | | | | | |
 | `curriculum.manage` | Edit the curriculum: levels, grades, subjects, strands, sub-strands and learning outcomes; import and export it. Every change is audited. | ✓ | | | | ✓ | | | | | |
 | `entitlements.manage` | See what a person holds (plans, credits, purchases), and grant or revoke access by hand with a reason. Never for yourself. | ✓ | | ✓ | | | | | | | |
+| `finance.reports` | Reconcile the M-PESA Paybill statement with Phronesis, and export orders, payments and refunds as CSV (names and emails included). | ✓ | | ✓ | | | | | | | |
 | `guardian.links` | Link learners to your account, with consent, and manage those links. | | | | | | | | | | ✓ |
 | `guardian.profile` | Keep your own parent or guardian details up to date: county and phone number. | | | | | | | | | | ✓ |
 | `guardian.progress` | See the progress of learners you are linked to, when the link allows it. | | | | | | | | | | ✓ |
@@ -46,6 +47,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `orders.view` | See orders and their invoices: who bought what, for whom, and whether it is paid. Download invoices. | ✓ | | ✓ | | | | | | | |
 | `payments.confirm` | Check reported M-PESA payments against the Paybill statement and confirm or reject them. Told by email of every payment reported. Never for your own orders. | ✓ | | ✓ | | | | | | | |
 | `plans.manage` | Set up the plans people buy: price, length and what each grants; put them on sale and withdraw them. | ✓ | | ✓ | | | | | | | |
+| `refunds.record` | Record a refund made on M-PESA against an order, optionally ending what it bought. Never for your own orders. | ✓ | | ✓ | | | | | | | |
 | `roles.assign` | Give staff roles to staff members and take them away. Only Super Admins can give or remove the Super Admin and Admin roles. | ✓ | ✓ | | | | | | | | |
 | `roles.view` | See roles, the permissions each one grants and how many people hold it. | ✓ | ✓ | | | | | | | | |
 | `security.reset_mfa` | Reset someone's two-step verification so they set it up again (lost phone, no recovery codes). | ✓ | | | | | | | | | |

@@ -87,6 +87,9 @@ public sealed class Order : AggregateRoot
 
     public decimal Balance => Math.Max(0, Total - AmountPaid);
 
+    /// <summary>What finance has refunded on M-PESA (P7.8); never more than was paid.</summary>
+    public decimal AmountRefunded { get; private set; }
+
     /// <summary>Why finance settled it for a different amount than the total (an approved difference).</summary>
     public string? SettlementNote { get; private set; }
 
@@ -264,6 +267,17 @@ public sealed class Order : AggregateRoot
         {
             DueAt = at + GraceAfterRejection;
         }
+    }
+
+    /// <summary>Adds a refund to the refunded total. <see cref="Refund.Record"/> checks the amount first.</summary>
+    internal void RecordRefund(decimal amount)
+    {
+        if (amount <= 0 || AmountRefunded + amount > AmountPaid)
+        {
+            throw new InvalidOperationException("A refund can't exceed what was paid.");
+        }
+
+        AmountRefunded += amount;
     }
 
     /// <summary>Records the expiry of an unpaid invoice past its time. Returns false when there is nothing to do.</summary>
