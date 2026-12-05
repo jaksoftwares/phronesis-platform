@@ -325,7 +325,7 @@ How it is enforced:
 - [x] P6.4 Assessments: topical exercises, timed tests, mock exams; assembly from the bank; publishing via the content review workflow; availability windows and attempt limits.
 - [x] P6.5 Attempts: server-side timer enforcement, autosave, submission, automatic marking for objective types, **manual grading queue** for subjective answers, results with feedback and answer review (when policy allows).
 - [x] P6.6 Progress analytics: per subject/topic mastery, assessment performance, timeline; role-controlled visibility (learner, linked guardian, assigned teacher, staff).
-- [ ] P6.7 Frontend: learner dashboard, assessment player (mobile-first, resilient to connection drops), results; Teacher Arena grading inbox and grading screen; Family portal progress views.
+- [x] P6.7 Frontend: learner dashboard, assessment player (mobile-first, resilient to connection drops), results; Teacher Arena grading inbox and grading screen; Family portal progress views.
 
 **Exit criteria:** E2E: learner takes a timed assessment on a phone-sized viewport → objective items auto-marked → teacher grades the essay → learner and guardian see results; no mock data anywhere in learning views.
 

@@ -1,11 +1,11 @@
 {
-  "overallPercent": 51.8,
+  "overallPercent": 53.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 98,
+    "done": 99,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 55
+    "todo": 54
   },
   "currentPhase": 0,
   "phases": [
@@ -628,13 +628,13 @@
       "title": "Learning workspace, assessments & progress",
       "weeks": 4,
       "counts": {
-        "done": 5,
+        "done": 6,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 2
+        "todo": 1
       },
       "total": 7,
-      "percent": 71.4,
+      "percent": 85.7,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -671,7 +671,7 @@
         {
           "id": "P6.7",
           "title": "Frontend: learner dashboard, assessment player (mobile-first, resilient to connection drops), results; Teacher Arena grading inbox and grading screen; Family portal progress views.",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },
