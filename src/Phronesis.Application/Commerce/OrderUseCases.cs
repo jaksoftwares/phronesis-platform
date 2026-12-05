@@ -16,7 +16,7 @@ public interface IOrderRepository
     /// <summary>The next invoice number, from a database sequence: unique, never reused.</summary>
     Task<long> NextInvoiceNumberAsync(CancellationToken cancellationToken);
 
-    /// <summary>Open (unpaid, in time) orders the payer placed for this person.</summary>
+    /// <summary>Orders the payer placed for this person that are open (unpaid, in time) or awaiting confirmation.</summary>
     Task<IReadOnlyList<Order>> OpenAsync(Guid payerId, Guid forUserId, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>Unpaid orders past their due time, oldest first.</summary>

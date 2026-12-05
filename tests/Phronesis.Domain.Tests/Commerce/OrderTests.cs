@@ -71,3 +71,59 @@ public sealed class OrderTests
     public void References_read_back_to_invoice_numbers(string? reference, long? number) =>
         Order.ParseReference(reference).ShouldBe(number);
 }
+
+public sealed class PaymentSubmissionTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 5, 9, 0, 0, TimeSpan.Zero);
+
+    private static Order NewOrder()
+    {
+        var plan = Plan.Create("learner-month", PlanAudience.Learner, "Monthly", null, 8000, "P1M",
+            [new PlanEntitlement(EntitlementCatalogue.ContentPremium, null, null)], 0).Value;
+        plan.Offer(Now);
+        return Order.ForPlan(plan, Guid.CreateVersion7(), Guid.CreateVersion7(), 10001, Now, TimeSpan.FromDays(3)).Value;
+    }
+
+    [Fact]
+    public void A_report_is_tidied_and_tells_finance()
+    {
+        var s = PaymentSubmission.Submit(Guid.CreateVersion7(), Guid.CreateVersion7(), " skl4 abcd12 ", 8000, "0712 345 678", Now.AddHours(1), Now, null, Now.AddHours(2)).Value;
+        (s.Code, s.Phone, s.Status).ShouldBe(("SKL4ABCD12", "+254712345678", PaymentSubmissionStatus.Submitted));
+        s.DomainEvents.Single().ShouldBeOfType<PaymentSubmitted>().SubmissionId.ShouldBe(s.Id);
+    }
+
+    [Fact]
+    public void Reports_are_checked()
+    {
+        var error = PaymentSubmission.Submit(Guid.CreateVersion7(), Guid.CreateVersion7(), "12345", 99.5m, "12345", Now.AddDays(1), Now, null, Now)
+            .Error.ShouldBeOfType<Phronesis.Domain.Common.ValidationError>();
+        error.Errors.Keys.ShouldBe(["code", "amount", "phone", "paidAt"], ignoreOrder: true);
+        PaymentSubmission.Submit(Guid.CreateVersion7(), Guid.CreateVersion7(), "SKL4ABCD12", 100, "0712345678", Now.AddHours(-1), Now, null, Now)
+            .Error.ShouldBeOfType<Phronesis.Domain.Common.ValidationError>().Errors.Keys.ShouldBe(["paidAt"]);
+    }
+
+    [Fact]
+    public void An_order_awaits_confirmation_once_paid_in_time_and_stops_expiring()
+    {
+        var order = NewOrder();
+        order.PaymentReported(Now.AddDays(1)).IsSuccess.ShouldBeTrue();
+        order.Status.ShouldBe(OrderStatus.AwaitingConfirmation);
+        order.Expire(Now.AddDays(10)).ShouldBeFalse();
+        order.StatusAt(Now.AddDays(10)).ShouldBe(OrderStatus.AwaitingConfirmation);
+        order.Cancel(Now.AddHours(1)).IsFailure.ShouldBeTrue("a reported payment can't be cancelled by the payer");
+    }
+
+    [Fact]
+    public void Paying_in_time_counts_even_when_reported_after_expiry_but_not_paying_late()
+    {
+        var late = NewOrder();
+        late.Expire(Now.AddDays(4));
+        late.PaymentReported(Now.AddDays(3).AddMinutes(1)).Error!.Code.ShouldBe("commerce.order_expired_when_paid");
+        late.PaymentReported(Now.AddDays(2)).IsSuccess.ShouldBeTrue();
+        (late.Status, late.ClosedAt).ShouldBe((OrderStatus.AwaitingConfirmation, null));
+
+        var cancelled = NewOrder();
+        cancelled.Cancel(Now);
+        cancelled.PaymentReported(Now).Error!.Code.ShouldBe("commerce.order_not_payable");
+    }
+}

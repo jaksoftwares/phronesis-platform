@@ -67,7 +67,8 @@ internal sealed class EfOrderRepository(PhronesisDbContext db) : IOrderRepositor
 
     public async Task<IReadOnlyList<Order>> OpenAsync(Guid payerId, Guid forUserId, DateTimeOffset at, CancellationToken cancellationToken) =>
         await db.Set<Order>()
-            .Where(o => o.PayerId == payerId && o.ForUserId == forUserId && o.Status == OrderStatus.AwaitingPayment && o.DueAt > at)
+            .Where(o => o.PayerId == payerId && o.ForUserId == forUserId
+                && ((o.Status == OrderStatus.AwaitingPayment && o.DueAt > at) || o.Status == OrderStatus.AwaitingConfirmation))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Order>> DueForExpiryAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken) =>

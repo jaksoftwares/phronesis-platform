@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Phronesis.Api.Authorization;
 using Phronesis.Api.Errors;
 using Phronesis.Application.Abstractions;
@@ -5,6 +6,7 @@ using Phronesis.Application.Authorization;
 using Phronesis.Application.Commerce;
 using Phronesis.Application.Features;
 using Phronesis.Domain.Commerce;
+using Phronesis.Domain.Common;
 
 namespace Phronesis.Api.Endpoints.Commerce;
 
@@ -64,6 +66,36 @@ internal sealed class OrderEndpoints : IEndpointModule
             .Produces(StatusCodes.Status200OK, contentType: Pdf)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        // Bearer-token API (no cookies), so antiforgery tokens add nothing; the proof's size and contents are checked by storage.
+        mine.MapPost("/{id:guid}/payments", async (
+                Guid id,
+                [FromForm] string code,
+                [FromForm] decimal amount,
+                [FromForm] string phone,
+                [FromForm] DateTimeOffset paidAt,
+                IFormFile? proof,
+                ICommandHandler<SubmitPayment, PaymentSubmissionView> handler,
+                CancellationToken ct) =>
+            {
+                await using var content = proof?.OpenReadStream();
+                return (await handler.Handle(new SubmitPayment(id, code, amount, phone, paidAt, content, proof?.FileName), ct)).ToOk();
+            })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(UploadPolicy.PaymentProof.MaxBytes + (64 * 1024)))
+            .WithName("SubmitPayment")
+            .WithSummary("Report an M-PESA payment for this order: code, amount, phone, time, and optionally a screenshot (PDF, PNG or JPEG, up to 5 MB). Finance is told at once")
+            .Produces<PaymentSubmissionView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        mine.MapGet("/{id:guid}/payments", async (Guid id, IQueryHandler<ListMyOrderPayments, IReadOnlyList<PaymentSubmissionView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListMyOrderPayments(id), ct)).ToOk())
+            .WithName("ListMyOrderPayments")
+            .WithSummary("Payments you reported for this order and how each stands")
+            .Produces<IReadOnlyList<PaymentSubmissionView>>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         var admin = api.MapGroup("/admin/orders")
             .WithTags("Staff Console: orders")
             .RequirePermission(Permissions.Orders.View);
@@ -79,6 +111,36 @@ internal sealed class OrderEndpoints : IEndpointModule
             .WithName("GetOrder")
             .WithSummary("One order and its invoice")
             .Produces<OrderView>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        admin.MapGet("/{id:guid}/payments", async (Guid id, IQueryHandler<ListOrderPayments, IReadOnlyList<PaymentSubmissionView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListOrderPayments(id), ct)).ToOk())
+            .WithName("ListOrderPayments")
+            .WithSummary("Payments reported against the order, newest first")
+            .Produces<IReadOnlyList<PaymentSubmissionView>>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        api.MapGet("/admin/payments/{id:guid}/proof", async (Guid id, ICommandHandler<OpenPaymentProof, PaymentProofFile> handler, IFileStorage storage, HttpContext http, CancellationToken ct) =>
+            {
+                var opened = await handler.Handle(new OpenPaymentProof(id), ct);
+                if (opened.IsFailure)
+                {
+                    return opened.ToProblem();
+                }
+
+                if (await storage.OpenReadAsync(opened.Value.Key, ct) is not { } stream)
+                {
+                    return Result.Failure(PaymentErrors.NoProof).ToProblem();
+                }
+
+                http.Response.Headers.CacheControl = "no-store, private";
+                http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                return Results.File(stream, opened.Value.ContentType, opened.Value.FileName);
+            })
+            .WithTags("Staff Console: orders")
+            .RequirePermission(Permissions.Orders.View)
+            .WithName("OpenPaymentProof")
+            .WithSummary("Open the screenshot or statement a payer attached (each opening is audited)")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         admin.MapGet("/{id:guid}/invoice", (Guid id, IQueryHandler<GetInvoicePdf, InvoicePdf> handler, HttpContext http, CancellationToken ct) =>

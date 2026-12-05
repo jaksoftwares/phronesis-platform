@@ -63,6 +63,12 @@ public static class Permissions
         public const string View = "orders.view";
     }
 
+    public static class Payments
+    {
+        [Description("Check reported M-PESA payments against the Paybill statement and confirm or reject them. Told by email of every payment reported. Never for your own orders.")]
+        public const string Confirm = "payments.confirm";
+    }
+
     public static class Plans
     {
         [Description("Set up the plans people buy: price, length and what each grants; put them on sale and withdraw them.")]

@@ -8,6 +8,9 @@ public enum OrderStatus
     /// <summary>The invoice is open: pay it on M-PESA with its reference as the account.</summary>
     AwaitingPayment,
 
+    /// <summary>The payer says they paid; finance is checking the M-PESA code (P7.4). It doesn't expire meanwhile.</summary>
+    AwaitingConfirmation,
+
     /// <summary>Finance confirmed the payment (P7.5).</summary>
     Paid,
 
@@ -136,6 +139,30 @@ public sealed class Order : AggregateRoot
 
         Status = OrderStatus.Cancelled;
         ClosedAt = at;
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// The payer reports a payment made at <paramref name="paidAt"/>. Accepted while the invoice is open or awaiting
+    /// confirmation, and after it expired if they paid in time (submitting late is not paying late).
+    /// </summary>
+    public Result PaymentReported(DateTimeOffset paidAt)
+    {
+        var accepts = Status switch
+        {
+            OrderStatus.AwaitingConfirmation => true,
+            OrderStatus.AwaitingPayment or OrderStatus.Expired => paidAt < DueAt,
+            _ => false,
+        };
+        if (!accepts)
+        {
+            return Result.Failure(Status is OrderStatus.Paid or OrderStatus.Cancelled
+                ? Error.Conflict("commerce.order_not_payable", "This order was already paid or cancelled.")
+                : Error.Conflict("commerce.order_expired_when_paid", "This invoice had expired when you paid. Place a new order; finance can refund the payment."));
+        }
+
+        Status = OrderStatus.AwaitingConfirmation;
+        ClosedAt = null;
         return Result.Success();
     }
 

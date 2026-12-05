@@ -1,0 +1,17 @@
+@* A payer reported an M-PESA payment. Sent to the people who check payments. *@
+<EmailLayout Title="@Title" Preview="@Summary">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">@Summary</p>
+    <p style="@EmailLayout.Paragraph">Check the code against the Paybill statement, then confirm or reject the payment. Payers are told we confirm within 4 working hours.</p>
+    <EmailButton Href="@Link">Open the order</EmailButton>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string? Name { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Summary { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

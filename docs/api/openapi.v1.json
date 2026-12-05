@@ -1545,6 +1545,38 @@
         }
       }
     },
+    "/api/v1/admin/payments/{id}/proof": {
+      "get": {
+        "tags": [
+          "Staff Console: orders"
+        ],
+        "summary": "Open the screenshot or statement a payer attached (each opening is audited)",
+        "operationId": "OpenPaymentProof",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/plans": {
       "get": {
         "tags": [
@@ -8710,6 +8742,175 @@
         }
       }
     },
+    "/api/v1/me/orders/{id}/payments": {
+      "post": {
+        "tags": [
+          "Account: orders"
+        ],
+        "summary": "Report an M-PESA payment for this order: code, amount, phone, time, and optionally a screenshot (PDF, PNG or JPEG, up to 5 MB). Finance is told at once",
+        "operationId": "SubmitPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "code",
+                  "amount",
+                  "phone",
+                  "paidAt"
+                ],
+                "type": "object",
+                "allOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                        "type": [
+                          "number",
+                          "string"
+                        ],
+                        "format": "double"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "phone": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "paidAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "proof": {
+                        "$ref": "#/components/schemas/IFormFile"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSubmissionView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Account: orders"
+        ],
+        "summary": "Payments you reported for this order and how each stands",
+        "operationId": "ListMyOrderPayments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentSubmissionView"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/orders": {
       "get": {
         "tags": [
@@ -8796,6 +8997,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrderView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/payments": {
+      "get": {
+        "tags": [
+          "Staff Console: orders"
+        ],
+        "summary": "Payments reported against the order, newest first",
+        "operationId": "ListOrderPayments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentSubmissionView"
+                  }
                 }
               }
             }
@@ -16367,6 +16613,7 @@
       "OrderStatus": {
         "enum": [
           "AwaitingPayment",
+          "AwaitingConfirmation",
           "Paid",
           "Expired",
           "Cancelled"
@@ -16782,6 +17029,68 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "PaymentSubmissionStatus": {
+        "enum": [
+          "Submitted",
+          "Confirmed",
+          "Rejected"
+        ]
+      },
+      "PaymentSubmissionView": {
+        "required": [
+          "id",
+          "orderId",
+          "code",
+          "amount",
+          "phone",
+          "paidAt",
+          "submittedAt",
+          "status",
+          "proofName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentSubmissionStatus"
+          },
+          "proofName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20827,6 +21136,9 @@
       "name": "Legal"
     },
     {
+      "name": "Staff Console: orders"
+    },
+    {
       "name": "Plans"
     },
     {
@@ -20867,9 +21179,6 @@
     },
     {
       "name": "Account: orders"
-    },
-    {
-      "name": "Staff Console: orders"
     },
     {
       "name": "Staff Console: plans"

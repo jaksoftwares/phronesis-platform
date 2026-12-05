@@ -68,6 +68,9 @@ public static class DependencyInjection
         services.AddScoped<Application.Commerce.IOrderRepository, Commerce.EfOrderRepository>();
         services.AddScoped<Application.Commerce.IOrderReader, Commerce.EfOrderReader>();
         services.AddSingleton<Application.Commerce.IInvoicePdf, Commerce.PdfSharpInvoices>();
+        services.AddScoped<Application.Commerce.IPaymentSubmissionRepository, Commerce.EfPaymentSubmissionRepository>();
+        services.AddScoped<Application.Commerce.IFinanceContacts, Commerce.EfFinanceContacts>();
+        services.AddScoped<Application.Commerce.ICommerceEmails, Commerce.RazorCommerceEmails>();
         services.AddScoped<Application.Content.ILibraryIndex, Content.LibraryIndex>();
         services.AddScoped<Application.Commerce.IEntitlementRepository, Commerce.EfEntitlementRepository>();
         services.AddSingleton<Application.Content.IPdfDocuments, Content.PdfSharpDocuments>();

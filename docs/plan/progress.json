@@ -1,11 +1,11 @@
 {
-  "overallPercent": 55.1,
+  "overallPercent": 55.8,
   "totalWeeks": 44,
   "totals": {
-    "done": 102,
+    "done": 103,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 51
+    "todo": 50
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 3,
+        "done": 4,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 17
+        "todo": 16
       },
       "total": 20,
-      "percent": 15,
+      "percent": 20,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -708,7 +708,7 @@
         {
           "id": "P7.4",
           "title": "Payment submissions (code, amount, phone, time, optional proof) with idempotency and global uniqueness of M-PESA codes; finance notification on every submission.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.5",

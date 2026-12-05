@@ -1176,6 +1176,82 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("orders", "commerce");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Commerce.PaymentSubmission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<DateTimeOffset>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<Guid>("SubmittedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("submitted_by");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_submissions");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payment_submissions_code")
+                        .HasFilter("status <> 'Rejected'");
+
+                    b.HasIndex("OrderId", "SubmittedAt")
+                        .HasDatabaseName("ix_payment_submissions_order_id_submitted_at");
+
+                    b.HasIndex("Status", "SubmittedAt")
+                        .HasDatabaseName("ix_payment_submissions_status_submitted_at");
+
+                    b.ToTable("payment_submissions", "commerce");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Commerce.Plan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3515,6 +3591,55 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_question_versions_questions_question_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Commerce.PaymentSubmission", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Commerce.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_payment_submissions_orders_order_id");
+
+                    b.OwnsOne("Phronesis.Domain.Commerce.PaymentProof", "Proof", b1 =>
+                        {
+                            b1.Property<Guid>("PaymentSubmissionId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("proof_content_type");
+
+                            b1.Property<string>("FileName")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("proof_file_name");
+
+                            b1.Property<string>("Key")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("proof_key");
+
+                            b1.Property<long>("SizeBytes")
+                                .HasColumnType("bigint")
+                                .HasColumnName("proof_size_bytes");
+
+                            b1.HasKey("PaymentSubmissionId");
+
+                            b1.ToTable("payment_submissions", "commerce");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PaymentSubmissionId")
+                                .HasConstraintName("fk_payment_submissions_payment_submissions_id");
+                        });
+
+                    b.Navigation("Proof");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Compliance.AgreementAcceptance", b =>
