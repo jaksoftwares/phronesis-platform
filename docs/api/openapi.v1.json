@@ -8911,6 +8911,266 @@
         }
       }
     },
+    "/api/v1/me/orders/{id}/receipt": {
+      "get": {
+        "tags": [
+          "Account: orders"
+        ],
+        "summary": "The receipt for a paid order, as a PDF",
+        "operationId": "DownloadMyReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments": {
+      "get": {
+        "tags": [
+          "Staff Console: payments"
+        ],
+        "summary": "Reported payments: those waiting oldest first, with when each should be checked by; or by code, reference, name or phone",
+        "operationId": "ListPayments",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/PaymentSubmissionStatus"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfPaymentQueueItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments/{id}/confirm": {
+      "post": {
+        "tags": [
+          "Staff Console: payments"
+        ],
+        "summary": "Confirm a payment against the statement. Paid in full: the plan starts and access is granted at once. Less: a part payment. Never for your own order",
+        "operationId": "ConfirmPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payments/{id}/reject": {
+      "post": {
+        "tags": [
+          "Staff Console: payments"
+        ],
+        "summary": "Reject a payment with a reason the payer sees; the code can be reported again. Never for your own order",
+        "operationId": "RejectPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/orders": {
       "get": {
         "tags": [
@@ -9045,6 +9305,41 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{id}/receipt": {
+      "get": {
+        "tags": [
+          "Staff Console: orders"
+        ],
+        "summary": "A paid order's receipt as a PDF",
+        "operationId": "DownloadReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           },
           "404": {
             "description": "Not Found",
@@ -13737,6 +14032,30 @@
           }
         }
       },
+      "ConfirmPaymentRequest": {
+        "required": [
+          "amount",
+          "differenceReason"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "differenceReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ContentCheck": {
         "enum": [
           "CurriculumFit",
@@ -16635,7 +16954,10 @@
           "dueAt",
           "paidAt",
           "closedAt",
-          "pay"
+          "pay",
+          "amountPaid",
+          "balance",
+          "settlementNote"
         ],
         "type": "object",
         "properties": {
@@ -16710,6 +17032,28 @@
               {
                 "$ref": "#/components/schemas/PaybillInstructions"
               }
+            ]
+          },
+          "amountPaid": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "settlementNote": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -16788,6 +17132,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OrderView"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
+      "PageEnvelopeOfPaymentQueueItem": {
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentQueueItem"
             }
           },
           "meta": {
@@ -17032,6 +17394,61 @@
           }
         }
       },
+      "PaymentQueueItem": {
+        "required": [
+          "payment",
+          "reference",
+          "payerId",
+          "payerName",
+          "forUserId",
+          "forName",
+          "orderTotal",
+          "balance",
+          "overdue"
+        ],
+        "type": "object",
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/PaymentSubmissionView"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "payerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payerName": {
+            "type": "string"
+          },
+          "forUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "forName": {
+            "type": "string"
+          },
+          "orderTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        }
+      },
       "PaymentSubmissionStatus": {
         "enum": [
           "Submitted",
@@ -17049,7 +17466,11 @@
           "paidAt",
           "submittedAt",
           "status",
-          "proofName"
+          "proofName",
+          "checkBy",
+          "confirmedAmount",
+          "decidedAt",
+          "rejectionReason"
         ],
         "type": "object",
         "properties": {
@@ -17087,6 +17508,32 @@
             "$ref": "#/components/schemas/PaymentSubmissionStatus"
           },
           "proofName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "checkBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "rejectionReason": {
             "type": [
               "null",
               "string"
@@ -17962,6 +18409,17 @@
         "type": "object",
         "properties": {
           "email": {
+            "type": "string"
+          }
+        }
+      },
+      "RejectPaymentRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
             "type": "string"
           }
         }
@@ -21179,6 +21637,9 @@
     },
     {
       "name": "Account: orders"
+    },
+    {
+      "name": "Staff Console: payments"
     },
     {
       "name": "Staff Console: plans"

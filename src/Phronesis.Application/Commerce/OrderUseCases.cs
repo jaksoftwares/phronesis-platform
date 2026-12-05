@@ -52,7 +52,8 @@ public interface IPaybillSettings
 }
 
 /// <summary>What an invoice PDF shows.</summary>
-public sealed record InvoiceDocument(OrderView Order, string PayerEmail, DateTimeOffset At);
+/// <summary>What an invoice or receipt PDF shows. A receipt lists the confirmed payments.</summary>
+public sealed record InvoiceDocument(OrderView Order, string PayerEmail, DateTimeOffset At, bool Receipt = false, IReadOnlyList<PaymentSubmissionView>? Payments = null);
 
 public interface IInvoicePdf
 {
@@ -69,7 +70,7 @@ public sealed record PaybillInstructions(string PaybillNumber, string Account, d
 public sealed record OrderView(
     Guid Id, string Reference, OrderStatus Status, IReadOnlyList<OrderItemView> Items, decimal Total, string Currency,
     Guid PayerId, string PayerName, Guid ForUserId, string ForName, DateTimeOffset IssuedAt, DateTimeOffset DueAt,
-    DateTimeOffset? PaidAt, DateTimeOffset? ClosedAt, PaybillInstructions? Pay)
+    DateTimeOffset? PaidAt, DateTimeOffset? ClosedAt, PaybillInstructions? Pay, decimal AmountPaid, decimal Balance, string? SettlementNote)
 {
     public static OrderView Of(OrderWithPeople o, DateTimeOffset now, string? paybill)
     {
@@ -80,7 +81,8 @@ public sealed record OrderView(
             order.Items.Select(i => new OrderItemView(i.Type, i.Code, i.Description, i.Quantity, i.UnitPrice, i.Total, i.Duration)).ToList(),
             order.Total, order.Currency, o.Payer.Id, o.Payer.Name, o.For.Id, o.For.Name, order.IssuedAt, order.DueAt, order.PaidAt,
             order.ClosedAt ?? (order.StatusAt(now) == OrderStatus.Expired ? order.DueAt : null),
-            open && paybill is not null ? new PaybillInstructions(paybill, order.Reference, order.Total) : null);
+            open && paybill is not null ? new PaybillInstructions(paybill, order.Reference, order.Balance) : null,
+            order.AmountPaid, order.Balance, order.SettlementNote);
     }
 }
 

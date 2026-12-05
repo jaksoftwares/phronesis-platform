@@ -1,11 +1,11 @@
 {
-  "overallPercent": 55.8,
+  "overallPercent": 56.5,
   "totalWeeks": 44,
   "totals": {
-    "done": 103,
+    "done": 104,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 50
+    "todo": 49
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 4,
+        "done": 5,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 16
+        "todo": 15
       },
       "total": 20,
-      "percent": 20,
+      "percent": 25,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -713,7 +713,7 @@
         {
           "id": "P7.5",
           "title": "Finance queue: confirm / reject / partial, separation of duties, SLA reminders; confirmation activates subscription and entitlements in one transaction; receipts.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.6",

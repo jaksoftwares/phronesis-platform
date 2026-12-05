@@ -65,6 +65,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] TeacherAssigners = [Roles.SuperAdmin, Roles.Admin];
     private static readonly RoleDefinition[] PlanManagers = [Roles.SuperAdmin, Roles.FinanceAdmin];
     private static readonly RoleDefinition[] OrderViewers = [Roles.SuperAdmin, Roles.FinanceAdmin];
+    private static readonly RoleDefinition[] PaymentCheckers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -284,6 +285,11 @@ public static class AuthorizationMatrix
         SignedIn("GET", "/api/v1/me/orders/{id:guid}/payments", $"/api/v1/me/orders/{Nobody}/payments"),
         Staff("GET", "/api/v1/admin/orders/{id:guid}/payments", $"/api/v1/admin/orders/{Nobody}/payments", OrderViewers),
         Staff("GET", "/api/v1/admin/payments/{id:guid}/proof", $"/api/v1/admin/payments/{Nobody}/proof", OrderViewers),
+        SignedIn("GET", "/api/v1/me/orders/{id:guid}/receipt", $"/api/v1/me/orders/{Nobody}/receipt"),
+        Staff("GET", "/api/v1/admin/orders/{id:guid}/receipt", $"/api/v1/admin/orders/{Nobody}/receipt", OrderViewers),
+        Staff("GET", "/api/v1/admin/payments/", "/api/v1/admin/payments", PaymentCheckers),
+        Staff("POST", "/api/v1/admin/payments/{id:guid}/confirm", $"/api/v1/admin/payments/{Nobody}/confirm", PaymentCheckers, body: new { }),
+        Staff("POST", "/api/v1/admin/payments/{id:guid}/reject", $"/api/v1/admin/payments/{Nobody}/reject", PaymentCheckers, body: new { reason = "x" }),
         Staff("GET", "/api/v1/admin/orders/", "/api/v1/admin/orders", OrderViewers),
         Staff("GET", "/api/v1/admin/orders/{id:guid}", $"/api/v1/admin/orders/{Nobody}", OrderViewers),
         Staff("GET", "/api/v1/admin/orders/{id:guid}/invoice", $"/api/v1/admin/orders/{Nobody}/invoice", OrderViewers),

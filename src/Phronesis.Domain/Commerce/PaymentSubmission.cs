@@ -6,6 +6,15 @@ namespace Phronesis.Domain.Commerce;
 /// <summary>A payer reported a payment: finance is told at once (P7.4).</summary>
 public sealed record PaymentSubmitted(Guid SubmissionId, Guid OrderId, DateTimeOffset At) : DomainEvent(At);
 
+/// <summary>Finance confirmed a reported payment.</summary>
+public sealed record PaymentConfirmed(Guid SubmissionId, Guid OrderId, DateTimeOffset At) : DomainEvent(At);
+
+/// <summary>Finance rejected a reported payment, with a reason the payer sees.</summary>
+public sealed record PaymentRejected(Guid SubmissionId, Guid OrderId, DateTimeOffset At) : DomainEvent(At);
+
+/// <summary>A reported payment passed its time to be checked (O-09) without a decision.</summary>
+public sealed record PaymentCheckOverdue(Guid SubmissionId, Guid OrderId, DateTimeOffset At) : DomainEvent(At);
+
 public enum PaymentSubmissionStatus
 {
     /// <summary>Waiting for finance to check the code against the Paybill statement.</summary>
@@ -51,6 +60,21 @@ public sealed partial class PaymentSubmission : AggregateRoot
     public PaymentSubmissionStatus Status { get; private set; }
 
     public DateTimeOffset SubmittedAt { get; private set; }
+
+    /// <summary>What finance found on the statement (may differ from what the payer typed).</summary>
+    public decimal? ConfirmedAmount { get; private set; }
+
+    public DateTimeOffset? DecidedAt { get; private set; }
+
+    public Guid? DecidedBy { get; private set; }
+
+    public string? RejectionReason { get; private set; }
+
+    /// <summary>When finance was reminded that it is overdue (once).</summary>
+    public DateTimeOffset? RemindedAt { get; private set; }
+
+    /// <summary>When it should be checked by (O-09): 4 working hours after it was reported.</summary>
+    public DateTimeOffset CheckBy => PaymentSla.CheckBy(SubmittedAt);
 
     /// <summary>Upper case, spaces removed, e.g. " skl4 abcd12 " → "SKL4ABCD12"; null when it isn't an M-PESA code.</summary>
     public static string? NormalizeCode(string? code)
@@ -126,6 +150,65 @@ public sealed partial class PaymentSubmission : AggregateRoot
 
         Proof = proof;
     }
+
+    public Result Confirm(decimal amount, Guid by, DateTimeOffset at)
+    {
+        if (Status != PaymentSubmissionStatus.Submitted)
+        {
+            return Result.Failure(Decided);
+        }
+
+        if (amount is < 1 or > MaxAmount || amount != decimal.Truncate(amount))
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["amount"] = ["Enter the amount received, in whole shillings."] }));
+        }
+
+        Status = PaymentSubmissionStatus.Confirmed;
+        ConfirmedAmount = amount;
+        DecidedAt = at;
+        DecidedBy = by;
+        Raise(new PaymentConfirmed(Id, OrderId, at));
+        return Result.Success();
+    }
+
+    public Result Reject(string? reason, Guid by, DateTimeOffset at)
+    {
+        if (Status != PaymentSubmissionStatus.Submitted)
+        {
+            return Result.Failure(Decided);
+        }
+
+        var text = reason?.Trim() ?? string.Empty;
+        if (text.Length is 0 or > 500)
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]>
+            {
+                ["reason"] = ["Say why, in up to 500 characters, e.g. the code isn't on the Paybill statement. The payer sees it."],
+            }));
+        }
+
+        Status = PaymentSubmissionStatus.Rejected;
+        RejectionReason = text;
+        DecidedAt = at;
+        DecidedBy = by;
+        Raise(new PaymentRejected(Id, OrderId, at));
+        return Result.Success();
+    }
+
+    /// <summary>Raises the overdue reminder once, if it is still waiting past its time.</summary>
+    public bool RemindIfOverdue(DateTimeOffset at)
+    {
+        if (Status != PaymentSubmissionStatus.Submitted || RemindedAt is not null || at < CheckBy)
+        {
+            return false;
+        }
+
+        RemindedAt = at;
+        Raise(new PaymentCheckOverdue(Id, OrderId, at));
+        return true;
+    }
+
+    private static readonly Error Decided = Error.Conflict("commerce.payment_decided", "This payment has already been confirmed or rejected.");
 
     /// <summary>The same report again (a double tap, a retry after a dropped connection).</summary>
     public bool IsSameAs(Guid orderId, string code, Guid submittedBy) =>

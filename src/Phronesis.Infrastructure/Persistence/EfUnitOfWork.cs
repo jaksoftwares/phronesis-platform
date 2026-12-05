@@ -11,6 +11,9 @@ namespace Phronesis.Infrastructure.Persistence;
 /// </summary>
 internal sealed class EfUnitOfWork(PhronesisDbContext db) : IUnitOfWork
 {
+    private static readonly Error ChangedMeanwhile =
+        Error.Conflict("common.changed_meanwhile", "Someone else changed this at the same time. Reload it and try again.");
+
     public Task FlushAsync(CancellationToken cancellationToken)
     {
         if (db.Database.CurrentTransaction is null)
@@ -45,6 +48,14 @@ internal sealed class EfUnitOfWork(PhronesisDbContext db) : IUnitOfWork
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return result;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Two people acted on the same thing at once (e.g. two finance admins on one payment): the second is
+            // told to reload rather than overwriting the first.
+            await transaction.RollbackAsync(CancellationToken.None);
+            db.ChangeTracker.Clear();
+            return Result.Failure<T>(ChangedMeanwhile);
         }
         catch
         {

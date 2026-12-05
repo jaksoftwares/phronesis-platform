@@ -14,6 +14,13 @@ namespace Phronesis.Api.Endpoints.Commerce;
 /// <param name="ForLearnerId">A learner linked to you (their learner id); leave out to buy for yourself.</param>
 public sealed record PlaceOrderRequest(Guid PlanId, Guid? ForLearnerId);
 
+/// <param name="Amount">What the Paybill statement shows was received; defaults to what the payer reported.</param>
+/// <param name="DifferenceReason">Needed to settle the order for a different total (an approved difference).</param>
+public sealed record ConfirmPaymentRequest(decimal? Amount, string? DifferenceReason);
+
+/// <param name="Reason">Shown to the payer.</param>
+public sealed record RejectPaymentRequest(string Reason);
+
 /// <summary>
 /// Orders and invoices (P7.3). Buying opens an invoice numbered <c>PHX-…</c>, paid on M-PESA with that number as
 /// the account (O-09); unpaid invoices expire. Finance sees every order.
@@ -96,6 +103,43 @@ internal sealed class OrderEndpoints : IEndpointModule
             .Produces<IReadOnlyList<PaymentSubmissionView>>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        mine.MapGet("/{id:guid}/receipt", (Guid id, IQueryHandler<GetReceiptPdf, InvoicePdf> handler, HttpContext http, CancellationToken ct) =>
+                FileAsync(handler.Handle(new GetReceiptPdf(id), ct), http))
+            .WithName("DownloadMyReceipt")
+            .WithSummary("The receipt for a paid order, as a PDF")
+            .Produces(StatusCodes.Status200OK, contentType: Pdf)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        var payments = api.MapGroup("/admin/payments")
+            .WithTags("Staff Console: payments")
+            .RequirePermission(Permissions.Payments.Confirm);
+
+        payments.MapGet("/", async (PaymentSubmissionStatus? status, string? search, int? page, int? size, IQueryHandler<ListPayments, PagedResult<PaymentQueueItem>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListPayments(status, search, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListPayments")
+            .WithSummary("Reported payments: those waiting oldest first, with when each should be checked by; or by code, reference, name or phone")
+            .Produces<PageEnvelope<PaymentQueueItem>>();
+
+        payments.MapPost("/{id:guid}/confirm", async (Guid id, ConfirmPaymentRequest body, ICommandHandler<ConfirmPayment, OrderView> handler, CancellationToken ct) =>
+                (await handler.Handle(new ConfirmPayment(id, body.Amount, body.DifferenceReason), ct)).ToOk())
+            .WithName("ConfirmPayment")
+            .WithSummary("Confirm a payment against the statement. Paid in full: the plan starts and access is granted at once. Less: a part payment. Never for your own order")
+            .Produces<OrderView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        payments.MapPost("/{id:guid}/reject", async (Guid id, RejectPaymentRequest body, ICommandHandler<RejectPayment, OrderView> handler, CancellationToken ct) =>
+                (await handler.Handle(new RejectPayment(id, body.Reason), ct)).ToOk())
+            .WithName("RejectPayment")
+            .WithSummary("Reject a payment with a reason the payer sees; the code can be reported again. Never for your own order")
+            .Produces<OrderView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         var admin = api.MapGroup("/admin/orders")
             .WithTags("Staff Console: orders")
             .RequirePermission(Permissions.Orders.View);
@@ -143,6 +187,13 @@ internal sealed class OrderEndpoints : IEndpointModule
             .WithSummary("Open the screenshot or statement a payer attached (each opening is audited)")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        admin.MapGet("/{id:guid}/receipt", (Guid id, IQueryHandler<GetReceiptPdf, InvoicePdf> handler, HttpContext http, CancellationToken ct) =>
+                FileAsync(handler.Handle(new GetReceiptPdf(id), ct), http))
+            .WithName("DownloadReceipt")
+            .WithSummary("A paid order's receipt as a PDF")
+            .Produces(StatusCodes.Status200OK, contentType: Pdf)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         admin.MapGet("/{id:guid}/invoice", (Guid id, IQueryHandler<GetInvoicePdf, InvoicePdf> handler, HttpContext http, CancellationToken ct) =>
                 InvoiceAsync(id, handler, http, ct))
             .WithName("DownloadInvoice")
@@ -151,9 +202,12 @@ internal sealed class OrderEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
-    private static async Task<IResult> InvoiceAsync(Guid id, IQueryHandler<GetInvoicePdf, InvoicePdf> handler, HttpContext http, CancellationToken ct)
+    private static Task<IResult> InvoiceAsync(Guid id, IQueryHandler<GetInvoicePdf, InvoicePdf> handler, HttpContext http, CancellationToken ct) =>
+        FileAsync(handler.Handle(new GetInvoicePdf(id), ct), http);
+
+    private static async Task<IResult> FileAsync(Task<Result<InvoicePdf>> pending, HttpContext http)
     {
-        var result = await handler.Handle(new GetInvoicePdf(id), ct);
+        var result = await pending;
         if (result.IsFailure)
         {
             return result.ToProblem();

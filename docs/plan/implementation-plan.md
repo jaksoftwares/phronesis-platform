@@ -341,7 +341,7 @@ How it is enforced:
 - [x] P7.2 Entitlement engine: grant, consume (credits), expire, revoke; `HasEntitlement` checks used by content (P5.3) and booking (P8).
 - [x] P7.3 Orders and invoices with references (`PHX-…`); invoice PDF; expiry of unpaid invoices.
 - [x] P7.4 Payment submissions (code, amount, phone, time, optional proof) with idempotency and global uniqueness of M-PESA codes; **finance notification on every submission**.
-- [ ] P7.5 Finance queue: confirm / reject / partial, separation of duties, SLA reminders; confirmation activates subscription and entitlements in one transaction; receipts.
+- [x] P7.5 Finance queue: confirm / reject / partial, separation of duties, SLA reminders; confirmation activates subscription and entitlements in one transaction; receipts.
 - [ ] P7.6 Subscriptions: activation, expiry job, renewal reminders, cancellation, suspension.
 - [ ] P7.7 Teacher onboarding fee and licence through the same flow; activates Teacher status `Active` (completes Phase 3's pending step).
 - [ ] P7.8 Refunds (recorded, audited, entitlement effects) and reconciliation report against Paybill statements; exports (CSV).

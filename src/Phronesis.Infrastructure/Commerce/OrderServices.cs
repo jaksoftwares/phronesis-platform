@@ -152,6 +152,9 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Ignore(o => o.Reference);
         builder.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(o => o.Total).HasPrecision(19, 4);
+        builder.Property(o => o.AmountPaid).HasPrecision(19, 4);
+        builder.Ignore(o => o.Balance);
+        builder.Property(o => o.SettlementNote).HasMaxLength(500);
         builder.Property(o => o.Currency).HasMaxLength(3);
         builder.Property<List<OrderItem>>("_items").AsJson("items", []);
         builder.Ignore(o => o.Items);
@@ -164,7 +167,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
     }
 }
 
-/// <summary>Records the expiry of unpaid invoices every minute, so lists and reports agree with what payers see.</summary>
+/// <summary>Every minute: records the expiry of unpaid invoices, so lists agree with what payers see, and reminds finance of overdue payment checks.</summary>
 internal sealed partial class OrderExpirer(IServiceScopeFactory scopes, ILogger<OrderExpirer> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -185,6 +188,11 @@ internal sealed partial class OrderExpirer(IServiceScopeFactory scopes, ILogger<
                     {
                         LogExpired(result.Value);
                     }
+
+                    // A fresh scope: each piece of work commits on its own.
+                    await using var reminders = scopes.CreateAsyncScope();
+                    await reminders.ServiceProvider.GetRequiredService<ICommandHandler<RemindOverduePayments, int>>()
+                        .Handle(new RemindOverduePayments(), stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -220,7 +228,8 @@ internal sealed class PdfSharpInvoices : IInvoicePdf
     {
         var o = invoice.Order;
         using var document = new PdfDocument();
-        document.Info.Title = $"Phronesis invoice {o.Reference}";
+        var kind = invoice.Receipt ? "Receipt" : "Invoice";
+        document.Info.Title = $"Phronesis {kind.ToLowerInvariant()} {o.Reference}";
         var page = document.AddPage();
         page.Width = PdfSharp.Drawing.XUnit.FromPoint(Width);
         page.Height = PdfSharp.Drawing.XUnit.FromPoint(Height);
@@ -235,7 +244,7 @@ internal sealed class PdfSharpInvoices : IInvoicePdf
         var c = new Content();
         var y = Height - 72;
         c.Text("B", 22, Left, y, "Phronesis");
-        c.Text("B", 16, 360, y, "Invoice " + o.Reference);
+        c.Text("B", 16, 360, y, kind + " " + o.Reference);
         y -= 20;
         c.Text("R", 10, 360, y, "Issued: " + When(o.IssuedAt));
         y -= 14;
@@ -278,6 +287,47 @@ internal sealed class PdfSharpInvoices : IInvoicePdf
         y -= 18;
         c.Text("B", 11, 390, y, "Total");
         c.Text("B", 11, 440, y, Money(o.Currency, o.Total));
+        if (o.AmountPaid > 0 && !invoice.Receipt)
+        {
+            y -= 16;
+            c.Text("R", 10, 390, y, "Paid");
+            c.Text("R", 10, 440, y, Money(o.Currency, o.AmountPaid));
+            y -= 16;
+            c.Text("B", 11, 390, y, "Balance");
+            c.Text("B", 11, 440, y, Money(o.Currency, o.Balance));
+        }
+
+        if (invoice.Receipt)
+        {
+            y -= 40;
+            c.Text("B", 12, Left, y, "Payments received");
+            y -= 18;
+            c.Text("B", 10, Left, y, "M-PESA code");
+            c.Text("B", 10, 170, y, "Paid");
+            c.Text("B", 10, 330, y, "From");
+            c.Text("B", 10, 440, y, "Amount");
+            foreach (var p in invoice.Payments ?? [])
+            {
+                y -= 16;
+                c.Text("R", 10, Left, y, p.Code);
+                c.Text("R", 10, 170, y, When(p.PaidAt));
+                c.Text("R", 10, 330, y, p.Phone);
+                c.Text("R", 10, 440, y, Money(o.Currency, p.ConfirmedAmount ?? p.Amount));
+            }
+
+            y -= 18;
+            c.Text("B", 11, 390, y, "Received");
+            c.Text("B", 11, 440, y, Money(o.Currency, o.AmountPaid));
+            if (o.SettlementNote is { } note)
+            {
+                y -= 8;
+                foreach (var line in Wrap("Settled by finance: " + note, 100))
+                {
+                    y -= 12;
+                    c.Text("R", 9, Left, y, line);
+                }
+            }
+        }
 
         if (o.Pay is { } pay)
         {
@@ -324,6 +374,26 @@ internal sealed class PdfSharpInvoices : IInvoicePdf
         OrderStatus.Expired => "Expired (not paid in time)",
         _ => "Cancelled",
     };
+
+    private static IEnumerable<string> Wrap(string text, int width)
+    {
+        var line = new StringBuilder();
+        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.Length > 0 && line.Length + 1 + word.Length > width)
+            {
+                yield return line.ToString();
+                line.Clear();
+            }
+
+            line.Append(line.Length > 0 ? " " : string.Empty).Append(word);
+        }
+
+        if (line.Length > 0)
+        {
+            yield return line.ToString();
+        }
+    }
 
     internal static string Money(string currency, decimal amount) =>
         currency + " " + amount.ToString("#,##0.00", CultureInfo.InvariantCulture);

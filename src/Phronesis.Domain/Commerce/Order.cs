@@ -79,6 +79,14 @@ public sealed class Order : AggregateRoot
 
     public DateTimeOffset? PaidAt { get; private set; }
 
+    /// <summary>What finance has confirmed so far, across every payment (part payments add up).</summary>
+    public decimal AmountPaid { get; private set; }
+
+    public decimal Balance => Math.Max(0, Total - AmountPaid);
+
+    /// <summary>Why finance settled it for a different amount than the total (an approved difference).</summary>
+    public string? SettlementNote { get; private set; }
+
     /// <summary>When it expired or was cancelled.</summary>
     public DateTimeOffset? ClosedAt { get; private set; }
 
@@ -164,6 +172,72 @@ public sealed class Order : AggregateRoot
         Status = OrderStatus.AwaitingConfirmation;
         ClosedAt = null;
         return Result.Success();
+    }
+
+    /// <summary>After a rejection the payer has at least this long to report the payment correctly.</summary>
+    public static readonly TimeSpan GraceAfterRejection = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// Finance confirmed <paramref name="amount"/> (P7.5). Paid in full once the total is reached. Less is a part
+    /// payment: the invoice stays open for the balance, for at least <paramref name="validFor"/> more. A different
+    /// total is accepted only with <paramref name="differenceReason"/> (an approved difference).
+    /// Returns whether the order is now paid.
+    /// </summary>
+    public Result<bool> RecordPayment(decimal amount, string? differenceReason, bool othersPending, DateTimeOffset at, TimeSpan validFor)
+    {
+        if (Status is OrderStatus.Paid or OrderStatus.Cancelled)
+        {
+            return Result.Failure<bool>(Error.Conflict("commerce.order_not_payable", "This order was already paid or cancelled."));
+        }
+
+        var note = string.IsNullOrWhiteSpace(differenceReason) ? null : differenceReason.Trim();
+        var paid = AmountPaid + amount;
+        if (paid > Total && note is null)
+        {
+            return Result.Failure<bool>(new ValidationError(new Dictionary<string, string[]>
+            {
+                ["differenceReason"] = [$"That makes {Currency} {paid:#,##0} against a total of {Currency} {Total:#,##0}. Say why the difference is accepted."],
+            }));
+        }
+
+        if (note is { Length: > 500 })
+        {
+            return Result.Failure<bool>(new ValidationError(new Dictionary<string, string[]> { ["differenceReason"] = ["Keep the reason to 500 characters."] }));
+        }
+
+        AmountPaid = paid;
+        if (paid >= Total || note is not null)
+        {
+            Status = OrderStatus.Paid;
+            PaidAt = at;
+            ClosedAt = null;
+            SettlementNote = paid == Total ? null : note;
+            return true;
+        }
+
+        Status = othersPending ? OrderStatus.AwaitingConfirmation : OrderStatus.AwaitingPayment;
+        ClosedAt = null;
+        if (DueAt < at + validFor)
+        {
+            DueAt = at + validFor;
+        }
+
+        return false;
+    }
+
+    /// <summary>Finance rejected a reported payment: with nothing else to check, the invoice is open again for a while.</summary>
+    public void PaymentRejected(bool othersPending, DateTimeOffset at)
+    {
+        if (Status != OrderStatus.AwaitingConfirmation || othersPending)
+        {
+            return;
+        }
+
+        Status = OrderStatus.AwaitingPayment;
+        if (DueAt < at + GraceAfterRejection)
+        {
+            DueAt = at + GraceAfterRejection;
+        }
     }
 
     /// <summary>Records the expiry of an unpaid invoice past its time. Returns false when there is nothing to do.</summary>

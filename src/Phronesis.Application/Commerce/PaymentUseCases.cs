@@ -16,6 +16,12 @@ public interface IPaymentSubmissionRepository
 
     /// <summary>An order's submissions, newest first.</summary>
     Task<IReadOnlyList<PaymentSubmission>> ForOrderAsync(Guid orderId, CancellationToken cancellationToken);
+
+    /// <summary>Whether the order has another submission still waiting to be checked.</summary>
+    Task<bool> OthersPendingAsync(Guid orderId, Guid except, CancellationToken cancellationToken);
+
+    /// <summary>Submissions still waiting, not yet reminded about, reported before <paramref name="before"/>, oldest first.</summary>
+    Task<IReadOnlyList<PaymentSubmission>> WaitingSinceAsync(DateTimeOffset before, int limit, CancellationToken cancellationToken);
 }
 
 /// <summary>Who checks reported payments: the finance admins, or the super admins while there are none.</summary>
@@ -27,14 +33,23 @@ public interface IFinanceContacts
 public interface ICommerceEmails
 {
     Task SendPaymentToCheckAsync(EmailAddress to, string reference, decimal amount, string payerName, string code, Guid orderId, CancellationToken cancellationToken);
+
+    Task SendPaymentOverdueAsync(EmailAddress to, string reference, decimal amount, string code, DateTimeOffset checkBy, Guid orderId, CancellationToken cancellationToken);
+
+    /// <param name="balance">What is still owed after a part payment; null once paid in full.</param>
+    Task SendPaymentConfirmedAsync(EmailAddress to, string reference, decimal amount, decimal? balance, Guid orderId, CancellationToken cancellationToken);
+
+    Task SendPaymentRejectedAsync(EmailAddress to, string reference, string code, string reason, Guid orderId, CancellationToken cancellationToken);
 }
 
 public sealed record PaymentSubmissionView(
     Guid Id, Guid OrderId, string Code, decimal Amount, string Phone, DateTimeOffset PaidAt, DateTimeOffset SubmittedAt,
-    PaymentSubmissionStatus Status, string? ProofName)
+    PaymentSubmissionStatus Status, string? ProofName, DateTimeOffset CheckBy, decimal? ConfirmedAmount, DateTimeOffset? DecidedAt,
+    string? RejectionReason)
 {
     public static PaymentSubmissionView Of(PaymentSubmission s) =>
-        new(s.Id, s.OrderId, s.Code, s.Amount, s.Phone, s.PaidAt, s.SubmittedAt, s.Status, s.Proof?.FileName);
+        new(s.Id, s.OrderId, s.Code, s.Amount, s.Phone, s.PaidAt, s.SubmittedAt, s.Status, s.Proof?.FileName, s.CheckBy,
+            s.ConfirmedAmount, s.DecidedAt, s.RejectionReason);
 }
 
 public static class PaymentErrors
