@@ -47,6 +47,7 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         builder.UseSetting("Email:FromAddress", "noreply@test.phronesis.local");
         builder.UseSetting("Email:SmtpHost", "localhost");
         builder.UseSetting("Jobs:Enabled", "false");
+        builder.UseSetting("Commerce:PaybillNumber", "123456");
         builder.UseSetting("Cors:AllowedOrigins:0", WebOrigin);
         builder.UseSetting("Web:BaseUrl", WebOrigin);
         builder.UseSetting("Mfa:SecretKey", Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray()));

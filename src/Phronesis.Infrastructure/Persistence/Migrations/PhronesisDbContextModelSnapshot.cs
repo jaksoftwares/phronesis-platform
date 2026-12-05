@@ -27,6 +27,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence("admission_numbers", "people");
 
+            modelBuilder.HasSequence("invoice_numbers", "commerce")
+                .StartsAt(10001L);
+
             modelBuilder.Entity("Phronesis.Domain.Academic.Curriculum", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1082,6 +1085,95 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_entitlements_user_id_key");
 
                     b.ToTable("entitlements", "commerce");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Commerce.Order", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<DateTimeOffset>("DueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at");
+
+                    b.Property<Guid>("ForUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("for_user_id");
+
+                    b.Property<long>("InvoiceNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("invoice_number");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<Guid>("PayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payer_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("total");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("_items")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("items");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_orders");
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_orders_invoice_number");
+
+                    b.HasIndex("ForUserId", "IssuedAt")
+                        .HasDatabaseName("ix_orders_for_user_id_issued_at");
+
+                    b.HasIndex("PayerId", "IssuedAt")
+                        .HasDatabaseName("ix_orders_payer_id_issued_at");
+
+                    b.HasIndex("Status", "DueAt")
+                        .HasDatabaseName("ix_orders_status_due_at");
+
+                    b.ToTable("orders", "commerce");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Commerce.Plan", b =>

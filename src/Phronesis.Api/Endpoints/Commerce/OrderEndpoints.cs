@@ -1,0 +1,104 @@
+using Phronesis.Api.Authorization;
+using Phronesis.Api.Errors;
+using Phronesis.Application.Abstractions;
+using Phronesis.Application.Authorization;
+using Phronesis.Application.Commerce;
+using Phronesis.Application.Features;
+using Phronesis.Domain.Commerce;
+
+namespace Phronesis.Api.Endpoints.Commerce;
+
+/// <param name="PlanId">A plan on sale.</param>
+/// <param name="ForLearnerId">A learner linked to you (their learner id); leave out to buy for yourself.</param>
+public sealed record PlaceOrderRequest(Guid PlanId, Guid? ForLearnerId);
+
+/// <summary>
+/// Orders and invoices (P7.3). Buying opens an invoice numbered <c>PHX-…</c>, paid on M-PESA with that number as
+/// the account (O-09); unpaid invoices expire. Finance sees every order.
+/// </summary>
+internal sealed class OrderEndpoints : IEndpointModule
+{
+    private const string Pdf = "application/pdf";
+
+    public void MapEndpoints(IEndpointRouteBuilder api)
+    {
+        var mine = api.MapGroup("/me/orders")
+            .WithTags("Account: orders")
+            .RequireAuthorization(Policies.Authenticated)
+            .RequireFeature(Features.Plans);
+
+        mine.MapPost("/", async (PlaceOrderRequest body, ICommandHandler<PlaceOrder, OrderView> handler, CancellationToken ct) =>
+                (await handler.Handle(new PlaceOrder(body.PlanId, body.ForLearnerId), ct)).ToOk())
+            .WithName("PlaceOrder")
+            .WithSummary("Buy a plan for yourself or a linked learner; returns the invoice with how to pay. Asking again returns the open one")
+            .Produces<OrderView>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        mine.MapGet("/", async (IQueryHandler<ListMyOrders, IReadOnlyList<OrderView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListMyOrders(), ct)).ToOk())
+            .WithName("ListMyOrders")
+            .WithSummary("Orders you placed or that were placed for you, newest first")
+            .Produces<IReadOnlyList<OrderView>>();
+
+        mine.MapGet("/{id:guid}", async (Guid id, IQueryHandler<GetMyOrder, OrderView> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetMyOrder(id), ct)).ToOk())
+            .WithName("GetMyOrder")
+            .WithSummary("One of your orders, with how to pay while it is open")
+            .Produces<OrderView>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        mine.MapPost("/{id:guid}/cancel", async (Guid id, ICommandHandler<CancelOrder, OrderView> handler, CancellationToken ct) =>
+                (await handler.Handle(new CancelOrder(id), ct)).ToOk())
+            .WithName("CancelOrder")
+            .WithSummary("Cancel an unpaid order you placed")
+            .Produces<OrderView>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        mine.MapGet("/{id:guid}/invoice", (Guid id, IQueryHandler<GetInvoicePdf, InvoicePdf> handler, HttpContext http, CancellationToken ct) =>
+                InvoiceAsync(id, handler, http, ct))
+            .WithName("DownloadMyInvoice")
+            .WithSummary("The invoice as a PDF")
+            .Produces(StatusCodes.Status200OK, contentType: Pdf)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        var admin = api.MapGroup("/admin/orders")
+            .WithTags("Staff Console: orders")
+            .RequirePermission(Permissions.Orders.View);
+
+        admin.MapGet("/", async (string? search, OrderStatus? status, int? page, int? size, IQueryHandler<ListOrders, PagedResult<OrderView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListOrders(search, status, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListOrders")
+            .WithSummary("Orders by invoice reference (PHX-…), payer or recipient; unpaid invoices past their time count as expired")
+            .Produces<PageEnvelope<OrderView>>();
+
+        admin.MapGet("/{id:guid}", async (Guid id, IQueryHandler<GetOrder, OrderView> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetOrder(id), ct)).ToOk())
+            .WithName("GetOrder")
+            .WithSummary("One order and its invoice")
+            .Produces<OrderView>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        admin.MapGet("/{id:guid}/invoice", (Guid id, IQueryHandler<GetInvoicePdf, InvoicePdf> handler, HttpContext http, CancellationToken ct) =>
+                InvoiceAsync(id, handler, http, ct))
+            .WithName("DownloadInvoice")
+            .WithSummary("Any order's invoice as a PDF")
+            .Produces(StatusCodes.Status200OK, contentType: Pdf)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+    }
+
+    private static async Task<IResult> InvoiceAsync(Guid id, IQueryHandler<GetInvoicePdf, InvoicePdf> handler, HttpContext http, CancellationToken ct)
+    {
+        var result = await handler.Handle(new GetInvoicePdf(id), ct);
+        if (result.IsFailure)
+        {
+            return result.ToProblem();
+        }
+
+        http.Response.Headers.CacheControl = "no-store, private";
+        http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return Results.File(result.Value.Content, Pdf, result.Value.FileName);
+    }
+}

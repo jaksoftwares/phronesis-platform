@@ -64,6 +64,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] ProgressViewers = [Roles.SuperAdmin, Roles.Admin, Roles.AcademicReviewer];
     private static readonly RoleDefinition[] TeacherAssigners = [Roles.SuperAdmin, Roles.Admin];
     private static readonly RoleDefinition[] PlanManagers = [Roles.SuperAdmin, Roles.FinanceAdmin];
+    private static readonly RoleDefinition[] OrderViewers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -274,6 +275,14 @@ public static class AuthorizationMatrix
         Staff("POST", "/api/v1/admin/plans/{id:guid}/offer", $"/api/v1/admin/plans/{Nobody}/offer", PlanManagers),
         Staff("POST", "/api/v1/admin/plans/{id:guid}/withdraw", $"/api/v1/admin/plans/{Nobody}/withdraw", PlanManagers),
         SignedIn("GET", "/api/v1/me/entitlements"),
+        SignedIn("POST", "/api/v1/me/orders/", "/api/v1/me/orders", body: new { planId = Guid.Empty }),
+        SignedIn("GET", "/api/v1/me/orders/", "/api/v1/me/orders"),
+        SignedIn("GET", "/api/v1/me/orders/{id:guid}", $"/api/v1/me/orders/{Nobody}"),
+        SignedIn("POST", "/api/v1/me/orders/{id:guid}/cancel", $"/api/v1/me/orders/{Nobody}/cancel"),
+        SignedIn("GET", "/api/v1/me/orders/{id:guid}/invoice", $"/api/v1/me/orders/{Nobody}/invoice"),
+        Staff("GET", "/api/v1/admin/orders/", "/api/v1/admin/orders", OrderViewers),
+        Staff("GET", "/api/v1/admin/orders/{id:guid}", $"/api/v1/admin/orders/{Nobody}", OrderViewers),
+        Staff("GET", "/api/v1/admin/orders/{id:guid}/invoice", $"/api/v1/admin/orders/{Nobody}/invoice", OrderViewers),
         Staff("GET", "/api/v1/admin/users/{userId:guid}/entitlements", $"/api/v1/admin/users/{Nobody}/entitlements", PlanManagers),
         Staff("POST", "/api/v1/admin/users/{userId:guid}/entitlements", $"/api/v1/admin/users/{Nobody}/entitlements", PlanManagers, body: new { key = "content.premium", reason = "x" }),
         Staff("POST", "/api/v1/admin/entitlements/{id:guid}/revoke", $"/api/v1/admin/entitlements/{Nobody}/revoke", PlanManagers, body: new { reason = "x" }),

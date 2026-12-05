@@ -63,6 +63,11 @@ public static class DependencyInjection
         services.AddScoped<Application.Learning.IAssignedWorkRepository, Learning.EfAssignedWorkRepository>();
         services.AddScoped<Application.Learning.IAssignedWorkReader, Learning.EfAssignedWorkReader>();
         services.AddScoped<Application.Commerce.IPlanRepository, Commerce.EfPlanRepository>();
+        services.AddOptions<Commerce.CommerceOptions>().BindConfiguration(Commerce.CommerceOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+        services.AddSingleton<Application.Commerce.IPaybillSettings, Commerce.PaybillSettings>();
+        services.AddScoped<Application.Commerce.IOrderRepository, Commerce.EfOrderRepository>();
+        services.AddScoped<Application.Commerce.IOrderReader, Commerce.EfOrderReader>();
+        services.AddSingleton<Application.Commerce.IInvoicePdf, Commerce.PdfSharpInvoices>();
         services.AddScoped<Application.Content.ILibraryIndex, Content.LibraryIndex>();
         services.AddScoped<Application.Commerce.IEntitlementRepository, Commerce.EfEntitlementRepository>();
         services.AddSingleton<Application.Content.IPdfDocuments, Content.PdfSharpDocuments>();

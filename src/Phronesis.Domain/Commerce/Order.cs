@@ -1,0 +1,154 @@
+using System.Globalization;
+using Phronesis.Domain.Common;
+
+namespace Phronesis.Domain.Commerce;
+
+public enum OrderStatus
+{
+    /// <summary>The invoice is open: pay it on M-PESA with its reference as the account.</summary>
+    AwaitingPayment,
+
+    /// <summary>Finance confirmed the payment (P7.5).</summary>
+    Paid,
+
+    /// <summary>Not paid in time; a new order is needed.</summary>
+    Expired,
+
+    /// <summary>The payer cancelled it before paying.</summary>
+    Cancelled,
+}
+
+/// <summary>What an order line is for. Store papers, bundles and the teacher onboarding fee follow (P7.7, P7.13).</summary>
+public enum OrderItemType
+{
+    Plan,
+}
+
+/// <summary>
+/// One line of an order, as it was sold: later changes to the plan apply to new orders only, so the length and
+/// the grants bought are kept here.
+/// </summary>
+public sealed record OrderItem(
+    OrderItemType Type, Guid ReferenceId, string Code, string Description, int Quantity, decimal UnitPrice,
+    string? Duration, IReadOnlyList<PlanEntitlement>? Grants)
+{
+    public decimal Total => UnitPrice * Quantity;
+}
+
+/// <summary>
+/// An order and its invoice (P7.3): one invoice per order, numbered <c>PHX-…</c>. The number is the account
+/// reference the payer types on M-PESA (O-09). The payer may buy for someone else (a guardian for a linked
+/// learner). Unpaid invoices expire; a new order is placed instead of reviving one, so prices are never stale.
+/// </summary>
+public sealed class Order : AggregateRoot
+{
+    public const string ReferencePrefix = "PHX-";
+
+    private List<OrderItem> _items = [];
+
+    private Order()
+    {
+    }
+
+    /// <summary>The invoice number; the reference is <c>PHX-</c> followed by it.</summary>
+    public long InvoiceNumber { get; private set; }
+
+    public string Reference => FormatReference(InvoiceNumber);
+
+    /// <summary>Who placed the order and pays the invoice.</summary>
+    public Guid PayerId { get; private set; }
+
+    /// <summary>Who receives what was bought (the payer, or a learner they look after).</summary>
+    public Guid ForUserId { get; private set; }
+
+    public OrderStatus Status { get; private set; }
+
+    public IReadOnlyList<OrderItem> Items => _items.AsReadOnly();
+
+    public decimal Total { get; private set; }
+
+    public string Currency { get; private set; } = Plan.Currency;
+
+    public DateTimeOffset IssuedAt { get; private set; }
+
+    /// <summary>When an unpaid invoice expires.</summary>
+    public DateTimeOffset DueAt { get; private set; }
+
+    public DateTimeOffset? PaidAt { get; private set; }
+
+    /// <summary>When it expired or was cancelled.</summary>
+    public DateTimeOffset? ClosedAt { get; private set; }
+
+    public static string FormatReference(long invoiceNumber) =>
+        ReferencePrefix + invoiceNumber.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Reads <c>PHX-10001</c> (any case, spaces ignored) back to its invoice number.</summary>
+    public static long? ParseReference(string? reference)
+    {
+        var text = reference?.Replace(" ", string.Empty, StringComparison.Ordinal).Trim().ToUpperInvariant() ?? string.Empty;
+        return text.StartsWith(ReferencePrefix, StringComparison.Ordinal)
+               && long.TryParse(text.AsSpan(ReferencePrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var n)
+            ? n
+            : null;
+    }
+
+    /// <summary>An order for one plan, open for <paramref name="validFor"/>.</summary>
+    public static Result<Order> ForPlan(Plan plan, Guid payerId, Guid forUserId, long invoiceNumber, DateTimeOffset at, TimeSpan validFor)
+    {
+        if (plan.Status != PlanStatus.OnSale)
+        {
+            return Result.Failure<Order>(Error.Conflict("commerce.plan_not_on_sale", "This plan isn't on sale."));
+        }
+
+        if (validFor <= TimeSpan.Zero || invoiceNumber < 1)
+        {
+            throw new ArgumentException("An invoice needs a number and time to pay.");
+        }
+
+        var item = new OrderItem(OrderItemType.Plan, plan.Id, plan.Code, plan.Name, 1, plan.Price, plan.Duration, plan.Entitlements.ToList());
+        return new Order
+        {
+            InvoiceNumber = invoiceNumber,
+            PayerId = payerId,
+            ForUserId = forUserId,
+            Status = OrderStatus.AwaitingPayment,
+            _items = [item],
+            Total = item.Total,
+            Currency = Plan.Currency,
+            IssuedAt = at,
+            DueAt = at + validFor,
+        };
+    }
+
+    /// <summary>Open for payment: awaiting it and not past its due time.</summary>
+    public bool IsOpenAt(DateTimeOffset at) => Status == OrderStatus.AwaitingPayment && at < DueAt;
+
+    /// <summary>The status as it stands at <paramref name="at"/>: an unpaid invoice past its time reads as expired before the sweep records it.</summary>
+    public OrderStatus StatusAt(DateTimeOffset at) =>
+        Status == OrderStatus.AwaitingPayment && at >= DueAt ? OrderStatus.Expired : Status;
+
+    public Result Cancel(DateTimeOffset at)
+    {
+        if (!IsOpenAt(at))
+        {
+            return Result.Failure(Error.Conflict("commerce.order_not_open", "Only an unpaid, open order can be cancelled."));
+        }
+
+        Status = OrderStatus.Cancelled;
+        ClosedAt = at;
+        return Result.Success();
+    }
+
+    /// <summary>Records the expiry of an unpaid invoice past its time. Returns false when there is nothing to do.</summary>
+    public bool Expire(DateTimeOffset at)
+    {
+        if (Status != OrderStatus.AwaitingPayment || at < DueAt)
+        {
+            return false;
+        }
+
+        Status = OrderStatus.Expired;
+        ClosedAt = DueAt;
+        return true;
+    }
+}

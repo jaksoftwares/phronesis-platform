@@ -98,7 +98,7 @@ internal sealed class PdfSharpDocuments : IPdfDocuments
     }
 
     /// <summary>Letters the standard font can show: accents are dropped (é → e) and anything else becomes "?".</summary>
-    private static string ToWinAnsi(string text)
+    internal static string ToWinAnsi(string text)
     {
         var decomposed = text.Normalize(NormalizationForm.FormD);
         var kept = new StringBuilder(decomposed.Length);
@@ -115,5 +115,5 @@ internal sealed class PdfSharpDocuments : IPdfDocuments
         return kept.ToString();
     }
 
-    private static string Escape(string text) => text.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
+    internal static string Escape(string text) => text.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
 }

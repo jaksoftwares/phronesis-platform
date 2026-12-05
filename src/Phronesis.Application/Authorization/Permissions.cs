@@ -57,6 +57,12 @@ public static class Permissions
         public const string Manage = "entitlements.manage";
     }
 
+    public static class Orders
+    {
+        [Description("See orders and their invoices: who bought what, for whom, and whether it is paid. Download invoices.")]
+        public const string View = "orders.view";
+    }
+
     public static class Plans
     {
         [Description("Set up the plans people buy: price, length and what each grants; put them on sale and withdraw them.")]

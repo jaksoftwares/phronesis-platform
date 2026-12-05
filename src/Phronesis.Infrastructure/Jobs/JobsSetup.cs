@@ -55,6 +55,7 @@ internal static class JobsSetup
             });
             services.AddHostedService<OutboxDispatcher>();
             services.AddHostedService<Content.ScheduledPublisher>();
+            services.AddHostedService<Commerce.OrderExpirer>();
         }
 
         return services;

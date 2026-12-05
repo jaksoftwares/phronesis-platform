@@ -26,6 +26,7 @@ public sealed class PhronesisDbContext(DbContextOptions<PhronesisDbContext> opti
 
         // Admission numbers: a sequence never hands out the same number twice, even across failed transactions.
         modelBuilder.HasSequence<long>(People.PeopleServices.AdmissionSequence, Schemas.People);
+        modelBuilder.HasSequence<long>(Commerce.EfOrderRepository.InvoiceSequence, Schemas.Commerce).StartsAt(10001);
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
