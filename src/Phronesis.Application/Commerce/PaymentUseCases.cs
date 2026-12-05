@@ -40,6 +40,9 @@ public interface ICommerceEmails
     Task SendPaymentConfirmedAsync(EmailAddress to, string reference, decimal amount, decimal? balance, Guid orderId, CancellationToken cancellationToken);
 
     Task SendPaymentRejectedAsync(EmailAddress to, string reference, string code, string reason, Guid orderId, CancellationToken cancellationToken);
+
+    /// <summary>A subscription notice to its holder or payer; the button opens <paramref name="path"/> in the web app.</summary>
+    Task SendSubscriptionNoticeAsync(EmailAddress to, string subject, string message, string? note, string button, string path, CancellationToken cancellationToken);
 }
 
 public sealed record PaymentSubmissionView(

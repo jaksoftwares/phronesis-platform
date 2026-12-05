@@ -43,8 +43,28 @@ internal sealed class EfSubscriptionRepository(PhronesisDbContext db) : ISubscri
 
     public async Task<DateTimeOffset?> RunsUntilAsync(Guid userId, Guid planId, DateTimeOffset at, CancellationToken cancellationToken) =>
         await db.Set<Subscription>()
-            .Where(s => s.UserId == userId && s.PlanId == planId && s.Status == SubscriptionStatus.Active && s.EndsAt > at)
+            .Where(s => s.UserId == userId && s.PlanId == planId
+                        && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Suspended) && s.EndsAt > at)
             .MaxAsync(s => (DateTimeOffset?)s.EndsAt, cancellationToken);
+
+    public Task<Subscription?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<Subscription>().FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Subscription>> ForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Set<Subscription>().Where(s => s.UserId == userId).OrderByDescending(s => s.StartsAt).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Subscription>> DueToEndAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken) =>
+        await db.Set<Subscription>()
+            .Where(s => (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Suspended) && s.EndsAt <= at)
+            .OrderBy(s => s.EndsAt).Take(limit).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Subscription>> EndingWithinAsync(DateTimeOffset at, TimeSpan within, int limit, CancellationToken cancellationToken)
+    {
+        var until = at + within;
+        return await db.Set<Subscription>()
+            .Where(s => s.Status == SubscriptionStatus.Active && s.RenewalRemindedAt == null && s.EndsAt > at && s.EndsAt <= until)
+            .OrderBy(s => s.EndsAt).Take(limit).ToListAsync(cancellationToken);
+    }
 }
 
 internal sealed class EfPaymentsToCheck(PhronesisDbContext db) : IPaymentsToCheck
@@ -181,6 +201,10 @@ internal sealed class RazorCommerceEmails(IEmailRenderer renderer, IEmailSender 
             "If you did pay, check the code and amount on your M-PESA message and report it again. Contact support if you need help.",
             "See your order", MyOrder(orderId), cancellationToken);
 
+    public Task SendSubscriptionNoticeAsync(
+        EmailAddress to, string subject, string message, string? note, string button, string path, CancellationToken cancellationToken) =>
+        NoticeAsync(to, subject, message, note is null ? null : "Our team wrote:", note, null, button, web.Value.BaseUrl + path, cancellationToken);
+
     public async Task SendPaymentToCheckAsync(
         EmailAddress to, string reference, decimal amount, string payerName, string code, Guid orderId, CancellationToken cancellationToken)
     {
@@ -205,7 +229,13 @@ internal sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subsc
         builder.Property(s => s.PlanCode).HasMaxLength(40);
         builder.Property(s => s.PlanName).HasMaxLength(Plan.MaxNameLength);
         builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(s => s.Reason).HasMaxLength(500);
+        builder.Ignore(s => s.RemindFrom);
         builder.HasIndex(s => new { s.UserId, s.PlanId, s.EndsAt });
+        builder.HasIndex(s => new { s.Status, s.EndsAt });
+
+        // Staff changing it and the sweep ending it may race: the second save fails rather than overwriting the first.
+        builder.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
         builder.HasIndex(s => s.OrderId);
         builder.HasOne<Order>().WithMany().HasForeignKey(s => s.OrderId).OnDelete(DeleteBehavior.Restrict);
     }

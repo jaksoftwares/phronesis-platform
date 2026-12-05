@@ -75,6 +75,12 @@ public static class Permissions
         public const string Manage = "plans.manage";
     }
 
+    public static class Subscriptions
+    {
+        [Description("See people's subscriptions; suspend, resume or cancel one with a reason (access follows at once). Never your own.")]
+        public const string Manage = "subscriptions.manage";
+    }
+
     public static class Teaching
     {
         [Description("See the learners you are assigned to, and their progress in the subjects you are assigned for.")]

@@ -1,11 +1,11 @@
 {
-  "overallPercent": 56.5,
+  "overallPercent": 57.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 104,
+    "done": 105,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 49
+    "todo": 48
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 5,
+        "done": 6,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 15
+        "todo": 14
       },
       "total": 20,
-      "percent": 25,
+      "percent": 30,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -718,7 +718,7 @@
         {
           "id": "P7.6",
           "title": "Subscriptions: activation, expiry job, renewal reminders, cancellation, suspension.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.7",

@@ -10,6 +10,17 @@ public interface ISubscriptionRepository
 {
     void Add(Subscription subscription);
 
+    Task<Subscription?> FindAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Every subscription the person held, newest first.</summary>
+    Task<IReadOnlyList<Subscription>> ForUserAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Active or suspended subscriptions past their end, oldest first.</summary>
+    Task<IReadOnlyList<Subscription>> DueToEndAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Active subscriptions ending within <paramref name="within"/> that haven't been reminded about.</summary>
+    Task<IReadOnlyList<Subscription>> EndingWithinAsync(DateTimeOffset at, TimeSpan within, int limit, CancellationToken cancellationToken);
+
     /// <summary>When the person's latest active subscription to this plan ends, if it ends after <paramref name="at"/>.</summary>
     Task<DateTimeOffset?> RunsUntilAsync(Guid userId, Guid planId, DateTimeOffset at, CancellationToken cancellationToken);
 }

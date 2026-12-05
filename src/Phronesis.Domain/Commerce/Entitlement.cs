@@ -72,6 +72,9 @@ public sealed class Entitlement : AggregateRoot
 
     public Guid? RevokedBy { get; private set; }
 
+    /// <summary>Paused while its subscription is suspended; the clock keeps running.</summary>
+    public DateTimeOffset? SuspendedAt { get; private set; }
+
     public static Result<Entitlement> Grant(
         Guid userId, string key, int? quantity, IReadOnlyList<int>? grades, DateTimeOffset startsAt, DateTimeOffset? endsAt,
         EntitlementSource source, Guid? sourceId, string? reason, Guid? grantedBy)
@@ -130,7 +133,11 @@ public sealed class Entitlement : AggregateRoot
     }
 
     public bool IsActiveAt(DateTimeOffset at) =>
-        RevokedAt is null && StartsAt <= at && (EndsAt is null || at < EndsAt) && Remaining is null or > 0;
+        RevokedAt is null && SuspendedAt is null && StartsAt <= at && (EndsAt is null || at < EndsAt) && Remaining is null or > 0;
+
+    public void Suspend(DateTimeOffset at) => SuspendedAt ??= at;
+
+    public void Resume() => SuspendedAt = null;
 
     /// <summary>Whether it opens something classified for <paramref name="grades"/> (any grade when unscoped).</summary>
     public bool Covers(IReadOnlyCollection<int>? grades) => Grades is null || (grades is not null && grades.Any(Grades.Contains));

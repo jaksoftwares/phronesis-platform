@@ -30,6 +30,7 @@ public enum EntitlementState
     UsedUp,
     Ended,
     Revoked,
+    Suspended,
 }
 
 public sealed record EntitlementView(
@@ -39,6 +40,7 @@ public sealed record EntitlementView(
     public static EntitlementView Of(Entitlement e, DateTimeOffset now) => new(
         e.Id, e.Key, e.Quantity, e.Used, e.Remaining, e.Grades, e.StartsAt, e.EndsAt, e.Source, e.Reason,
         e.RevokedAt is not null ? EntitlementState.Revoked
+        : e.SuspendedAt is not null ? EntitlementState.Suspended
         : e.StartsAt > now ? EntitlementState.Scheduled
         : e.EndsAt is { } end && end <= now ? EntitlementState.Ended
         : e.Remaining is 0 ? EntitlementState.UsedUp
@@ -100,6 +102,23 @@ public sealed class EntitlementLedger(IEntitlementRepository entitlements, ICloc
         foreach (var e in await entitlements.CurrentAsync(userId, key, clock.UtcNow, ct))
         {
             e.Return(reference);
+        }
+    }
+
+    /// <summary>Pauses what a subscription granted while it is suspended.</summary>
+    public async Task SuspendFromSourceAsync(Guid sourceId, CancellationToken ct)
+    {
+        foreach (var e in await entitlements.FromSourceAsync(sourceId, ct))
+        {
+            e.Suspend(clock.UtcNow);
+        }
+    }
+
+    public async Task ResumeFromSourceAsync(Guid sourceId, CancellationToken ct)
+    {
+        foreach (var e in await entitlements.FromSourceAsync(sourceId, ct))
+        {
+            e.Resume();
         }
     }
 

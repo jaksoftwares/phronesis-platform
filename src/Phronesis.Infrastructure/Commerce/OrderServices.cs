@@ -167,7 +167,10 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
     }
 }
 
-/// <summary>Every minute: records the expiry of unpaid invoices, so lists agree with what payers see, and reminds finance of overdue payment checks.</summary>
+/// <summary>
+/// Every minute: records the expiry of unpaid invoices, so lists agree with what payers see; reminds finance of overdue
+/// payment checks; ends subscriptions past their time and reminds holders of those ending soon.
+/// </summary>
 internal sealed partial class OrderExpirer(IServiceScopeFactory scopes, ILogger<OrderExpirer> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -193,6 +196,10 @@ internal sealed partial class OrderExpirer(IServiceScopeFactory scopes, ILogger<
                     await using var reminders = scopes.CreateAsyncScope();
                     await reminders.ServiceProvider.GetRequiredService<ICommandHandler<RemindOverduePayments, int>>()
                         .Handle(new RemindOverduePayments(), stoppingToken);
+
+                    await using var subscriptions = scopes.CreateAsyncScope();
+                    await subscriptions.ServiceProvider.GetRequiredService<ICommandHandler<SweepSubscriptions, int>>()
+                        .Handle(new SweepSubscriptions(), stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
