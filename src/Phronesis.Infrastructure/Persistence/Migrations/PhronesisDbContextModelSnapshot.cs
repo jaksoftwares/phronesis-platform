@@ -2023,6 +2023,70 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("verification_tokens", "identity");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Learning.AssignedWork", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at");
+
+                    b.PrimitiveCollection<Guid[]>("LearnerIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("learner_ids");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<DateTimeOffset>("SetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("set_at");
+
+                    b.Property<string>("SubjectCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("subject_code");
+
+                    b.Property<Guid>("TeacherUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_user_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("withdrawn_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assigned_work");
+
+                    b.HasIndex("LearnerIds")
+                        .HasDatabaseName("ix_assigned_work_learner_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("LearnerIds"), "gin");
+
+                    b.HasIndex("TeacherUserId")
+                        .HasDatabaseName("ix_assigned_work_teacher_user_id");
+
+                    b.ToTable("assigned_work", "learning");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Learning.Bookmark", b =>
                 {
                     b.Property<Guid>("Id")

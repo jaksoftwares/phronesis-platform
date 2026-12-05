@@ -214,6 +214,46 @@ public sealed class ProgressTests(IdentityFactory factory) : IClassFixture<Ident
     }
 
     [Fact]
+    public async Task A_teacher_sets_work_for_their_learners_who_see_it_with_how_far_they_got()
+    {
+        var w = await WorldAsync();
+        var (admin, _) = await factory.SignInAsAsync(Roles.Admin);
+        var (teacher, teacherUser) = await TeacherAsync("mathematics", w.Subject);
+        var (other, _) = await TeacherAsync(w.Subject);
+        foreach (var subject in new[] { w.Subject, "mathematics" })
+        {
+            await admin.PostAsJsonAsync(Assignments, new { teacherUserId = teacherUser.Id, learnerId = w.Learner.ProfileId, subjectCode = subject }, Ct);
+        }
+
+        var resources = await Body(await teacher.GetAsync($"/api/v1/teacher/work/resources?grade=7&subject={w.Subject}", Ct));
+        resources.GetProperty("data").EnumerateArray().Select(r => r.GetProperty("id").GetGuid()).ShouldBe([w.Notes, w.Exercise], ignoreOrder: true);
+
+        (await Code(await teacher.PostAsJsonAsync("/api/v1/teacher/work", new { resourceId = w.Exercise, subjectCode = w.Subject, learnerIds = new[] { Guid.NewGuid() } }, Ct)))
+            .ShouldBe("learning.not_your_learners");
+        (await Code(await teacher.PostAsJsonAsync("/api/v1/teacher/work", new { resourceId = w.Exercise, subjectCode = "mathematics", learnerIds = new[] { w.Learner.ProfileId } }, Ct)))
+            .ShouldBe("learning.work_not_suitable", "the exercise is classified for the other subject");
+        (await Code(await other.PostAsJsonAsync("/api/v1/teacher/work", new { resourceId = w.Exercise, subjectCode = w.Subject, learnerIds = new[] { w.Learner.ProfileId } }, Ct)))
+            .ShouldBe("learning.not_your_learners", "this teacher isn't assigned to the learner");
+
+        var due = DateTimeOffset.UtcNow.AddDays(3);
+        var set = await Body(await teacher.PostAsJsonAsync("/api/v1/teacher/work", new { resourceId = w.Exercise, subjectCode = w.Subject, learnerIds = new[] { w.Learner.ProfileId }, note = " Try it twice. ", dueAt = due }, Ct));
+        set.GetProperty("note").GetString().ShouldBe("Try it twice.");
+        var learner = set.GetProperty("learners").EnumerateArray().Single();
+        (learner.GetProperty("state").GetString(), learner.GetProperty("scorePercent").GetDecimal()).ShouldBe(("Done", 100m), "the learner already took it");
+
+        var mine = await Body(await w.Learner.Client.GetAsync("/api/v1/me/learning/assigned-work", Ct));
+        var item = mine.EnumerateArray().Single();
+        (item.GetProperty("resourceId").GetGuid(), item.GetProperty("teacherName").GetString(), item.GetProperty("state").GetString())
+            .ShouldBe((w.Exercise, teacherUser.DisplayName, "Done"));
+
+        var id = set.GetProperty("id").GetGuid();
+        (await other.DeleteAsync($"/api/v1/teacher/work/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "only the teacher who set it");
+        (await teacher.DeleteAsync($"/api/v1/teacher/work/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Body(await w.Learner.Client.GetAsync("/api/v1/me/learning/assigned-work", Ct))).GetArrayLength().ShouldBe(0);
+        (await Body(await teacher.GetAsync("/api/v1/teacher/work", Ct))).GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Teachers_who_havent_paid_the_onboarding_fee_cant_be_assigned()
     {
         var w = await WorldAsync();

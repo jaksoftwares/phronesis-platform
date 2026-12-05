@@ -363,3 +363,182 @@ internal sealed class EfLearnerDirectory(PhronesisDbContext db) : ILearnerDirect
         return rows.Select(r => new LearnerListItem(r.Id, r.Name, r.Email, r.AdmissionNumber, r.Grade, r.SubjectCodes, r.Status, counts.GetValueOrDefault(r.Id))).ToList();
     }
 }
+
+internal sealed class EfAssignedWorkRepository(PhronesisDbContext db) : IAssignedWorkRepository
+{
+    public void Add(AssignedWork work) => db.Add(work);
+
+    public Task<AssignedWork?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<AssignedWork>().SingleOrDefaultAsync(w => w.Id == id, cancellationToken);
+}
+
+/// <summary>Read-only: resources a teacher can set, and work with each learner's state worked out from their activity.</summary>
+internal sealed class EfAssignedWorkReader(PhronesisDbContext db, ICurriculumCatalogue catalogue) : IAssignedWorkReader
+{
+    /// <summary>Set by initialisers so filters translate to SQL.</summary>
+    private sealed class Live
+    {
+        public Guid Id { get; init; }
+
+        public int Number { get; init; }
+
+        public ResourceType Type { get; init; }
+
+        public string Title { get; init; } = string.Empty;
+
+        public AccessLevel Access { get; init; }
+
+        public DateTimeOffset? PublishedAt { get; init; }
+
+        public List<int> Grades { get; init; } = [];
+
+        public List<string> SubjectCodes { get; init; } = [];
+    }
+
+    private IQueryable<Live> LiveResources() =>
+        from r in db.Set<Resource>().AsNoTracking()
+        from v in db.Set<ResourceVersion>().AsNoTracking()
+        where r.PublishedVersion != null && r.Status != ResourceStatus.Archived && r.Access != AccessLevel.StaffOnly
+              && v.ResourceId == r.Id && v.Number == r.PublishedVersion
+        select new Live
+        {
+            Id = r.Id, Number = r.Number, Type = v.Type ?? r.Type, Title = v.Title ?? r.Title, Access = r.Access, PublishedAt = v.PublishedAt,
+            Grades = v.Grades.ToList(), SubjectCodes = v.SubjectCodes.ToList(),
+        };
+
+    private static WorkResource View(Live l) => new(l.Id, $"R{l.Number:D6}", l.Type, l.Title, l.Access, l.Grades, l.SubjectCodes);
+
+    public async Task<PagedResult<WorkResource>> ResourcesAsync(int grade, string subjectCode, string? search, PageRequest page, CancellationToken cancellationToken)
+    {
+        var rows = LiveResources().Where(l => l.Grades.Contains(grade) && l.SubjectCodes.Contains(subjectCode));
+        if (search is not null)
+        {
+            var pattern = "%" + search.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            rows = rows.Where(l => EF.Functions.ILike(l.Title, pattern, "\\"));
+        }
+
+        var total = await rows.LongCountAsync(cancellationToken);
+        var items = await rows.OrderByDescending(l => l.PublishedAt).ThenBy(l => l.Id).Skip(page.Skip).Take(page.Size).ToListAsync(cancellationToken);
+        return new PagedResult<WorkResource>(items.Select(View).ToList(), page.Page, page.Size, total);
+    }
+
+    public async Task<WorkResource?> FindResourceAsync(Guid resourceId, CancellationToken cancellationToken) =>
+        await LiveResources().Where(l => l.Id == resourceId).SingleOrDefaultAsync(cancellationToken) is { } live ? View(live) : null;
+
+    public async Task<IReadOnlyList<TeacherWorkItem>> ForTeacherAsync(Guid teacherUserId, CancellationToken cancellationToken)
+    {
+        var works = await db.Set<AssignedWork>().AsNoTracking()
+            .Where(w => w.TeacherUserId == teacherUserId && w.WithdrawnAt == null)
+            .OrderByDescending(w => w.SetAt).ToListAsync(cancellationToken);
+        if (works.Count == 0)
+        {
+            return [];
+        }
+
+        // A teacher sees how a learner is doing only while still assigned to them in the subject (D-033).
+        var assigned = (await db.Set<TeacherAssignment>().AsNoTracking()
+                .Where(a => a.TeacherUserId == teacherUserId && a.EndedAt == null)
+                .Select(a => new { a.LearnerId, a.SubjectCode }).ToListAsync(cancellationToken))
+            .Select(a => (a.LearnerId, a.SubjectCode)).ToHashSet();
+        var learnerIds = works.SelectMany(w => w.LearnerIds).Distinct().ToList();
+        var learners = await (from l in db.Set<LearnerProfile>().AsNoTracking()
+                              join u in db.Set<User>().AsNoTracking() on l.UserId equals u.Id
+                              where learnerIds.Contains(l.Id)
+                              select new { l.Id, l.UserId, l.Grade, u.DisplayName }).ToDictionaryAsync(l => l.Id, cancellationToken);
+        var resources = await Resources(works.Select(w => w.ResourceId), cancellationToken);
+        var states = await StatesAsync(learners.Values.Select(l => l.UserId).ToList(), works.Select(w => w.ResourceId).ToList(), cancellationToken);
+        var snapshot = await catalogue.CurrentAsync(cancellationToken);
+
+        return works.Where(w => resources.ContainsKey(w.ResourceId)).Select(w =>
+        {
+            var r = resources[w.ResourceId];
+            var rows = w.LearnerIds.Where(id => learners.ContainsKey(id) && assigned.Contains((id, w.SubjectCode)))
+                .Select(id =>
+                {
+                    var l = learners[id];
+                    var (state, score) = states.GetValueOrDefault((l.UserId, w.ResourceId));
+                    return new WorkLearner(id, l.DisplayName, state, score);
+                })
+                .OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var grade = w.LearnerIds.Select(id => learners.GetValueOrDefault(id)?.Grade).FirstOrDefault(g => g is not null) ?? 0;
+            return new TeacherWorkItem(w.Id, r.Id, $"R{r.Number:D6}", r.Type, r.Title, w.SubjectCode, snapshot.FindSubject(w.SubjectCode)?.Name ?? w.SubjectCode,
+                grade, w.Note, w.DueAt, w.SetAt, rows);
+        }).ToList();
+    }
+
+    public async Task<IReadOnlyList<LearnerWorkItem>> ForLearnerAsync(Guid learnerId, Guid learnerUserId, CancellationToken cancellationToken)
+    {
+        var works = await db.Set<AssignedWork>().AsNoTracking()
+            .Where(w => w.WithdrawnAt == null && w.LearnerIds.Contains(learnerId))
+            .ToListAsync(cancellationToken);
+        if (works.Count == 0)
+        {
+            return [];
+        }
+
+        var resources = await Resources(works.Select(w => w.ResourceId), cancellationToken);
+        var teacherIds = works.Select(w => w.TeacherUserId).Distinct().ToList();
+        var teachers = await db.Set<User>().AsNoTracking().Where(u => teacherIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+        var states = await StatesAsync([learnerUserId], works.Select(w => w.ResourceId).ToList(), cancellationToken);
+        var snapshot = await catalogue.CurrentAsync(cancellationToken);
+
+        return works.Where(w => resources.ContainsKey(w.ResourceId))
+            .OrderBy(w => w.DueAt is null).ThenBy(w => w.DueAt).ThenByDescending(w => w.SetAt)
+            .Select(w =>
+            {
+                var r = resources[w.ResourceId];
+                var (state, score) = states.GetValueOrDefault((learnerUserId, w.ResourceId));
+                return new LearnerWorkItem(w.Id, r.Id, $"R{r.Number:D6}", r.Type, r.Title, w.SubjectCode, snapshot.FindSubject(w.SubjectCode)?.Name ?? w.SubjectCode,
+                    teachers.GetValueOrDefault(w.TeacherUserId) ?? string.Empty, w.Note, w.DueAt, w.SetAt, state, score);
+            }).ToList();
+    }
+
+    private async Task<Dictionary<Guid, Live>> Resources(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var list = ids.Distinct().ToList();
+        return await LiveResources().Where(l => list.Contains(l.Id)).ToDictionaryAsync(l => l.Id, cancellationToken);
+    }
+
+    /// <summary>Each learner's state on each resource: done once finished, started once opened; with their best marked score.</summary>
+    private async Task<Dictionary<(Guid User, Guid Resource), (WorkState State, decimal? Score)>> StatesAsync(
+        IReadOnlyList<Guid> learnerUserIds, IReadOnlyList<Guid> resourceIds, CancellationToken cancellationToken)
+    {
+        var progress = await db.Set<ResourceProgress>().AsNoTracking()
+            .Where(p => learnerUserIds.Contains(p.LearnerUserId) && resourceIds.Contains(p.ResourceId))
+            .Select(p => new { p.LearnerUserId, p.ResourceId, p.CompletedAt }).ToListAsync(cancellationToken);
+        var attempts = await db.Set<Attempt>().AsNoTracking()
+            .Where(a => learnerUserIds.Contains(a.LearnerUserId) && resourceIds.Contains(a.ResourceId))
+            .Select(a => new { a.LearnerUserId, a.ResourceId, a.Status, a.Score, a.TotalMarks }).ToListAsync(cancellationToken);
+
+        var states = new Dictionary<(Guid, Guid), (WorkState, decimal?)>();
+        foreach (var p in progress)
+        {
+            states[(p.LearnerUserId, p.ResourceId)] = (p.CompletedAt is null ? WorkState.Started : WorkState.Done, null);
+        }
+
+        foreach (var group in attempts.GroupBy(a => (a.LearnerUserId, a.ResourceId)))
+        {
+            var marked = group.Where(a => a.Status == AttemptStatus.Completed && a.TotalMarks > 0).ToList();
+            decimal? best = marked.Count > 0 ? marked.Max(a => Math.Round((a.Score ?? 0) * 100 / a.TotalMarks, 1)) : null;
+            var state = marked.Count > 0 ? WorkState.Done : states.GetValueOrDefault(group.Key).Item1 is WorkState.Done ? WorkState.Done : WorkState.Started;
+            states[group.Key] = (state, best);
+        }
+
+        return states;
+    }
+}
+
+internal sealed class AssignedWorkConfiguration : IEntityTypeConfiguration<AssignedWork>
+{
+    public void Configure(EntityTypeBuilder<AssignedWork> builder)
+    {
+        builder.ToTable("assigned_work", Schemas.Learning);
+        builder.HasKey(w => w.Id);
+        builder.Ignore(w => w.IsWithdrawn);
+        builder.Property(w => w.SubjectCode).HasMaxLength(60);
+        builder.Property(w => w.Note).HasMaxLength(AssignedWork.MaxNoteLength);
+        builder.PrimitiveCollection(w => w.LearnerIds).HasField("_learnerIds").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("learner_ids");
+        builder.HasIndex(w => w.TeacherUserId);
+        builder.HasIndex(w => w.LearnerIds).HasMethod("gin");
+    }
+}
