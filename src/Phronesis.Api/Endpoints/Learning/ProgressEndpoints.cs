@@ -55,6 +55,23 @@ internal sealed class ProgressEndpoints : IEndpointModule
             .Produces<LearnerProgressReport>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        var learners = api.MapGroup("/admin/learners")
+            .WithTags("Staff Console: learners")
+            .RequirePermission(Permissions.Learners.ViewProgress);
+
+        learners.MapGet("/", async (string? search, int? grade, int? page, int? size, IQueryHandler<ListLearners, PagedResult<LearnerListItem>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListLearners(search, grade, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListLearners")
+            .WithSummary("Learners, by name, email or admission number, with how many teachers each has")
+            .Produces<PageEnvelope<LearnerListItem>>();
+
+        learners.MapGet("/{learnerId:guid}", async (Guid learnerId, IQueryHandler<GetLearner, LearnerListItem> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetLearner(learnerId), ct)).ToOk())
+            .WithName("GetLearner")
+            .WithSummary("One learner: grade, subjects and status")
+            .Produces<LearnerListItem>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         api.MapGet("/admin/learners/{learnerId:guid}/progress", async (Guid learnerId, IQueryHandler<GetLearnerProgress, LearnerProgressReport> handler, CancellationToken ct) =>
                 (await handler.Handle(new GetLearnerProgress(learnerId), ct)).ToOk())
             .RequirePermission(Permissions.Learners.ViewProgress)
@@ -73,6 +90,13 @@ internal sealed class ProgressEndpoints : IEndpointModule
             .WithName("ListTeacherAssignments")
             .WithSummary("Active teacher assignments, for a learner or a teacher")
             .Produces<IReadOnlyList<AssignmentView>>();
+
+        assignments.MapGet("/qualified-teachers", async (Guid learner, string subject, IQueryHandler<ListQualifiedTeachers, IReadOnlyList<QualifiedTeacher>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListQualifiedTeachers(learner, subject), ct)).ToOk())
+            .WithName("ListQualifiedTeachers")
+            .WithSummary("Active teachers who teach the subject in the learner's grade, with how many learners each has")
+            .Produces<IReadOnlyList<QualifiedTeacher>>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         assignments.MapPost("/", async (AssignTeacherRequest body, ICommandHandler<AssignTeacher, AssignmentView> handler, CancellationToken ct) =>
                 (await handler.Handle(new AssignTeacher(body.TeacherUserId, body.LearnerId, body.SubjectCode), ct)).ToOk())

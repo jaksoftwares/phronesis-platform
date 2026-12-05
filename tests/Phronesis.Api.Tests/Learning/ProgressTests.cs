@@ -187,6 +187,33 @@ public sealed class ProgressTests(IdentityFactory factory) : IClassFixture<Ident
     }
 
     [Fact]
+    public async Task Staff_find_a_learner_and_the_teachers_qualified_to_take_them()
+    {
+        var w = await WorldAsync();
+        var (admin, _) = await factory.SignInAsAsync(Roles.Admin);
+        var (_, teacherUser) = await TeacherAsync(w.Subject);
+        await TeacherAsync("english");
+        var admission = (await InDb(db => db.Set<LearnerProfile>().SingleAsync(l => l.Id == w.Learner.ProfileId, Ct))).AdmissionNumber;
+
+        var found = await Body(await admin.GetAsync($"/api/v1/admin/learners?search={admission}", Ct));
+        var learner = found.GetProperty("data").EnumerateArray().Single();
+        (learner.GetProperty("id").GetGuid(), learner.GetProperty("name").GetString(), learner.GetProperty("grade").GetInt32())
+            .ShouldBe((w.Learner.ProfileId, w.Learner.User.DisplayName, 7));
+        learner.GetProperty("subjectCodes").EnumerateArray().Select(c => c.GetString()).ShouldBe(["mathematics", w.Subject]);
+        (await Body(await admin.GetAsync($"/api/v1/admin/learners?search={admission}&grade=8", Ct))).GetProperty("data").GetArrayLength().ShouldBe(0);
+
+        var qualified = await Body(await admin.GetAsync($"{Assignments}/qualified-teachers?learner={w.Learner.ProfileId}&subject={w.Subject}", Ct));
+        qualified.EnumerateArray().Select(t => t.GetProperty("userId").GetGuid()).ShouldBe([teacherUser.Id], "only active teachers of that subject in Grade 7");
+        qualified[0].GetProperty("learnersAssigned").GetInt32().ShouldBe(0);
+
+        await admin.PostAsJsonAsync(Assignments, new { teacherUserId = teacherUser.Id, learnerId = w.Learner.ProfileId, subjectCode = w.Subject }, Ct);
+        (await Body(await admin.GetAsync($"/api/v1/admin/learners/{w.Learner.ProfileId}", Ct))).GetProperty("teachersAssigned").GetInt32().ShouldBe(1);
+        (await Body(await admin.GetAsync($"{Assignments}/qualified-teachers?learner={w.Learner.ProfileId}&subject={w.Subject}", Ct)))[0]
+            .GetProperty("learnersAssigned").GetInt32().ShouldBe(1);
+        (await admin.GetAsync($"/api/v1/admin/learners/{Guid.NewGuid()}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Teachers_who_havent_paid_the_onboarding_fee_cant_be_assigned()
     {
         var w = await WorldAsync();

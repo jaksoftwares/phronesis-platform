@@ -6,6 +6,7 @@ using Phronesis.Application.Learning;
 using Phronesis.Domain.Academic;
 using Phronesis.Domain.Assessments;
 using Phronesis.Domain.Content;
+using Phronesis.Domain.Identity;
 using Phronesis.Domain.Learning;
 using Phronesis.Domain.People;
 using Phronesis.Infrastructure.Persistence;
@@ -275,5 +276,90 @@ internal sealed class TeacherAssignmentConfiguration : IEntityTypeConfiguration<
         builder.Property(a => a.SubjectCode).HasMaxLength(60);
         builder.HasIndex(a => new { a.TeacherUserId, a.LearnerId, a.SubjectCode }).IsUnique().HasFilter("ended_at IS NULL");
         builder.HasIndex(a => a.LearnerId);
+    }
+}
+
+/// <summary>Read-only: learners for the Staff Console, and the teachers who could be assigned to them (D-033).</summary>
+internal sealed class EfLearnerDirectory(PhronesisDbContext db) : ILearnerDirectory
+{
+    /// <summary>Set by initialisers, not a constructor, so filters and ordering on it translate to SQL.</summary>
+    private sealed class Row
+    {
+        public Guid Id { get; init; }
+
+        public string Name { get; init; } = string.Empty;
+
+        public string Email { get; init; } = string.Empty;
+
+        public string AdmissionNumber { get; init; } = string.Empty;
+
+        public int Grade { get; init; }
+
+        public List<string> SubjectCodes { get; init; } = [];
+
+        public LearnerStatus Status { get; init; }
+    }
+
+    private IQueryable<Row> Rows() =>
+        from l in db.Set<LearnerProfile>().AsNoTracking()
+        join u in db.Set<User>().AsNoTracking() on l.UserId equals u.Id
+        select new Row { Id = l.Id, Name = u.DisplayName, Email = u.Email, AdmissionNumber = l.AdmissionNumber, Grade = l.Grade, SubjectCodes = l.SubjectCodes.ToList(), Status = l.Status };
+
+    public async Task<PagedResult<LearnerListItem>> SearchAsync(string? search, int? grade, PageRequest page, CancellationToken cancellationToken)
+    {
+        var rows = Rows();
+        if (search is not null)
+        {
+            var pattern = "%" + search.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            rows = rows.Where(r => EF.Functions.ILike(r.Name, pattern, "\\") || EF.Functions.ILike(r.Email, pattern, "\\") || EF.Functions.ILike(r.AdmissionNumber, pattern, "\\"));
+        }
+
+        if (grade is { } g)
+        {
+            rows = rows.Where(r => r.Grade == g);
+        }
+
+        var total = await rows.LongCountAsync(cancellationToken);
+        var items = await rows.OrderBy(r => r.Name).ThenBy(r => r.Id).Skip(page.Skip).Take(page.Size).ToListAsync(cancellationToken);
+        return new PagedResult<LearnerListItem>(await WithAssignmentsAsync(items, cancellationToken), page.Page, page.Size, total);
+    }
+
+    public async Task<LearnerListItem?> FindAsync(Guid learnerId, CancellationToken cancellationToken)
+    {
+        var row = await Rows().Where(r => r.Id == learnerId).SingleOrDefaultAsync(cancellationToken);
+        return row is null ? null : (await WithAssignmentsAsync([row], cancellationToken))[0];
+    }
+
+    public async Task<IReadOnlyList<QualifiedTeacher>> QualifiedTeachersAsync(int grade, string subjectCode, CancellationToken cancellationToken)
+    {
+        // Competences are stored as JSON on the profile, so the subject is matched here; active teachers are few.
+        var active = await db.Set<TeacherProfile>().AsNoTracking().Where(t => t.Status == TeacherStatus.Active).ToListAsync(cancellationToken);
+        var ids = active.Where(t => t.Competences.Any(c => c.Grade == grade && c.SubjectCode == subjectCode)).Select(t => t.UserId).ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var names = await db.Set<User>().AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+        var load = await db.Set<TeacherAssignment>().AsNoTracking()
+            .Where(a => a.EndedAt == null && ids.Contains(a.TeacherUserId))
+            .GroupBy(a => a.TeacherUserId)
+            .Select(g => new { Teacher = g.Key, Learners = g.Select(a => a.LearnerId).Distinct().Count() })
+            .ToDictionaryAsync(x => x.Teacher, x => x.Learners, cancellationToken);
+        return ids.Where(names.ContainsKey)
+            .Select(id => new QualifiedTeacher(id, names[id], load.GetValueOrDefault(id)))
+            .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    private async Task<IReadOnlyList<LearnerListItem>> WithAssignmentsAsync(IReadOnlyList<Row> rows, CancellationToken cancellationToken)
+    {
+        var ids = rows.Select(r => r.Id).ToList();
+        var counts = await db.Set<TeacherAssignment>().AsNoTracking()
+            .Where(a => a.EndedAt == null && ids.Contains(a.LearnerId))
+            .GroupBy(a => a.LearnerId)
+            .Select(g => new { Learner = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Learner, x => x.Count, cancellationToken);
+        return rows.Select(r => new LearnerListItem(r.Id, r.Name, r.Email, r.AdmissionNumber, r.Grade, r.SubjectCodes, r.Status, counts.GetValueOrDefault(r.Id))).ToList();
     }
 }
