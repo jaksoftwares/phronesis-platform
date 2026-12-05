@@ -32,6 +32,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `content.manage` | Manage learning resources and the question bank: create them for Phronesis, see and edit every draft, set licences, publish or schedule approved resources and withdraw resources. Every change is audited. | ✓ | | | | ✓ | | | | | |
 | `content.review` | Review learning resources sent for review: take one, work through the checklist, discuss it with the author, request changes, approve or reject. Nobody reviews their own resource. | ✓ | | | ✓ | | | | | | |
 | `curriculum.manage` | Edit the curriculum: levels, grades, subjects, strands, sub-strands and learning outcomes; import and export it. Every change is audited. | ✓ | | | | ✓ | | | | | |
+| `entitlements.manage` | See what a person holds (plans, credits, purchases), and grant or revoke access by hand with a reason. Never for yourself. | ✓ | | ✓ | | | | | | | |
 | `guardian.links` | Link learners to your account, with consent, and manage those links. | | | | | | | | | | ✓ |
 | `guardian.profile` | Keep your own parent or guardian details up to date: county and phone number. | | | | | | | | | | ✓ |
 | `guardian.progress` | See the progress of learners you are linked to, when the link allows it. | | | | | | | | | | ✓ |

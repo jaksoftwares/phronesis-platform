@@ -1,11 +1,11 @@
 {
-  "overallPercent": 53.7,
+  "overallPercent": 54.4,
   "totalWeeks": 44,
   "totals": {
-    "done": 100,
+    "done": 101,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 53
+    "todo": 52
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 1,
+        "done": 2,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 19
+        "todo": 18
       },
       "total": 20,
-      "percent": 5,
+      "percent": 10,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -698,7 +698,7 @@
         {
           "id": "P7.2",
           "title": "Entitlement engine: grant, consume (credits), expire, revoke; `HasEntitlement` checks used by content (P5.3) and booking (P8).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.3",

@@ -51,6 +51,12 @@ public static class Permissions
         public const string ViewProgress = "learners.view_progress";
     }
 
+    public static class Entitlements
+    {
+        [Description("See what a person holds (plans, credits, purchases), and grant or revoke access by hand with a reason. Never for yourself.")]
+        public const string Manage = "entitlements.manage";
+    }
+
     public static class Plans
     {
         [Description("Set up the plans people buy: price, length and what each grants; put them on sale and withdraw them.")]

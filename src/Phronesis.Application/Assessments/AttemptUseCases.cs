@@ -190,7 +190,7 @@ internal sealed class StartAttemptHandler(
             return AttemptAppErrors.NotAvailable;
         }
 
-        var decision = await policy.DecideAsync(resource.Access, resource.AuthorUserId, null, null, ct);
+        var decision = await policy.DecideAsync(resource.Access, resource.AuthorUserId, live.Grades, null, null, ct);
         if (decision is null)
         {
             return AttemptAppErrors.NotAvailable;

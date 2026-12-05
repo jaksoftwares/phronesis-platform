@@ -215,7 +215,7 @@ internal sealed class IssueLibraryFileLinkHandler(
             return ContentErrors.NotFound;
         }
 
-        var decision = await policy.DecideAsync(published.Access, published.Author.Id, published.PreviewPages, published.PreviewSeconds, ct);
+        var decision = await policy.DecideAsync(published.Access, published.Author.Id, published.Classification.Grades, published.PreviewPages, published.PreviewSeconds, ct);
         if (decision is null)
         {
             return ContentErrors.NotFound;

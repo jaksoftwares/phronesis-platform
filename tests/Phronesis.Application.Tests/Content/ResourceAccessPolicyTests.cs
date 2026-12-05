@@ -27,12 +27,12 @@ public sealed class ResourceAccessPolicyTests
 
     private sealed class Holdings(params Guid[] premium) : IEntitlements
     {
-        public Task<bool> HoldsAsync(Guid userId, string key, CancellationToken cancellationToken) =>
+        public Task<bool> HoldsAsync(Guid userId, string key, IReadOnlyCollection<int>? grades, CancellationToken cancellationToken) =>
             Task.FromResult(key == EntitlementKeys.Premium && premium.Contains(userId));
     }
 
     private static Task<AccessDecision?> Decide(ICurrentUser viewer, IEntitlements holdings, AccessLevel level, int? pages = null, int? seconds = null) =>
-        new ResourceAccessPolicy(viewer, holdings).DecideAsync(level, Author, pages, seconds, CancellationToken.None);
+        new ResourceAccessPolicy(viewer, holdings).DecideAsync(level, Author, [7], pages, seconds, CancellationToken.None);
 
     [Fact]
     public async Task A_premium_holder_opens_premium_resources_in_full()

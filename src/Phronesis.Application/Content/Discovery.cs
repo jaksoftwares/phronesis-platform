@@ -81,7 +81,7 @@ internal sealed class LibraryCards(ResourceAccessPolicy policy, ICurriculumCatal
         var cards = new List<LibraryCard>();
         foreach (var row in rows)
         {
-            var decision = await policy.DecideAsync(row.Access, row.AuthorUserId, row.PreviewPages, row.PreviewClipSeconds, ct);
+            var decision = await policy.DecideAsync(row.Access, row.AuthorUserId, row.Grades, row.PreviewPages, row.PreviewClipSeconds, ct);
             if (decision is null)
             {
                 continue;

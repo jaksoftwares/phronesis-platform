@@ -412,12 +412,3 @@ internal sealed partial class ScheduledPublisher(IServiceScopeFactory scopes, IL
     [LoggerMessage(Level = LogLevel.Error, Message = "Publishing scheduled resources failed")]
     private partial void LogFailed(Exception exception);
 }
-
-/// <summary>
-/// Entitlements come from plans and subscriptions, which arrive in Phase 7 (P7.1-P7.4). Until then nobody holds
-/// one, so premium resources open only as previews to learners (staff and authors still open them in full).
-/// </summary>
-internal sealed class PlanEntitlements : IEntitlements
-{
-    public Task<bool> HoldsAsync(Guid userId, string key, CancellationToken cancellationToken) => Task.FromResult(false);
-}

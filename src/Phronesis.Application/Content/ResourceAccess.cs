@@ -8,7 +8,8 @@ namespace Phronesis.Application.Content;
 /// <summary>What a person holds that unlocks premium content. Plans and subscriptions grant these (Phase 7).</summary>
 public interface IEntitlements
 {
-    Task<bool> HoldsAsync(Guid userId, string key, CancellationToken cancellationToken);
+    /// <summary>Whether the person holds the key now, covering these grades when the grant is limited to some grades.</summary>
+    Task<bool> HoldsAsync(Guid userId, string key, IReadOnlyCollection<int>? grades, CancellationToken cancellationToken);
 }
 
 public static class EntitlementKeys
@@ -58,7 +59,8 @@ public sealed class ResourceAccessPolicy(ICurrentUser user, IEntitlements entitl
 {
     public bool IsStaff => user.HasPermission(Permissions.Content.Manage) || user.HasPermission(Permissions.Content.Review);
 
-    public async Task<AccessDecision?> DecideAsync(AccessLevel level, Guid authorUserId, int? previewPages, int? previewSeconds, CancellationToken ct)
+    public async Task<AccessDecision?> DecideAsync(
+        AccessLevel level, Guid authorUserId, IReadOnlyCollection<int> grades, int? previewPages, int? previewSeconds, CancellationToken ct)
     {
         AccessDecision Open(AccessReason why) => new(level, AccessMode.Full, why, null, null);
 
@@ -80,7 +82,7 @@ public sealed class ResourceAccessPolicy(ICurrentUser user, IEntitlements entitl
                 return Open(AccessReason.Free);
         }
 
-        if (user.UserId is { } viewer && await entitlements.HoldsAsync(viewer, EntitlementKeys.Premium, ct))
+        if (user.UserId is { } viewer && await entitlements.HoldsAsync(viewer, EntitlementKeys.Premium, grades, ct))
         {
             return Open(AccessReason.Entitled);
         }
@@ -195,7 +197,7 @@ internal sealed class GetLibraryResourceHandler(IResourceReader reader, Resource
             return ContentErrors.NotFound;
         }
 
-        var decision = await policy.DecideAsync(published.Access, published.Author.Id, published.PreviewPages, published.PreviewSeconds, cancellationToken);
+        var decision = await policy.DecideAsync(published.Access, published.Author.Id, published.Classification.Grades, published.PreviewPages, published.PreviewSeconds, cancellationToken);
         if (decision is null)
         {
             return ContentErrors.NotFound;

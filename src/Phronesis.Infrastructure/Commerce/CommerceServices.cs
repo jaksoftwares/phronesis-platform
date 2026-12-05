@@ -34,6 +34,54 @@ internal sealed class EfPlanRepository(PhronesisDbContext db) : IPlanRepository
     }
 }
 
+internal sealed class EfEntitlementRepository(PhronesisDbContext db) : IEntitlementRepository
+{
+    public void Add(Entitlement entitlement) => db.Add(entitlement);
+
+    public Task<Entitlement?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<Entitlement>().SingleOrDefaultAsync(e => e.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Entitlement>> ForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Set<Entitlement>().Where(e => e.UserId == userId).OrderByDescending(e => e.StartsAt).ThenBy(e => e.Key).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Entitlement>> CurrentAsync(Guid userId, string? key, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        var query = db.Set<Entitlement>().Where(e => e.UserId == userId && e.RevokedAt == null && e.StartsAt <= at && (e.EndsAt == null || e.EndsAt > at));
+        if (key is not null)
+        {
+            query = query.Where(e => e.Key == key);
+        }
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Entitlement>> FromSourceAsync(Guid sourceId, CancellationToken cancellationToken) =>
+        await db.Set<Entitlement>().Where(e => e.SourceId == sourceId).ToListAsync(cancellationToken);
+}
+
+internal sealed class EntitlementConfiguration : IEntityTypeConfiguration<Entitlement>
+{
+    public void Configure(EntityTypeBuilder<Entitlement> builder)
+    {
+        builder.ToTable("entitlements", Schemas.Commerce);
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Key).HasMaxLength(40);
+        builder.Property(e => e.Source).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.Reason).HasMaxLength(Entitlement.MaxReasonLength);
+        builder.Property(e => e.RevokedReason).HasMaxLength(Entitlement.MaxReasonLength);
+        builder.Property(e => e.Grades).HasColumnName("grades");
+        builder.Property<List<EntitlementUse>>("_uses").AsJson("uses", []);
+        builder.Ignore(e => e.Uses);
+        builder.Ignore(e => e.Used);
+        builder.Ignore(e => e.Remaining);
+        builder.HasIndex(e => new { e.UserId, e.Key });
+        builder.HasIndex(e => e.SourceId);
+
+        // Two bookings using the last credit at once must not both succeed: the second save fails and is retried.
+        builder.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+    }
+}
+
 internal sealed class PlanConfiguration : IEntityTypeConfiguration<Plan>
 {
     public void Configure(EntityTypeBuilder<Plan> builder)

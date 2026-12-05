@@ -93,7 +93,7 @@ internal sealed class RecordActivityHandler(
     public async Task<Result<WorkspaceResource>> Handle(RecordActivity command, CancellationToken ct)
     {
         var published = await resources.GetPublishedAsync(command.ResourceId, ct);
-        if (published is null || await policy.DecideAsync(published.Access, published.Author.Id, null, null, ct) is null)
+        if (published is null || await policy.DecideAsync(published.Access, published.Author.Id, published.Classification.Grades, null, null, ct) is null)
         {
             return LearningErrors.NotAvailable;
         }
@@ -179,7 +179,7 @@ internal sealed class SetBookmarkHandler(ILearningRepository learning, IResource
         }
 
         var published = await resources.GetPublishedAsync(command.ResourceId, ct);
-        if (published is null || await policy.DecideAsync(published.Access, published.Author.Id, null, null, ct) is null)
+        if (published is null || await policy.DecideAsync(published.Access, published.Author.Id, published.Classification.Grades, null, null, ct) is null)
         {
             return LearningErrors.NotAvailable;
         }

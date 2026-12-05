@@ -64,7 +64,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Learning.IAssignedWorkReader, Learning.EfAssignedWorkReader>();
         services.AddScoped<Application.Commerce.IPlanRepository, Commerce.EfPlanRepository>();
         services.AddScoped<Application.Content.ILibraryIndex, Content.LibraryIndex>();
-        services.AddScoped<Application.Content.IEntitlements, Content.PlanEntitlements>();
+        services.AddScoped<Application.Commerce.IEntitlementRepository, Commerce.EfEntitlementRepository>();
         services.AddSingleton<Application.Content.IPdfDocuments, Content.PdfSharpDocuments>();
         services.AddOptions<Content.BunnyStreamOptions>().BindConfiguration(Content.BunnyStreamOptions.Section);
         services.AddHttpClient<Application.Content.IVideoHost, Content.BunnyStreamVideoHost>(c => c.Timeout = TimeSpan.FromSeconds(20));
