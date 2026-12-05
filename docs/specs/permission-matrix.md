@@ -42,6 +42,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `learning.attempt` | Take assessments you may open: start or resume an attempt, save answers, submit, and see your results. | | | | | | | | | ✓ | |
 | `learning.workspace` | Use your learning workspace: dashboard, bookmarks, history and progress in your subjects. Only totals are kept: what you opened, finished and roughly how long you spent. | | | | | | | | | ✓ | |
 | `legal.publish` | Publish a new version of the terms of use or the privacy notice. | ✓ | | | | | | | | | |
+| `plans.manage` | Set up the plans people buy: price, length and what each grants; put them on sale and withdraw them. | ✓ | | ✓ | | | | | | | |
 | `roles.assign` | Give staff roles to staff members and take them away. Only Super Admins can give or remove the Super Admin and Admin roles. | ✓ | ✓ | | | | | | | | |
 | `roles.view` | See roles, the permissions each one grants and how many people hold it. | ✓ | ✓ | | | | | | | | |
 | `security.reset_mfa` | Reset someone's two-step verification so they set it up again (lost phone, no recovery codes). | ✓ | | | | | | | | | |
@@ -53,5 +54,3 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `teaching.learners` | See the learners you are assigned to, and their progress in the subjects you are assigned for. | | | | | | | | ✓ | | |
 | `users.suspend` | Suspend an account, with a reason, and reactivate it. | ✓ | ✓ | | | | | | | | |
 | `users.view` | Find people and see their account status, roles and sign-in details. | ✓ | ✓ | | | | ✓ | ✓ | | | |
-
-Roles without permissions yet (Finance Admin) gain them as their modules are built.

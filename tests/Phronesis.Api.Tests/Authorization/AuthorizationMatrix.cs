@@ -63,6 +63,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] Graders = [Roles.SuperAdmin, Roles.AcademicReviewer];
     private static readonly RoleDefinition[] ProgressViewers = [Roles.SuperAdmin, Roles.Admin, Roles.AcademicReviewer];
     private static readonly RoleDefinition[] TeacherAssigners = [Roles.SuperAdmin, Roles.Admin];
+    private static readonly RoleDefinition[] PlanManagers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -199,6 +200,7 @@ public static class AuthorizationMatrix
         Public("GET", "/api/v1/curriculum/grades/{grade:int}/subjects/{code}", $"/api/v1/curriculum/grades/7/subjects/english"),
         Public("GET", "/api/v1/library/resources/{id:guid}", $"/api/v1/library/resources/{Nobody}"),
         Public("GET", "/api/v1/library/search", "/api/v1/library/search"),
+        Public("GET", "/api/v1/plans", "/api/v1/plans"),
         Public("GET", "/api/v1/library/lists/{list}", "/api/v1/library/lists/Recent"),
         Public("GET", "/api/v1/library/resources/{id:guid}/file-link", $"/api/v1/library/resources/{Nobody}/file-link"),
         Public("GET", "/api/v1/files/resources/{token}", "/api/v1/files/resources/not-a-link"),
@@ -265,6 +267,12 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/me/learning/assigned-work", "/api/v1/me/learning/assigned-work", [Roles.Learner]),
         Staff("GET", "/api/v1/teacher/learners/{learnerId:guid}/progress", $"/api/v1/teacher/learners/{Nobody}/progress", [Roles.Teacher]),
         Staff("GET", "/api/v1/admin/learners/{learnerId:guid}/progress", $"/api/v1/admin/learners/{Nobody}/progress", ProgressViewers),
+        Staff("GET", "/api/v1/admin/plans/", "/api/v1/admin/plans", PlanManagers),
+        Staff("POST", "/api/v1/admin/plans/", "/api/v1/admin/plans", PlanManagers, body: new { code = "x", audience = "Learner", name = "", price = 0, duration = "", entitlements = Array.Empty<object>(), sortOrder = 0 }),
+        Staff("GET", "/api/v1/admin/plans/{id:guid}", $"/api/v1/admin/plans/{Nobody}", PlanManagers),
+        Staff("PUT", "/api/v1/admin/plans/{id:guid}", $"/api/v1/admin/plans/{Nobody}", PlanManagers, body: new { name = "", price = 0, duration = "", entitlements = Array.Empty<object>(), sortOrder = 0 }),
+        Staff("POST", "/api/v1/admin/plans/{id:guid}/offer", $"/api/v1/admin/plans/{Nobody}/offer", PlanManagers),
+        Staff("POST", "/api/v1/admin/plans/{id:guid}/withdraw", $"/api/v1/admin/plans/{Nobody}/withdraw", PlanManagers),
         Staff("GET", "/api/v1/admin/learners/", "/api/v1/admin/learners", ProgressViewers),
         Staff("GET", "/api/v1/admin/learners/{learnerId:guid}", $"/api/v1/admin/learners/{Nobody}", ProgressViewers),
         Staff("GET", "/api/v1/admin/teacher-assignments/", "/api/v1/admin/teacher-assignments", TeacherAssigners),

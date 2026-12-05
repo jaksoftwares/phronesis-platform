@@ -1,11 +1,11 @@
 {
-  "overallPercent": 53.1,
+  "overallPercent": 53.7,
   "totalWeeks": 44,
   "totals": {
-    "done": 99,
+    "done": 100,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 54
+    "todo": 53
   },
   "currentPhase": 0,
   "phases": [
@@ -680,20 +680,20 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 0,
+        "done": 1,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 20
+        "todo": 19
       },
       "total": 20,
-      "percent": 0,
+      "percent": 5,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P7.1",
           "title": "Plans as data (audience, ISO-8601 duration, price in KES, entitlement set); plan management in Staff Console; plan comparison page data.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.2",

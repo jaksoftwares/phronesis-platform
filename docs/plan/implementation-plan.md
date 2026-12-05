@@ -337,7 +337,7 @@ How it is enforced:
 
 **Part A — Commerce core (weeks 1–4)**
 
-- [ ] P7.1 Plans as data (audience, ISO-8601 duration, price in KES, entitlement set); plan management in Staff Console; plan comparison page data.
+- [x] P7.1 Plans as data (audience, ISO-8601 duration, price in KES, entitlement set); plan management in Staff Console; plan comparison page data.
 - [ ] P7.2 Entitlement engine: grant, consume (credits), expire, revoke; `HasEntitlement` checks used by content (P5.3) and booking (P8).
 - [ ] P7.3 Orders and invoices with references (`PHX-…`); invoice PDF; expiry of unpaid invoices.
 - [ ] P7.4 Payment submissions (code, amount, phone, time, optional proof) with idempotency and global uniqueness of M-PESA codes; **finance notification on every submission**.

@@ -51,6 +51,12 @@ public static class Permissions
         public const string ViewProgress = "learners.view_progress";
     }
 
+    public static class Plans
+    {
+        [Description("Set up the plans people buy: price, length and what each grants; put them on sale and withdraw them.")]
+        public const string Manage = "plans.manage";
+    }
+
     public static class Teaching
     {
         [Description("See the learners you are assigned to, and their progress in the subjects you are assigned for.")]

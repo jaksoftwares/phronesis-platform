@@ -14,7 +14,7 @@ public interface IEntitlements
 public static class EntitlementKeys
 {
     /// <summary>Opens every premium learning resource.</summary>
-    public const string Premium = "premium";
+    public const string Premium = Domain.Commerce.EntitlementCatalogue.ContentPremium;
 }
 
 /// <summary>How much of a resource the viewer may open.</summary>

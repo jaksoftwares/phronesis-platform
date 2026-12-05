@@ -1,0 +1,53 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Phronesis.Application.Commerce;
+using Phronesis.Domain.Commerce;
+using Phronesis.Infrastructure.Assessments;
+using Phronesis.Infrastructure.Persistence;
+
+namespace Phronesis.Infrastructure.Commerce;
+
+internal sealed class EfPlanRepository(PhronesisDbContext db) : IPlanRepository
+{
+    public void Add(Plan plan) => db.Add(plan);
+
+    public Task<Plan?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<Plan>().SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    public Task<bool> CodeTakenAsync(string code, CancellationToken cancellationToken) =>
+        db.Set<Plan>().AnyAsync(p => p.Code == code, cancellationToken);
+
+    public async Task<IReadOnlyList<Plan>> ListAsync(PlanAudience? audience, PlanStatus? status, CancellationToken cancellationToken)
+    {
+        var query = db.Set<Plan>().AsNoTracking();
+        if (audience is { } a)
+        {
+            query = query.Where(p => p.Audience == a);
+        }
+
+        if (status is { } s)
+        {
+            query = query.Where(p => p.Status == s);
+        }
+
+        return await query.OrderBy(p => p.Audience).ThenBy(p => p.SortOrder).ThenBy(p => p.Price).ThenBy(p => p.Code).ToListAsync(cancellationToken);
+    }
+}
+
+internal sealed class PlanConfiguration : IEntityTypeConfiguration<Plan>
+{
+    public void Configure(EntityTypeBuilder<Plan> builder)
+    {
+        builder.ToTable("plans", Schemas.Commerce);
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Code).HasMaxLength(40);
+        builder.HasIndex(p => p.Code).IsUnique();
+        builder.Property(p => p.Audience).HasConversion<string>().HasMaxLength(20);
+        builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(p => p.Name).HasMaxLength(Plan.MaxNameLength);
+        builder.Property(p => p.Description).HasMaxLength(Plan.MaxDescriptionLength);
+        builder.Property(p => p.Price).HasPrecision(19, 4);
+        builder.Property(p => p.Duration).HasMaxLength(10);
+        builder.Property(p => p.Entitlements).AsJson<IReadOnlyList<PlanEntitlement>>("entitlements", []);
+    }
+}
