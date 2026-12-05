@@ -146,6 +146,25 @@ public sealed class QuestionBankTests(IdentityFactory factory) : IClassFixture<I
     }
 
     [Fact]
+    public async Task Teachers_filter_their_own_questions_by_curriculum_kind_and_difficulty()
+    {
+        var (teacher, _) = await TeacherAsync();
+        var placed = (await Body(await teacher.PostAsJsonAsync(Mine, Choice(), Ct))).GetProperty("id").GetGuid();
+        var unplaced = (await Body(await teacher.PostAsJsonAsync(Mine, Choice(), Ct))).GetProperty("id").GetGuid();
+        (await teacher.PutAsJsonAsync($"{Mine}/{placed}/classification", new { grades = new[] { 7 }, subjects = new[] { "mathematics" } }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        var (manager, _) = await factory.SignInAsAsync(Roles.ContentManager);
+        var others = (await Body(await manager.PostAsJsonAsync(Staff, Choice(), Ct))).GetProperty("id").GetGuid();
+        await manager.PutAsJsonAsync($"{Staff}/{others}/classification", new { grades = new[] { 7 }, subjects = new[] { "mathematics" } }, Ct);
+
+        var ids = async (string query) => (await Body(await teacher.GetAsync($"{Mine}?{query}", Ct)))
+            .GetProperty("data").EnumerateArray().Select(q => q.GetProperty("id").GetGuid()).ToList();
+        (await ids("grade=7&subject=mathematics&type=MultipleChoice&difficulty=Medium")).ShouldBe([placed], "only their own, and only the placed one");
+        (await ids("difficulty=Hard")).ShouldBeEmpty();
+        (await ids("size=100")).ShouldBe([unplaced, placed], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task Edits_change_a_draft_in_place_and_archived_questions_are_kept_but_frozen()
     {
         var (manager, user) = await factory.SignInAsAsync(Roles.ContentManager);

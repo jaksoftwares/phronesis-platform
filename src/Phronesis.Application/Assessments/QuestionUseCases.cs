@@ -244,12 +244,14 @@ internal sealed class ListQuestionsHandler(IQuestionReader reader) : IQueryHandl
 }
 
 /// <summary>The caller's own questions.</summary>
-public sealed record ListMyQuestions(string? Search, bool IncludeArchived, int Page = 1, int Size = PageRequest.DefaultSize) : IQuery<PagedResult<QuestionSummary>>;
+public sealed record ListMyQuestions(
+    string? Search, bool IncludeArchived, int Page = 1, int Size = PageRequest.DefaultSize,
+    QuestionType? Type = null, Difficulty? Difficulty = null, int? Grade = null, string? SubjectCode = null, Guid? TopicId = null) : IQuery<PagedResult<QuestionSummary>>;
 
 internal sealed class ListMyQuestionsHandler(IQuestionReader reader, ContentAccess access) : IQueryHandler<ListMyQuestions, PagedResult<QuestionSummary>>
 {
     public async Task<Result<PagedResult<QuestionSummary>>> Handle(ListMyQuestions q, CancellationToken cancellationToken) =>
         await reader.ListAsync(
-            new QuestionFilter(access.UserId, null, null, null, null, null, q.Search, q.IncludeArchived),
+            new QuestionFilter(access.UserId, q.Type, q.Difficulty, q.Grade, q.SubjectCode, q.TopicId, q.Search, q.IncludeArchived),
             new PageRequest(q.Page, q.Size), cancellationToken);
 }

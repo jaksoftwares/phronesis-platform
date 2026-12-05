@@ -46,10 +46,11 @@ internal sealed class QuestionEndpoints : IEndpointModule
             .RequireFeature(Features.Contributions)
             .RequirePermission(Permissions.Content.Contribute);
 
-        mine.MapGet("/", async (string? search, bool? archived, int? page, int? size, IQueryHandler<ListMyQuestions, PagedResult<QuestionSummary>> handler, CancellationToken ct) =>
-                (await handler.Handle(new ListMyQuestions(search, archived ?? false, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+        mine.MapGet("/", async (QuestionType? type, Difficulty? difficulty, int? grade, string? subject, Guid? topic, string? search, bool? archived, int? page, int? size,
+                IQueryHandler<ListMyQuestions, PagedResult<QuestionSummary>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListMyQuestions(search, archived ?? false, page ?? 1, size ?? PageRequest.DefaultSize, type, difficulty, grade, subject, topic), ct)).ToPage())
             .WithName("ListMyQuestions")
-            .WithSummary("Your questions, most recently changed first")
+            .WithSummary("Your questions, most recently changed first: filter by type, difficulty, grade, subject or sub-strand, or search the wording and references")
             .Produces<PageEnvelope<QuestionSummary>>();
 
         MapShared(mine, "My");
