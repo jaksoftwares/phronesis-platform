@@ -739,6 +739,11 @@ public sealed partial class Resource : AggregateRoot
         {
             errors["type"] = ["Choose what kind of resource this is."];
         }
+        else if (AssessmentId is not null && type != Type)
+        {
+            // The kind follows the assessment's kind (topical questions or exam) and is set when it is created.
+            errors["type"] = ["An online assessment's resource keeps its kind."];
+        }
 
         if (t.Length is 0 or > MaxTitleLength)
         {

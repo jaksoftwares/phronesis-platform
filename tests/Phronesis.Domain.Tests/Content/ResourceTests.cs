@@ -79,6 +79,19 @@ public sealed class ResourceTests
         resource.Archive(Now).Error.ShouldBe(ResourceErrors.NotEditable);
     }
 
+    [Fact]
+    public void An_online_assessments_resource_keeps_its_kind_but_can_be_renamed()
+    {
+        var resource = Resource.Draft(Guid.CreateVersion7(), ResourceType.TopicalQuestions, "Mixtures: check yourself", null, Original, Now).Value;
+        resource.LinkAssessment(Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
+
+        var changed = resource.Describe(ResourceType.Video, "Mixtures: check yourself", null);
+
+        changed.Error.ShouldBeOfType<ValidationError>().Errors.Keys.ShouldBe(["type"]);
+        resource.Type.ShouldBe(ResourceType.TopicalQuestions);
+        resource.Describe(ResourceType.TopicalQuestions, "Mixtures and compounds: check yourself", null).IsSuccess.ShouldBeTrue();
+    }
+
     private static Resource Approved(out Guid author, out Guid reviewer)
     {
         var resource = Draft();
