@@ -72,16 +72,15 @@ public sealed record OrderView(
     Guid PayerId, string PayerName, Guid ForUserId, string ForName, DateTimeOffset IssuedAt, DateTimeOffset DueAt,
     DateTimeOffset? PaidAt, DateTimeOffset? ClosedAt, PaybillInstructions? Pay, decimal AmountPaid, decimal Balance, string? SettlementNote, decimal AmountRefunded)
 {
-    public static OrderView Of(OrderWithPeople o, DateTimeOffset now, string? paybill)
+    public static OrderView Of(OrderWithPeople o, DateTimeOffset now, IPaymentProvider provider)
     {
         var order = o.Order;
-        var open = order.IsOpenAt(now);
         return new OrderView(
             order.Id, order.Reference, order.StatusAt(now),
             order.Items.Select(i => new OrderItemView(i.Type, i.Code, i.Description, i.Quantity, i.UnitPrice, i.Total, i.Duration)).ToList(),
             order.Total, order.Currency, o.Payer.Id, o.Payer.Name, o.For.Id, o.For.Name, order.IssuedAt, order.DueAt, order.PaidAt,
             order.ClosedAt ?? (order.StatusAt(now) == OrderStatus.Expired ? order.DueAt : null),
-            open && paybill is not null ? new PaybillInstructions(paybill, order.Reference, order.Balance) : null,
+            provider.InstructionsFor(order, now),
             order.AmountPaid, order.Balance, order.SettlementNote, order.AmountRefunded);
     }
 }
@@ -113,14 +112,14 @@ public sealed record PlaceOrder(Guid PlanId, Guid? ForLearnerId) : ICommand<Orde
 
 internal sealed class PlaceOrderHandler(
     IOrderRepository orders, IOrderReader reader, IPlanRepository plans, IGuardianLinkRepository links, IRoleAssignmentRepository roles,
-    People.ITeacherRepository teachers, IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    People.ITeacherRepository teachers, IPaybillSettings paybill, IPaymentProvider provider, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<PlaceOrder, OrderView>
 {
     public async Task<Result<OrderView>> Handle(PlaceOrder command, CancellationToken cancellationToken)
     {
         var me = user.RequiredUserId;
         var now = clock.UtcNow;
-        if (paybill.PaybillNumber is null)
+        if (!provider.IsAvailable)
         {
             return OrderErrors.PaybillNotSet;
         }
@@ -158,7 +157,7 @@ internal sealed class PlaceOrderHandler(
             .FirstOrDefault(o => o.Items.Any(i => i.Type == OrderItemType.Plan && i.ReferenceId == plan.Id));
         if (open is not null)
         {
-            return OrderView.Of((await reader.FindAsync(open.Id, cancellationToken))!, now, paybill.PaybillNumber);
+            return OrderView.Of((await reader.FindAsync(open.Id, cancellationToken))!, now, provider);
         }
 
         var placed = Order.ForPlan(plan, me, forUser, await orders.NextInvoiceNumberAsync(cancellationToken), now, paybill.InvoiceValidity);
@@ -171,7 +170,7 @@ internal sealed class PlaceOrderHandler(
         orders.Add(order);
         audit.Record("orders.place", nameof(Order), order.Id.ToString(), after: new { order.Reference, Plan = plan.Code, order.Total, order.ForUserId, order.DueAt });
         await unitOfWork.FlushAsync(cancellationToken);
-        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, paybill.PaybillNumber);
+        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, provider);
     }
 }
 
@@ -180,7 +179,7 @@ internal sealed class PlaceOrderHandler(
 public sealed record CancelOrder(Guid Id) : ICommand<OrderView>;
 
 internal sealed class CancelOrderHandler(
-    IOrderRepository orders, IOrderReader reader, IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    IOrderRepository orders, IOrderReader reader, IPaymentProvider provider, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<CancelOrder, OrderView>
 {
     public async Task<Result<OrderView>> Handle(CancelOrder command, CancellationToken cancellationToken)
@@ -199,7 +198,7 @@ internal sealed class CancelOrderHandler(
 
         audit.Record("orders.cancel", nameof(Order), order.Id.ToString(), new { Status = OrderStatus.AwaitingPayment }, new { order.Status });
         await unitOfWork.FlushAsync(cancellationToken);
-        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, paybill.PaybillNumber);
+        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, provider);
     }
 }
 
@@ -230,25 +229,25 @@ internal sealed class ExpireUnpaidOrdersHandler(IOrderRepository orders, IClock 
 
 public sealed record ListMyOrders : IQuery<IReadOnlyList<OrderView>>;
 
-internal sealed class ListMyOrdersHandler(IOrderReader reader, IPaybillSettings paybill, ICurrentUser user, IClock clock)
+internal sealed class ListMyOrdersHandler(IOrderReader reader, IPaymentProvider provider, ICurrentUser user, IClock clock)
     : IQueryHandler<ListMyOrders, IReadOnlyList<OrderView>>
 {
     public async Task<Result<IReadOnlyList<OrderView>>> Handle(ListMyOrders query, CancellationToken cancellationToken) =>
         Result.Success<IReadOnlyList<OrderView>>(
-            (await reader.ForPersonAsync(user.RequiredUserId, cancellationToken)).Select(o => OrderView.Of(o, clock.UtcNow, paybill.PaybillNumber)).ToList());
+            (await reader.ForPersonAsync(user.RequiredUserId, cancellationToken)).Select(o => OrderView.Of(o, clock.UtcNow, provider)).ToList());
 }
 
 /// <summary>One of your orders: one you placed, or one placed for you.</summary>
 public sealed record GetMyOrder(Guid Id) : IQuery<OrderView>;
 
-internal sealed class GetMyOrderHandler(IOrderReader reader, IPaybillSettings paybill, ICurrentUser user, IClock clock)
+internal sealed class GetMyOrderHandler(IOrderReader reader, IPaymentProvider provider, ICurrentUser user, IClock clock)
     : IQueryHandler<GetMyOrder, OrderView>
 {
     public async Task<Result<OrderView>> Handle(GetMyOrder query, CancellationToken cancellationToken)
     {
         var me = user.RequiredUserId;
         return await reader.FindAsync(query.Id, cancellationToken) is { } o && (o.Payer.Id == me || o.For.Id == me)
-            ? OrderView.Of(o, clock.UtcNow, paybill.PaybillNumber)
+            ? OrderView.Of(o, clock.UtcNow, provider)
             : OrderErrors.NotFound;
     }
 }
@@ -256,7 +255,7 @@ internal sealed class GetMyOrderHandler(IOrderReader reader, IPaybillSettings pa
 /// <summary>An invoice as a PDF: the payer's own, the recipient's, or any for staff with orders.view.</summary>
 public sealed record GetInvoicePdf(Guid Id) : IQuery<InvoicePdf>;
 
-internal sealed class GetInvoicePdfHandler(IOrderReader reader, IPaybillSettings paybill, IInvoicePdf pdf, ICurrentUser user, IClock clock)
+internal sealed class GetInvoicePdfHandler(IOrderReader reader, IPaymentProvider provider, IInvoicePdf pdf, ICurrentUser user, IClock clock)
     : IQueryHandler<GetInvoicePdf, InvoicePdf>
 {
     public async Task<Result<InvoicePdf>> Handle(GetInvoicePdf query, CancellationToken cancellationToken)
@@ -269,7 +268,7 @@ internal sealed class GetInvoicePdfHandler(IOrderReader reader, IPaybillSettings
         }
 
         var now = clock.UtcNow;
-        var view = OrderView.Of(o, now, paybill.PaybillNumber);
+        var view = OrderView.Of(o, now, provider);
         return new InvoicePdf(pdf.Render(new InvoiceDocument(view, o.Payer.Email, now)), $"Phronesis invoice {view.Reference}.pdf");
     }
 }
@@ -278,21 +277,21 @@ internal sealed class GetInvoicePdfHandler(IOrderReader reader, IPaybillSettings
 
 public sealed record ListOrders(string? Search, OrderStatus? Status, int Page = 1, int Size = PageRequest.DefaultSize) : IQuery<PagedResult<OrderView>>;
 
-internal sealed class ListOrdersHandler(IOrderReader reader, IPaybillSettings paybill, IClock clock) : IQueryHandler<ListOrders, PagedResult<OrderView>>
+internal sealed class ListOrdersHandler(IOrderReader reader, IPaymentProvider provider, IClock clock) : IQueryHandler<ListOrders, PagedResult<OrderView>>
 {
     public async Task<Result<PagedResult<OrderView>>> Handle(ListOrders query, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
         var page = await reader.SearchAsync(
             string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim(), query.Status, now, new PageRequest(query.Page, query.Size), cancellationToken);
-        return new PagedResult<OrderView>(page.Items.Select(o => OrderView.Of(o, now, paybill.PaybillNumber)).ToList(), page.Page, page.Size, page.TotalItems);
+        return new PagedResult<OrderView>(page.Items.Select(o => OrderView.Of(o, now, provider)).ToList(), page.Page, page.Size, page.TotalItems);
     }
 }
 
 public sealed record GetOrder(Guid Id) : IQuery<OrderView>;
 
-internal sealed class GetOrderHandler(IOrderReader reader, IPaybillSettings paybill, IClock clock) : IQueryHandler<GetOrder, OrderView>
+internal sealed class GetOrderHandler(IOrderReader reader, IPaymentProvider provider, IClock clock) : IQueryHandler<GetOrder, OrderView>
 {
     public async Task<Result<OrderView>> Handle(GetOrder query, CancellationToken cancellationToken) =>
-        await reader.FindAsync(query.Id, cancellationToken) is { } o ? OrderView.Of(o, clock.UtcNow, paybill.PaybillNumber) : OrderErrors.NotFound;
+        await reader.FindAsync(query.Id, cancellationToken) is { } o ? OrderView.Of(o, clock.UtcNow, provider) : OrderErrors.NotFound;
 }

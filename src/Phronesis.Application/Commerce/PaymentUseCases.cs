@@ -77,7 +77,8 @@ public sealed record SubmitPayment(Guid OrderId, string Code, decimal Amount, st
     : ICommand<PaymentSubmissionView>;
 
 internal sealed class SubmitPaymentHandler(
-    IOrderRepository orders, IPaymentSubmissionRepository payments, IFileStorage storage, IAuditTrail audit, ICurrentUser user, IClock clock)
+    IOrderRepository orders, IPaymentSubmissionRepository payments, IPaymentProvider provider, IFileStorage storage, IAuditTrail audit,
+    ICurrentUser user, IClock clock)
     : ICommandHandler<SubmitPayment, PaymentSubmissionView>
 {
     public async Task<Result<PaymentSubmissionView>> Handle(SubmitPayment command, CancellationToken cancellationToken)
@@ -86,6 +87,11 @@ internal sealed class SubmitPaymentHandler(
         if (await orders.FindAsync(command.OrderId, cancellationToken) is not { } order || (order.PayerId != me && order.ForUserId != me))
         {
             return OrderErrors.NotFound;
+        }
+
+        if (!provider.TakesReportedPayments)
+        {
+            return PaymentProviderErrors.ReportsNotTaken;
         }
 
         if (PaymentSubmission.NormalizeCode(command.Code) is { } code && await payments.HoldingCodeAsync(code, cancellationToken) is { } holder)

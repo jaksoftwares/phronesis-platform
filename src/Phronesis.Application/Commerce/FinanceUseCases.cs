@@ -66,8 +66,8 @@ internal sealed class ListPaymentsHandler(IPaymentsToCheck queue, IClock clock) 
 public sealed record ConfirmPayment(Guid Id, decimal? Amount, string? DifferenceReason) : ICommand<OrderView>;
 
 internal sealed class ConfirmPaymentHandler(
-    IPaymentSubmissionRepository payments, IOrderRepository orders, IOrderReader reader, ISubscriptionRepository subscriptions, EntitlementLedger ledger,
-    People.ITeacherRepository teachers, IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    IPaymentSubmissionRepository payments, IOrderRepository orders, IOrderReader reader, PaymentSettlement settlement, IPaymentProvider provider,
+    IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<ConfirmPayment, OrderView>
 {
     public async Task<Result<OrderView>> Handle(ConfirmPayment command, CancellationToken cancellationToken)
@@ -86,57 +86,19 @@ internal sealed class ConfirmPaymentHandler(
 
         var now = clock.UtcNow;
         var amount = command.Amount ?? payment.Amount;
-        var confirmed = payment.Confirm(amount, me, now);
-        if (confirmed.IsFailure)
-        {
-            return confirmed.Error;
-        }
-
         var before = new { order.Status, order.AmountPaid };
-        var recorded = order.RecordPayment(
-            amount, command.DifferenceReason, await payments.OthersPendingAsync(order.Id, payment.Id, cancellationToken), now, paybill.InvoiceValidity);
-        if (recorded.IsFailure)
+        var settled = await settlement.ConfirmAsync(payment, order, amount, command.DifferenceReason, me, now, cancellationToken);
+        if (settled.IsFailure)
         {
-            return recorded.Error;
-        }
-
-        var started = new List<object>();
-        if (recorded.Value)
-        {
-            foreach (var item in order.Items.Where(i => i.Type == OrderItemType.Plan))
-            {
-                var startsAt = await subscriptions.RunsUntilAsync(order.ForUserId, item.ReferenceId, now, cancellationToken) ?? now;
-                var subscription = Subscription.Start(order.ForUserId, item, order.Id, startsAt);
-                subscriptions.Add(subscription);
-                foreach (var grant in item.Grants ?? [])
-                {
-                    var granted = ledger.Grant(
-                        order.ForUserId, grant.Key, grant.Quantity, grant.Grades, subscription.StartsAt, subscription.EndsAt,
-                        EntitlementSource.Subscription, subscription.Id, null, null);
-                    if (granted.IsFailure)
-                    {
-                        return granted.Error;
-                    }
-                }
-
-                started.Add(new { subscription.Id, subscription.PlanCode, subscription.StartsAt, subscription.EndsAt });
-            }
-
-            // The onboarding fee completes a teacher's onboarding (P7.7): Active at once if the agreement is accepted.
-            if (order.Items.Any(i => i.Type == OrderItemType.Fee && i.Code == Fee.CodeOf(FeeKind.TeacherOnboarding))
-                && await teachers.FindProfileByUserAsync(order.ForUserId, cancellationToken) is { } teacher)
-            {
-                teacher.RecordOnboardingFee(now);
-                started.Add(new { Teacher = teacher.UserId, teacher.Status });
-            }
+            return settled.Error;
         }
 
         audit.Record("payments.confirm", nameof(PaymentSubmission), payment.Id.ToString(), before, new
         {
-            order.Reference, payment.Code, Amount = amount, order.Status, order.AmountPaid, order.SettlementNote, Activated = started,
+            order.Reference, payment.Code, Amount = amount, order.Status, order.AmountPaid, order.SettlementNote, Activated = settled.Value,
         });
         await unitOfWork.FlushAsync(cancellationToken);
-        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, paybill.PaybillNumber);
+        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, provider);
     }
 }
 
@@ -145,7 +107,7 @@ internal sealed class ConfirmPaymentHandler(
 public sealed record RejectPayment(Guid Id, string Reason) : ICommand<OrderView>;
 
 internal sealed class RejectPaymentHandler(
-    IPaymentSubmissionRepository payments, IOrderRepository orders, IOrderReader reader, IPaybillSettings paybill, IUnitOfWork unitOfWork,
+    IPaymentSubmissionRepository payments, IOrderRepository orders, IOrderReader reader, IPaymentProvider provider, IUnitOfWork unitOfWork,
     IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<RejectPayment, OrderView>
 {
@@ -173,7 +135,7 @@ internal sealed class RejectPaymentHandler(
         order.PaymentRejected(await payments.OthersPendingAsync(order.Id, payment.Id, cancellationToken), now);
         audit.Record("payments.reject", nameof(PaymentSubmission), payment.Id.ToString(), null, new { order.Reference, payment.Code, payment.RejectionReason, order.Status });
         await unitOfWork.FlushAsync(cancellationToken);
-        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, paybill.PaybillNumber);
+        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, provider);
     }
 }
 
@@ -206,7 +168,7 @@ internal sealed class RemindOverduePaymentsHandler(IPaymentSubmissionRepository 
 public sealed record GetReceiptPdf(Guid OrderId) : IQuery<InvoicePdf>;
 
 internal sealed class GetReceiptPdfHandler(
-    IOrderReader reader, IPaymentSubmissionRepository payments, IPaybillSettings paybill, IInvoicePdf pdf, ICurrentUser user, IClock clock)
+    IOrderReader reader, IPaymentSubmissionRepository payments, IPaymentProvider provider, IInvoicePdf pdf, ICurrentUser user, IClock clock)
     : IQueryHandler<GetReceiptPdf, InvoicePdf>
 {
     private static readonly Error NoReceipt = Error.NotFound("commerce.no_receipt", "There is a receipt once the order is paid.");
@@ -226,7 +188,7 @@ internal sealed class GetReceiptPdfHandler(
         }
 
         var now = clock.UtcNow;
-        var view = OrderView.Of(o, now, paybill.PaybillNumber);
+        var view = OrderView.Of(o, now, provider);
         var confirmed = (await payments.ForOrderAsync(o.Order.Id, cancellationToken))
             .Where(p => p.Status == PaymentSubmissionStatus.Confirmed).OrderBy(p => p.PaidAt).Select(PaymentSubmissionView.Of).ToList();
         return new InvoicePdf(pdf.Render(new InvoiceDocument(view, o.Payer.Email, now, Receipt: true, confirmed)), $"Phronesis receipt {view.Reference}.pdf");

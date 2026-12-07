@@ -1,11 +1,11 @@
 {
-  "overallPercent": 58.5,
+  "overallPercent": 59.2,
   "totalWeeks": 44,
   "totals": {
-    "done": 107,
+    "done": 108,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 46
+    "todo": 45
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 8,
+        "done": 9,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 12
+        "todo": 11
       },
       "total": 20,
-      "percent": 40,
+      "percent": 45,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -733,7 +733,7 @@
         {
           "id": "P7.9",
           "title": "`IPaymentProvider` abstraction with `ManualPaybillProvider`; contract tests ready for Daraja later.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.10",

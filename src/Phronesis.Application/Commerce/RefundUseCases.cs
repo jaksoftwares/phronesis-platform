@@ -41,7 +41,7 @@ public sealed record RecordRefund(Guid OrderId, decimal Amount, string Reason, s
 
 internal sealed class RecordRefundHandler(
     IOrderRepository orders, IOrderReader reader, IRefundRepository refunds, ISubscriptionRepository subscriptions, EntitlementLedger ledger,
-    IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    IPaymentProvider provider, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<RecordRefund, OrderView>
 {
     public async Task<Result<OrderView>> Handle(RecordRefund command, CancellationToken cancellationToken)
@@ -96,7 +96,7 @@ internal sealed class RecordRefundHandler(
             order.Reference, refund.Amount, refund.Code, refund.RefundedAt, refund.Reason, order.AmountRefunded, EndedSubscriptions = ended,
         });
         await unitOfWork.FlushAsync(cancellationToken);
-        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, paybill.PaybillNumber);
+        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, provider);
     }
 }
 

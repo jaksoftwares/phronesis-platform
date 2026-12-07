@@ -106,14 +106,14 @@ public sealed record PayOnboardingFee : ICommand<OrderView>;
 
 internal sealed class PayOnboardingFeeHandler(
     IFeeRepository fees, OnboardingFees onboarding, ITeacherRepository teachers, IOrderRepository orders, IOrderReader reader,
-    IPaybillSettings paybill, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    IPaybillSettings paybill, IPaymentProvider provider, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<PayOnboardingFee, OrderView>
 {
     public async Task<Result<OrderView>> Handle(PayOnboardingFee command, CancellationToken cancellationToken)
     {
         var me = user.RequiredUserId;
         var now = clock.UtcNow;
-        if (paybill.PaybillNumber is null)
+        if (!provider.IsAvailable)
         {
             return OrderErrors.PaybillNotSet;
         }
@@ -130,13 +130,13 @@ internal sealed class PayOnboardingFeeHandler(
 
         if (await onboarding.OpenOrderAsync(fee, me, cancellationToken) is { } open)
         {
-            return OrderView.Of((await reader.FindAsync(open.Id, cancellationToken))!, now, paybill.PaybillNumber);
+            return OrderView.Of((await reader.FindAsync(open.Id, cancellationToken))!, now, provider);
         }
 
         var order = Order.ForFee(fee, me, await orders.NextInvoiceNumberAsync(cancellationToken), now, paybill.InvoiceValidity);
         orders.Add(order);
         audit.Record("orders.place", nameof(Order), order.Id.ToString(), after: new { order.Reference, Fee = fee.Kind, order.Total, order.DueAt });
         await unitOfWork.FlushAsync(cancellationToken);
-        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, paybill.PaybillNumber);
+        return OrderView.Of((await reader.FindAsync(order.Id, cancellationToken))!, now, provider);
     }
 }
