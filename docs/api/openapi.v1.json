@@ -21188,6 +21188,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "holderName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

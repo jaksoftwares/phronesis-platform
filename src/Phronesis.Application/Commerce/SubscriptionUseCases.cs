@@ -18,9 +18,9 @@ public enum SubscriptionState
 
 public sealed record SubscriptionView(
     Guid Id, Guid UserId, Guid PlanId, string PlanCode, string PlanName, Guid OrderId, DateTimeOffset StartsAt, DateTimeOffset EndsAt,
-    SubscriptionState State, string? Reason, DateTimeOffset? ChangedAt)
+    SubscriptionState State, string? Reason, DateTimeOffset? ChangedAt, string? HolderName = null)
 {
-    public static SubscriptionView Of(Subscription s, DateTimeOffset now) => new(
+    public static SubscriptionView Of(Subscription s, DateTimeOffset now, string? holderName = null) => new(
         s.Id, s.UserId, s.PlanId, s.PlanCode, s.PlanName, s.OrderId, s.StartsAt, s.EndsAt,
         s.Status switch
         {
@@ -30,7 +30,7 @@ public sealed record SubscriptionView(
             _ when now < s.StartsAt => SubscriptionState.Scheduled,
             _ => SubscriptionState.Running,
         },
-        s.Reason, s.ChangedAt);
+        s.Reason, s.ChangedAt, holderName);
 }
 
 public static class SubscriptionErrors
@@ -43,6 +43,7 @@ public static class SubscriptionErrors
 
 // ---------------------------------------------------------------- viewing
 
+/// <summary>Your plans, and those you paid for (a guardian's learners), with who holds each.</summary>
 public sealed record GetMySubscriptions : IQuery<IReadOnlyList<SubscriptionView>>;
 
 internal sealed class GetMySubscriptionsHandler(ISubscriptionRepository subscriptions, ICurrentUser user, IClock clock)
@@ -50,7 +51,8 @@ internal sealed class GetMySubscriptionsHandler(ISubscriptionRepository subscrip
 {
     public async Task<Result<IReadOnlyList<SubscriptionView>>> Handle(GetMySubscriptions query, CancellationToken cancellationToken) =>
         Result.Success<IReadOnlyList<SubscriptionView>>(
-            (await subscriptions.ForUserAsync(user.RequiredUserId, cancellationToken)).Select(s => SubscriptionView.Of(s, clock.UtcNow)).ToList());
+            (await subscriptions.HeldOrPaidForAsync(user.RequiredUserId, cancellationToken))
+                .Select(h => SubscriptionView.Of(h.Subscription, clock.UtcNow, h.HolderName)).ToList());
 }
 
 public sealed record ListUserSubscriptions(Guid UserId) : IQuery<IReadOnlyList<SubscriptionView>>;

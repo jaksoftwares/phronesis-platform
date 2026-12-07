@@ -99,6 +99,8 @@ public sealed class SubscriptionTests(IdentityFactory factory) : IClassFixture<I
         var mine = (await Body(await learner.GetAsync("/api/v1/me/subscriptions", Ct))).EnumerateArray().Single();
         (mine.GetProperty("state").GetString(), mine.GetProperty("planName").GetString()).ShouldBe(("Running", "Monthly"));
         (await PremiumAsync(learner)).ShouldBe("Active");
+        var paidFor = (await Body(await guardian.GetAsync("/api/v1/me/subscriptions", Ct))).EnumerateArray().Single();
+        (paidFor.GetProperty("id").GetGuid(), paidFor.GetProperty("holderName").GetString()).ShouldBe((id, learnerUser.DisplayName), "the guardian sees what they paid for");
 
         var (staff, _) = await factory.SignInAsAsync(Roles.FinanceAdmin);
         var suspended = await Body(await staff.PostAsJsonAsync($"{Admin}/{id}/suspend", new { reason = "Chargeback under review." }, Ct));

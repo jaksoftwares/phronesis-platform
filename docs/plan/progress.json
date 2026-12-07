@@ -1,11 +1,11 @@
 {
-  "overallPercent": 59.2,
+  "overallPercent": 59.9,
   "totalWeeks": 44,
   "totals": {
-    "done": 108,
+    "done": 109,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 45
+    "todo": 44
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 9,
+        "done": 10,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 11
+        "todo": 10
       },
       "total": 20,
-      "percent": 45,
+      "percent": 50,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -738,7 +738,7 @@
         {
           "id": "P7.10",
           "title": "Frontend: pricing/plan selection, checkout with Paybill instructions, payment confirmation form, payment status and history, receipts; guardian paying for linked learners; Staff Console → Finance (queue, payment detail, invoices, refunds, reconciliation, reports).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.11",

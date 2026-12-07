@@ -17,6 +17,9 @@ public interface ISubscriptionRepository
     /// <summary>Every subscription the person held, newest first.</summary>
     Task<IReadOnlyList<Subscription>> ForUserAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Subscriptions the person holds or paid for, with the holder's name, newest first.</summary>
+    Task<IReadOnlyList<(Subscription Subscription, string HolderName)>> HeldOrPaidForAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Active or suspended subscriptions past their end, oldest first.</summary>
     Task<IReadOnlyList<Subscription>> DueToEndAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken);
 

@@ -346,7 +346,7 @@ How it is enforced:
 - [x] P7.7 Teacher onboarding fee and licence through the same flow; activates Teacher status `Active` (completes Phase 3's pending step).
 - [x] P7.8 Refunds (recorded, audited, entitlement effects) and reconciliation report against Paybill statements; exports (CSV).
 - [x] P7.9 `IPaymentProvider` abstraction with `ManualPaybillProvider`; contract tests ready for Daraja later.
-- [ ] P7.10 Frontend: pricing/plan selection, checkout with Paybill instructions, payment confirmation form, payment status and history, receipts; guardian paying for linked learners; Staff Console → Finance (queue, payment detail, invoices, refunds, reconciliation, reports).
+- [x] P7.10 Frontend: pricing/plan selection, checkout with Paybill instructions, payment confirmation form, payment status and history, receipts; guardian paying for linked learners; Staff Console → Finance (queue, payment detail, invoices, refunds, reconciliation, reports).
 
 **Part B — Exam Papers Store & marking schemes (weeks 5–6) · M37**
 - [ ] P7.11 Store catalogue: store products over exam-paper resources (single paper, subject bundle, grade/term bundle, "full set" bundle); price in KES per product (O-15); publish/unpublish; featured and new; product pages with a **free preview** (cover page and instructions only, watermarked).

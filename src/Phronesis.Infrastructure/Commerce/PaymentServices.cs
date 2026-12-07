@@ -56,6 +56,16 @@ internal sealed class EfSubscriptionRepository(PhronesisDbContext db) : ISubscri
     public async Task<IReadOnlyList<Subscription>> ForUserAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.Set<Subscription>().Where(s => s.UserId == userId).OrderByDescending(s => s.StartsAt).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<(Subscription Subscription, string HolderName)>> HeldOrPaidForAsync(Guid userId, CancellationToken cancellationToken) =>
+        (await (from s in db.Set<Subscription>().AsNoTracking()
+                join o in db.Set<Order>().AsNoTracking() on s.OrderId equals o.Id
+                join u in db.Set<User>().AsNoTracking() on s.UserId equals u.Id
+                where s.UserId == userId || o.PayerId == userId
+                orderby s.StartsAt descending
+                select new { Subscription = s, u.DisplayName })
+            .Take(200).ToListAsync(cancellationToken))
+        .Select(r => (r.Subscription, r.DisplayName)).ToList();
+
     public async Task<IReadOnlyList<Subscription>> DueToEndAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken) =>
         await db.Set<Subscription>()
             .Where(s => (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Suspended) && s.EndsAt <= at)
