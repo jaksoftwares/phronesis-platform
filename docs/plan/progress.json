@@ -1,11 +1,11 @@
 {
-  "overallPercent": 61.9,
+  "overallPercent": 62.6,
   "totalWeeks": 44,
   "totals": {
-    "done": 112,
+    "done": 113,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 41
+    "todo": 40
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 13,
+        "done": 14,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 7
+        "todo": 6
       },
       "total": 20,
-      "percent": 65,
+      "percent": 70,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -758,7 +758,7 @@
         {
           "id": "P7.14",
           "title": "Payment through the Part A manual Paybill flow. On confirmation, an item-level entitlement (`store.paper:{id}`) is granted to the buyer and receipt sent.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.15",

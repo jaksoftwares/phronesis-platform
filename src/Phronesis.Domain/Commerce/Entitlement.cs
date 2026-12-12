@@ -80,7 +80,9 @@ public sealed class Entitlement : AggregateRoot
         EntitlementSource source, Guid? sourceId, string? reason, Guid? grantedBy)
     {
         var errors = new Dictionary<string, string[]>();
-        if (!EntitlementCatalogue.Kinds.TryGetValue(key ?? string.Empty, out var kind))
+        var known = EntitlementCatalogue.KindOf(key);
+        var kind = known.GetValueOrDefault();
+        if (known is null)
         {
             errors["key"] = ["That isn't something that can be granted."];
         }

@@ -49,6 +49,27 @@ public static class EntitlementCatalogue
             [GroupClasses] = (PlanAudience.Learner, false, false),
             [TeacherArena] = (PlanAudience.Teacher, false, false),
         };
+
+    /// <summary>
+    /// One exam paper bought from the store (P7.14): <c>store.paper:{paper id}</c>, held for good unless refunded.
+    /// Sold item by item, never by plans, so it is not in <see cref="Kinds"/>.
+    /// </summary>
+    public const string StorePaperPrefix = "store.paper:";
+
+    public static string StorePaper(Guid paperId) => StorePaperPrefix + paperId.ToString("D");
+
+    /// <summary>The paper a <c>store.paper:</c> key opens, or null for any other key.</summary>
+    public static Guid? StorePaperOf(string? key) =>
+        key is not null && key.StartsWith(StorePaperPrefix, StringComparison.Ordinal)
+        && Guid.TryParseExact(key.AsSpan(StorePaperPrefix.Length), "D", out var id) && id != Guid.Empty
+            ? id
+            : null;
+
+    /// <summary>What can be granted under <paramref name="key"/>: a plan key, or a purchased paper (any audience, uncounted).</summary>
+    public static (PlanAudience Audience, bool Counted, bool GradeScoped)? KindOf(string? key) =>
+        Kinds.TryGetValue(key ?? string.Empty, out var kind) ? kind
+        : StorePaperOf(key) is not null ? (PlanAudience.Learner, false, false)
+        : null;
 }
 
 /// <summary>One thing a plan grants. <paramref name="Quantity"/> is for counted grants (credits); <paramref name="Grades"/> narrows premium content.</summary>

@@ -87,4 +87,24 @@ public sealed class StoreCartTests
         Should.Throw<ArgumentException>(() => Order.ForStoreProducts([draft], payer, payer, 1, Now, TimeSpan.FromDays(1)));
         Should.Throw<ArgumentException>(() => Order.ForStoreProducts([on, on], payer, payer, 1, Now, TimeSpan.FromDays(1)));
     }
+
+    [Fact]
+    public void A_purchased_paper_is_its_own_entitlement_held_for_good()
+    {
+        var paper = Guid.CreateVersion7();
+        var key = EntitlementCatalogue.StorePaper(paper);
+
+        EntitlementCatalogue.StorePaperOf(key).ShouldBe(paper);
+        EntitlementCatalogue.StorePaperOf("store.paper:not-a-guid").ShouldBeNull();
+        EntitlementCatalogue.StorePaperOf(EntitlementCatalogue.ContentPremium).ShouldBeNull();
+
+        var held = Entitlement.Grant(Guid.CreateVersion7(), key, null, null, Now, null, EntitlementSource.Purchase, Guid.CreateVersion7(), null, null).Value;
+        (held.Quantity, held.Grades, held.EndsAt, held.IsActiveAt(Now.AddYears(5))).ShouldBe((null, null, null, true));
+        Entitlement.Grant(Guid.CreateVersion7(), key, null, [8], Now, null, EntitlementSource.Purchase, null, null, null).IsFailure.ShouldBeTrue();
+        Entitlement.Grant(Guid.CreateVersion7(), "store.paper:x", null, null, Now, null, EntitlementSource.Purchase, null, null, null).IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Plans_cannot_grant_store_papers() =>
+        EntitlementCatalogue.Kinds.ContainsKey(EntitlementCatalogue.StorePaper(Guid.CreateVersion7())).ShouldBeFalse();
 }

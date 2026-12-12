@@ -214,6 +214,15 @@ internal sealed class RazorCommerceEmails(IEmailRenderer renderer, IEmailSender 
             "If you did pay, check the code and amount on your M-PESA message and report it again. Contact support if you need help.",
             "See your order", MyOrder(orderId), cancellationToken);
 
+    public Task SendPapersReadyAsync(EmailAddress to, string reference, IReadOnlyList<string> products, bool boughtForThem, CancellationToken cancellationToken) =>
+        NoticeAsync(
+            to, "Your papers are ready",
+            boughtForThem
+                ? $"Exam papers bought for you on invoice {reference} are ready in your purchases."
+                : $"Your payment for invoice {reference} is confirmed and your exam papers are ready in your purchases.",
+            "Bought:", string.Join('\n', products),
+            "Each copy you download carries your name and order number.", "Open your purchases", $"{web.Value.BaseUrl}/account/purchases", cancellationToken);
+
     public Task SendRefundAsync(EmailAddress to, string reference, decimal amount, string code, string reason, Guid orderId, CancellationToken cancellationToken) =>
         NoticeAsync(
             to, $"Refund for {reference}",

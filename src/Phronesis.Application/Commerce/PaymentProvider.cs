@@ -69,8 +69,8 @@ public static class PaymentProviderErrors
 /// <summary>
 /// What happens when a payment is confirmed, whoever confirms it: finance after checking the statement (P7.5), or
 /// later a provider's verified notice. Records it on the order and, once the order is paid, starts the plans bought
-/// as subscriptions with their entitlements and completes a teacher's onboarding fee, all in the caller's
-/// transaction. Returns what was activated, for the audit trail.
+/// as subscriptions with their entitlements, grants each store paper bought (P7.14) and completes a teacher's
+/// onboarding fee, all in the caller's transaction. Returns what was activated, for the audit trail.
 /// </summary>
 public sealed class PaymentSettlement(
     IPaymentSubmissionRepository payments, ISubscriptionRepository subscriptions, EntitlementLedger ledger, People.ITeacherRepository teachers,
@@ -121,6 +121,28 @@ public sealed class PaymentSettlement(
             }
 
             started.Add(new { subscription.Id, subscription.PlanCode, subscription.StartsAt, subscription.EndsAt });
+        }
+
+        // Store papers are held for good (unless refunded) by the learner they were bought for and, when a guardian
+        // paid, by the guardian too: the papers appear in both libraries (decisions §6.7).
+        var holders = order.PayerId == order.ForUserId ? [order.ForUserId] : new[] { order.ForUserId, order.PayerId };
+        var papers = order.Items.Where(i => i.Type == OrderItemType.StoreProduct).SelectMany(i => i.PaperIds ?? []).Distinct().ToList();
+        foreach (var holder in holders)
+        {
+            foreach (var paper in papers)
+            {
+                var granted = ledger.Grant(
+                    holder, EntitlementCatalogue.StorePaper(paper), null, null, now, null, EntitlementSource.Purchase, order.Id, null, null);
+                if (granted.IsFailure)
+                {
+                    return granted.Error;
+                }
+            }
+        }
+
+        if (papers.Count > 0)
+        {
+            started.Add(new { Papers = papers, Holders = holders });
         }
 
         // The onboarding fee completes a teacher's onboarding (P7.7): Active at once if the agreement is accepted.

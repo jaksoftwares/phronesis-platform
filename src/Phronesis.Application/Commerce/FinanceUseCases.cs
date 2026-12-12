@@ -235,6 +235,35 @@ internal sealed class TellPayerAboutPayment(
             : null;
 }
 
+/// <summary>
+/// Once a store order is paid, tells whoever now holds its papers that they are ready: the buyer, and the learner they
+/// were bought for. The payment-confirmed email (with the receipt) goes to the payer separately.
+/// </summary>
+internal sealed class TellBuyersPapersReady(IPaymentSubmissionRepository payments, IOrderReader orders, ICommerceEmails emails)
+    : IDomainEventHandler<PaymentConfirmed>
+{
+    public async Task Handle(PaymentConfirmed domainEvent, CancellationToken cancellationToken)
+    {
+        if (await payments.FindAsync(domainEvent.SubmissionId, cancellationToken) is not { } payment
+            || await orders.FindAsync(payment.OrderId, cancellationToken) is not { Order.Status: OrderStatus.Paid } o)
+        {
+            return;
+        }
+
+        var products = o.Order.Items.Where(i => i.Type == OrderItemType.StoreProduct).Select(i => i.Description).ToList();
+        if (products.Count == 0)
+        {
+            return;
+        }
+
+        await emails.SendPapersReadyAsync(new EmailAddress(o.Payer.Email, o.Payer.Name), o.Order.Reference, products, false, cancellationToken);
+        if (o.For.Id != o.Payer.Id)
+        {
+            await emails.SendPapersReadyAsync(new EmailAddress(o.For.Email, o.For.Name), o.Order.Reference, products, true, cancellationToken);
+        }
+    }
+}
+
 /// <summary>Reminds the people who check payments when one is overdue.</summary>
 internal sealed class TellFinancePaymentOverdue(
     IPaymentSubmissionRepository payments, IOrderReader orders, IFinanceContacts finance, ICommerceEmails emails)

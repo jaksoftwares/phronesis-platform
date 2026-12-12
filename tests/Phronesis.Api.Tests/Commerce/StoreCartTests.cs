@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,13 +9,14 @@ using Phronesis.Api.Tests.Identity;
 using Phronesis.Api.Tests.Infrastructure;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Features;
+using Phronesis.Domain.Commerce;
 using Phronesis.Domain.People;
 using Phronesis.Infrastructure.Persistence;
 using Phronesis.Infrastructure.Persistence.Seeding;
 
 namespace Phronesis.Api.Tests.Commerce;
 
-/// <summary>Buyers, the cart and checkout (P7.13): a buyer account with phone and county, one invoice per cart.</summary>
+/// <summary>Buyers, the cart and checkout (P7.13), and what a confirmed payment grants (P7.14).</summary>
 [Collection(nameof(SharedDatabase))]
 public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<IdentityFactory>, IAsyncLifetime
 {
@@ -25,6 +27,7 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
     private const string Cart = "/api/v1/me/cart";
     private const string Details = "/api/v1/me/buyer-details";
     private const string Orders = "/api/v1/me/orders";
+    private const string Payments = "/api/v1/admin/payments";
 
     private static readonly string[] AllChecks = ["CurriculumFit", "Accuracy", "Language", "Rights", "Safeguarding"];
 
@@ -210,5 +213,92 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
         {
             await SetFlagAsync("exam-store", true);
         }
+    }
+
+    private static string NewCode() => "S" + Guid.NewGuid().ToString("N")[..9].ToUpperInvariant();
+
+    /// <summary>Reports paying the order in full and has finance confirm it.</summary>
+    private async Task PayAndConfirmAsync(HttpClient payer, Guid order, decimal amount)
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent(NewCode()), "code" },
+            { new StringContent(amount.ToString(System.Globalization.CultureInfo.InvariantCulture)), "amount" },
+            { new StringContent("0712345678"), "phone" },
+            { new StringContent(DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O")), "paidAt" },
+        };
+        var payment = (await Ok(payer.PostAsync($"{Orders}/{order}/payments", form, Ct))).GetProperty("id").GetGuid();
+        var (finance, _) = await factory.SignInAsAsync(Roles.FinanceAdmin);
+        (await Ok(finance.PostAsJsonAsync($"{Payments}/{payment}/confirm", new { }, Ct))).GetProperty("status").GetString().ShouldBe("Paid");
+    }
+
+    private async Task<List<(Guid User, string Key, bool Revoked)>> GrantsAsync(Guid order)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Set<Entitlement>()
+                .Where(e => e.SourceId == order).ToListAsync(Ct))
+            .Select(e => (e.UserId, e.Key, e.RevokedAt is not null)).ToList();
+    }
+
+    private async Task<List<Guid>> PapersOfAsync(Guid product)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Set<StoreProduct>().SingleAsync(p => p.Id == product, Ct)).PaperIds.ToList();
+    }
+
+    [Fact]
+    public async Task A_confirmed_payment_gives_a_guardian_and_their_learner_each_paper_for_good_until_refunded()
+    {
+        var (_, _, _, bundle) = await CatalogueAsync();
+        var (_, learnerUser) = await factory.SignInAsAsync(Roles.Learner);
+        var (guardian, guardianUser) = await factory.SignInAsAsync(Roles.Guardian);
+        var profile = LearnerProfile.Create(learnerUser.Id, $"PH26-{RandomNumberGenerator.GetInt32(100000, 999999)}", new DateOnly(2013, 5, 4), 8, 47,
+            ["mathematics"], DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)).Value;
+        profile.ClearDomainEvents();
+        var link = GuardianLink.InviteGuardian(profile.Id, $"g{Guid.NewGuid():N}@example.test", DateTimeOffset.UtcNow);
+        link.AcceptAsGuardian(guardianUser.Id, Relationship.Mother, true, DateTimeOffset.UtcNow).IsSuccess.ShouldBeTrue();
+        link.ClearDomainEvents();
+        await InDb(db => { db.Add(profile); db.Add(link); return db.SaveChangesAsync(Ct); });
+
+        await Ok(guardian.PutAsJsonAsync(Details, new { phoneNumber = "0733 444 555", countyCode = 22 }, Ct));
+        await Ok(guardian.PostAsJsonAsync($"{Cart}/items", new { productIds = new[] { bundle } }, Ct));
+        var order = await Ok(guardian.PostAsJsonAsync($"{Cart}/checkout", new { forLearnerId = profile.Id }, Ct));
+        var orderId = order.GetProperty("id").GetGuid();
+        (await GrantsAsync(orderId)).ShouldBeEmpty("nothing is granted before the payment is confirmed");
+
+        await PayAndConfirmAsync(guardian, orderId, 400);
+
+        var papers = await PapersOfAsync(bundle);
+        var expected = from user in new[] { learnerUser.Id, guardianUser.Id } from paper in papers select (user, EntitlementCatalogue.StorePaper(paper), false);
+        (await GrantsAsync(orderId)).ShouldBe(expected, ignoreOrder: true);
+
+        await factory.DispatchOutboxAsync();
+        var reference = order.GetProperty("reference").GetString()!;
+        foreach (var email in new[] { guardianUser.Email, learnerUser.Email })
+        {
+            var ready = factory.Emails.To(email).Single(m => m.Subject == "Your papers are ready");
+            ready.HtmlBody.ShouldContain(reference);
+            ready.HtmlBody.ShouldContain("/account/purchases");
+        }
+
+        var (finance, _) = await factory.SignInAsAsync(Roles.FinanceAdmin);
+        await Ok(finance.PostAsJsonAsync($"/api/v1/admin/orders/{orderId}/refunds",
+            new { amount = 400, reason = "Bought by mistake", code = NewCode(), refundedAt = DateTimeOffset.UtcNow, endAccess = true }, Ct));
+        (await GrantsAsync(orderId)).ShouldAllBe(g => g.Revoked, "a refund that ends access takes the papers back");
+    }
+
+    [Fact]
+    public async Task A_buyer_paying_for_themselves_holds_the_papers_once_paid_in_full()
+    {
+        var (_, first, second, _) = await CatalogueAsync();
+        var (buyer, buyerUser) = await factory.SignInAsAsync(Roles.Buyer);
+        await Ok(buyer.PutAsJsonAsync(Details, new { phoneNumber = "0700111222", countyCode = 3 }, Ct));
+        await Ok(buyer.PostAsJsonAsync($"{Cart}/items", new { productIds = new[] { first, second } }, Ct));
+        var orderId = (await Ok(buyer.PostAsJsonAsync($"{Cart}/checkout", new { }, Ct))).GetProperty("id").GetGuid();
+
+        await PayAndConfirmAsync(buyer, orderId, 450);
+
+        var papers = (await PapersOfAsync(first)).Concat(await PapersOfAsync(second));
+        (await GrantsAsync(orderId)).ShouldBe(papers.Select(p => (buyerUser.Id, EntitlementCatalogue.StorePaper(p), false)), ignoreOrder: true);
     }
 }

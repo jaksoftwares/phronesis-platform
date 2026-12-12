@@ -65,7 +65,7 @@ internal sealed class EntitlementConfiguration : IEntityTypeConfiguration<Entitl
     {
         builder.ToTable("entitlements", Schemas.Commerce);
         builder.HasKey(e => e.Id);
-        builder.Property(e => e.Key).HasMaxLength(40);
+        builder.Property(e => e.Key).HasMaxLength(60);
         builder.Property(e => e.Source).HasConversion<string>().HasMaxLength(20);
         builder.Property(e => e.Reason).HasMaxLength(Entitlement.MaxReasonLength);
         builder.Property(e => e.RevokedReason).HasMaxLength(Entitlement.MaxReasonLength);

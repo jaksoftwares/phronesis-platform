@@ -41,6 +41,9 @@ public interface ICommerceEmails
 
     Task SendPaymentRejectedAsync(EmailAddress to, string reference, string code, string reason, Guid orderId, CancellationToken cancellationToken);
 
+    /// <summary>Store papers bought on an order are ready in the buyer's purchases (P7.14).</summary>
+    Task SendPapersReadyAsync(EmailAddress to, string reference, IReadOnlyList<string> products, bool boughtForThem, CancellationToken cancellationToken);
+
     Task SendRefundAsync(EmailAddress to, string reference, decimal amount, string code, string reason, Guid orderId, CancellationToken cancellationToken);
 
     /// <summary>A subscription notice to its holder or payer; the button opens <paramref name="path"/> in the web app.</summary>

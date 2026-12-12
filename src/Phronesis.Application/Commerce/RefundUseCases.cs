@@ -29,7 +29,7 @@ public static class RefundErrors
         "commerce.own_refund", "You can't record a refund on an order you or someone you paid for is on. Ask another finance admin.");
 
     public static readonly Error NoAccessToEnd = Error.Conflict(
-        "commerce.refund_no_access", "This order bought no plan, so there is no access to end. Change a teacher's standing separately if needed.");
+        "commerce.refund_no_access", "This order bought no plan or papers, so there is no access to end. Change a teacher's standing separately if needed.");
 }
 
 /// <summary>
@@ -57,7 +57,7 @@ internal sealed class RecordRefundHandler(
             return RefundErrors.OwnOrder;
         }
 
-        if (command.EndAccess && !order.Items.Any(i => i.Type == OrderItemType.Plan))
+        if (command.EndAccess && !order.Items.Any(i => i.Type is OrderItemType.Plan or OrderItemType.StoreProduct))
         {
             return RefundErrors.NoAccessToEnd;
         }
@@ -89,6 +89,9 @@ internal sealed class RecordRefundHandler(
                     ended.Add(subscription.Id);
                 }
             }
+
+            // Store papers were granted with the order as their source (P7.14).
+            await ledger.RevokeFromSourceAsync(order.Id, $"Refunded: {refund.Reason}", me, cancellationToken);
         }
 
         audit.Record("refunds.record", nameof(Order), order.Id.ToString(), new { AmountRefunded = before }, new
