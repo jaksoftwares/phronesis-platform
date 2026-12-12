@@ -64,6 +64,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] ProgressViewers = [Roles.SuperAdmin, Roles.Admin, Roles.AcademicReviewer];
     private static readonly RoleDefinition[] TeacherAssigners = [Roles.SuperAdmin, Roles.Admin];
     private static readonly RoleDefinition[] PlanManagers = [Roles.SuperAdmin, Roles.FinanceAdmin];
+    private static readonly RoleDefinition[] StoreManagers = [Roles.SuperAdmin, Roles.ContentManager];
     private static readonly RoleDefinition[] OrderViewers = [Roles.SuperAdmin, Roles.FinanceAdmin];
     private static readonly RoleDefinition[] PaymentCheckers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
@@ -203,6 +204,9 @@ public static class AuthorizationMatrix
         Public("GET", "/api/v1/library/resources/{id:guid}", $"/api/v1/library/resources/{Nobody}"),
         Public("GET", "/api/v1/library/search", "/api/v1/library/search"),
         Public("GET", "/api/v1/plans", "/api/v1/plans"),
+        Public("GET", "/api/v1/store/products", "/api/v1/store/products"),
+        Public("GET", "/api/v1/store/products/{slug}", "/api/v1/store/products/no-such-product"),
+        Public("GET", "/api/v1/store/products/{slug}/papers/{paperId:guid}/preview-link", $"/api/v1/store/products/no-such-product/papers/{Nobody}/preview-link"),
         Public("GET", "/api/v1/library/lists/{list}", "/api/v1/library/lists/Recent"),
         Public("GET", "/api/v1/library/resources/{id:guid}/file-link", $"/api/v1/library/resources/{Nobody}/file-link"),
         Public("GET", "/api/v1/files/resources/{token}", "/api/v1/files/resources/not-a-link"),
@@ -275,6 +279,16 @@ public static class AuthorizationMatrix
         Staff("PUT", "/api/v1/admin/plans/{id:guid}", $"/api/v1/admin/plans/{Nobody}", PlanManagers, body: new { name = "", price = 0, duration = "", entitlements = Array.Empty<object>(), sortOrder = 0 }),
         Staff("POST", "/api/v1/admin/plans/{id:guid}/offer", $"/api/v1/admin/plans/{Nobody}/offer", PlanManagers),
         Staff("POST", "/api/v1/admin/plans/{id:guid}/withdraw", $"/api/v1/admin/plans/{Nobody}/withdraw", PlanManagers),
+        Staff("GET", "/api/v1/admin/store/products", "/api/v1/admin/store/products", StoreManagers),
+        Staff("POST", "/api/v1/admin/store/products", "/api/v1/admin/store/products", StoreManagers, body: new { title = "", kind = "Paper", paperIds = Array.Empty<Guid>(), price = 0 }),
+        Staff("GET", "/api/v1/admin/store/products/{id:guid}", $"/api/v1/admin/store/products/{Nobody}", StoreManagers),
+        Staff("PUT", "/api/v1/admin/store/products/{id:guid}", $"/api/v1/admin/store/products/{Nobody}", StoreManagers, body: new { title = "", kind = "Paper", paperIds = Array.Empty<Guid>(), price = 0 }),
+        Staff("POST", "/api/v1/admin/store/products/{id:guid}/list", $"/api/v1/admin/store/products/{Nobody}/list", StoreManagers),
+        Staff("POST", "/api/v1/admin/store/products/{id:guid}/unlist", $"/api/v1/admin/store/products/{Nobody}/unlist", StoreManagers),
+        Staff("POST", "/api/v1/admin/store/products/{id:guid}/retire", $"/api/v1/admin/store/products/{Nobody}/retire", StoreManagers),
+        Staff("POST", "/api/v1/admin/store/products/{id:guid}/feature", $"/api/v1/admin/store/products/{Nobody}/feature", StoreManagers),
+        Staff("POST", "/api/v1/admin/store/products/{id:guid}/unfeature", $"/api/v1/admin/store/products/{Nobody}/unfeature", StoreManagers),
+        Staff("GET", "/api/v1/admin/store/papers", "/api/v1/admin/store/papers", StoreManagers),
         SignedIn("GET", "/api/v1/me/entitlements"),
         SignedIn("POST", "/api/v1/me/orders/", "/api/v1/me/orders", body: new { planId = Guid.Empty }),
         SignedIn("GET", "/api/v1/me/orders/", "/api/v1/me/orders"),

@@ -349,7 +349,7 @@ How it is enforced:
 - [x] P7.10 Frontend: pricing/plan selection, checkout with Paybill instructions, payment confirmation form, payment status and history, receipts; guardian paying for linked learners; Staff Console → Finance (queue, payment detail, invoices, refunds, reconciliation, reports).
 
 **Part B — Exam Papers Store & marking schemes (weeks 5–6) · M37**
-- [ ] P7.11 Store catalogue: store products over exam-paper resources (single paper, subject bundle, grade/term bundle, "full set" bundle); price in KES per product (O-15); publish/unpublish; featured and new; product pages with a **free preview** (cover page and instructions only, watermarked).
+- [x] P7.11 Store catalogue: store products over exam-paper resources (single paper, subject bundle, grade/term bundle, "full set" bundle); price in KES per product (O-15); publish/unpublish; featured and new; product pages with a **free preview** (cover page and instructions only, watermarked).
 - [ ] P7.12 Store search and filters: grade, subject, exam type, year, term; sort by newest/popular; SEO-friendly public pages (server-rendered, structured data).
 - [ ] P7.13 Buyers: learners, guardians, teachers and members of the public. Checkout requires a verified **buyer account** (lightweight: name, email, phone, county), per O-17. Cart with several papers and bundles; one invoice per order.
 - [ ] P7.14 Payment through the Part A manual Paybill flow. On confirmation, an item-level entitlement (`store.paper:{id}`) is granted to the buyer and receipt sent.

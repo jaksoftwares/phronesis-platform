@@ -72,7 +72,7 @@ public static class Roles
         "Curriculum taxonomy, content authoring and the publishing schedule.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Content.Manage, Authorization.Permissions.Curriculum.Manage]);
+        [Authorization.Permissions.Content.Manage, Authorization.Permissions.Curriculum.Manage, Authorization.Permissions.Store.Manage]);
 
     public static readonly RoleDefinition SupportAgent = new(
         "support_agent",

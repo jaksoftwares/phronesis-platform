@@ -87,6 +87,12 @@ public static class Permissions
         public const string View = "finance.reports";
     }
 
+    public static class Store
+    {
+        [Description("Set up the exam papers store: products and bundles over papers that may be sold, prices and sales, listing, unlisting, retiring and featuring.")]
+        public const string Manage = "store.manage";
+    }
+
     public static class Subscriptions
     {
         [Description("See people's subscriptions; suspend, resume or cancel one with a reason (access follows at once). Never your own.")]

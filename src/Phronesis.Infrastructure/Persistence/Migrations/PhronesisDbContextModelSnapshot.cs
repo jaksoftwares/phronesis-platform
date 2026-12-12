@@ -1490,6 +1490,106 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("refunds", "commerce");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Commerce.StoreProduct", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Facets")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("facets");
+
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_featured");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("ListedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("listed_at");
+
+                    b.Property<string>("PaperIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("paper_ids");
+
+                    b.Property<int>("PreviewPages")
+                        .HasColumnType("integer")
+                        .HasColumnName("preview_pages");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("price");
+
+                    b.Property<DateTimeOffset?>("RetiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retired_at");
+
+                    b.Property<DateTimeOffset?>("SaleEndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sale_ends_at");
+
+                    b.Property<decimal?>("SalePrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("sale_price");
+
+                    b.Property<DateTimeOffset?>("SaleStartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sale_starts_at");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("slug");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_products");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_products_slug");
+
+                    b.HasIndex("Status", "IsFeatured", "ListedAt")
+                        .HasDatabaseName("ix_products_status_is_featured_listed_at");
+
+                    b.ToTable("products", "store");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Commerce.Subscription", b =>
                 {
                     b.Property<Guid>("Id")

@@ -69,6 +69,8 @@ public static class DependencyInjection
         services.AddOptions<Commerce.CommerceOptions>().BindConfiguration(Commerce.CommerceOptions.Section).ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<Application.Commerce.IPaybillSettings, Commerce.PaybillSettings>();
         services.AddSingleton<Application.Commerce.IPaymentProvider, Commerce.ManualPaybillProvider>();
+        services.AddScoped<Application.Commerce.IStoreProductRepository, Commerce.EfStoreProductRepository>();
+        services.AddScoped<Application.Commerce.IStorePapers, Commerce.EfStorePapers>();
         services.AddScoped<Application.Commerce.IOrderRepository, Commerce.EfOrderRepository>();
         services.AddScoped<Application.Commerce.IOrderReader, Commerce.EfOrderReader>();
         services.AddSingleton<Application.Commerce.IInvoicePdf, Commerce.PdfSharpInvoices>();
