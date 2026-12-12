@@ -1564,6 +1564,62 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("carts", "store");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Commerce.StoreDownload", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ip_address");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("mode");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("PaperId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paper_id");
+
+                    b.Property<Guid>("PurchaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_downloads");
+
+                    b.HasIndex("PaperId", "At")
+                        .HasDatabaseName("ix_downloads_paper_id_at");
+
+                    b.HasIndex("PurchaseId", "Mode")
+                        .HasDatabaseName("ix_downloads_purchase_id_mode");
+
+                    b.HasIndex("UserId", "At")
+                        .HasDatabaseName("ix_downloads_user_id_at");
+
+                    b.ToTable("downloads", "store");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Commerce.StorePreviewOpen", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1615,6 +1671,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<int>("DownloadLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("download_limit");
+
                     b.PrimitiveCollection<string[]>("ExamKinds")
                         .IsRequired()
                         .HasColumnType("text[]")
@@ -1634,6 +1694,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("kind");
+
+                    b.Property<int>("LinkMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("link_minutes");
 
                     b.Property<DateTimeOffset?>("ListedAt")
                         .HasColumnType("timestamp with time zone")

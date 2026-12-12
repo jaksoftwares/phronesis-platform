@@ -10,8 +10,11 @@ namespace Phronesis.Application.Content;
 /// <summary>
 /// What a signed file link allows: one version of one resource's document, in one mode, for one viewer (or
 /// nobody signed in), until it expires. The link is the permission; it is checked again by its signature only.
+/// A link to a paper bought from the store names the purchase (<paramref name="PurchaseId"/>, the entitlement) and
+/// opens only through the purchases route, which personalises the copy and counts downloads (P7.15).
 /// </summary>
-public sealed record FileTicket(Guid ResourceId, int Version, Guid? UserId, FileAccessMode Mode, int? Pages, DateTimeOffset ExpiresAt);
+public sealed record FileTicket(
+    Guid ResourceId, int Version, Guid? UserId, FileAccessMode Mode, int? Pages, DateTimeOffset ExpiresAt, Guid? PurchaseId = null);
 
 /// <summary>Signs and verifies file links, so files are reachable only through a link the API issued moments ago.</summary>
 public interface IFileLinkSigner
@@ -265,7 +268,7 @@ internal sealed class OpenResourceFileHandler(
     {
         var now = clock.UtcNow;
         var ticket = signer.Verify(command.Token, now);
-        if (ticket is null)
+        if (ticket is null || ticket.PurchaseId is not null)
         {
             return ResourceFileErrors.LinkExpired;
         }

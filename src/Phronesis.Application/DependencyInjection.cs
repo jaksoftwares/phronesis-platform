@@ -47,6 +47,7 @@ public static class DependencyInjection
             services.AddScoped<Commerce.OnboardingFees>();
             services.AddScoped<Commerce.PaymentSettlement>();
             services.AddScoped<Commerce.StoreCatalogue>();
+            services.AddScoped<Commerce.StorePurchases>();
             services.AddScoped<Content.IEntitlements, Commerce.EntitlementChecks>();
             services.AddScoped<Content.ResourceAccessPolicy>();
             services.AddScoped<Content.FileLinks>();

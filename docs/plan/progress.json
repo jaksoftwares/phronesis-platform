@@ -1,11 +1,11 @@
 {
-  "overallPercent": 62.6,
+  "overallPercent": 63.3,
   "totalWeeks": 44,
   "totals": {
-    "done": 113,
+    "done": 114,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 40
+    "todo": 39
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 14,
+        "done": 15,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 6
+        "todo": 5
       },
       "total": 20,
-      "percent": 70,
+      "percent": 75,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -763,7 +763,7 @@
         {
           "id": "P7.15",
           "title": "Fulfilment: \"My purchases\" library; download generates a personalised, watermarked PDF on the server (buyer name, email/phone, order number, date on every page) from the private master; download limit and expiring links per policy; in-browser viewing; every download logged.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.16",

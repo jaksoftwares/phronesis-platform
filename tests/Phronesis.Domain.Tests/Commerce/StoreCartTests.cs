@@ -107,4 +107,19 @@ public sealed class StoreCartTests
     [Fact]
     public void Plans_cannot_grant_store_papers() =>
         EntitlementCatalogue.Kinds.ContainsKey(EntitlementCatalogue.StorePaper(Guid.CreateVersion7())).ShouldBeFalse();
+
+    [Fact]
+    public void A_product_allows_five_downloads_and_fifteen_minute_links_unless_set()
+    {
+        var product = StoreProduct.Create("p", "p", null, StoreProductKind.Paper, [Guid.CreateVersion7()], 100, null, null, null, null).Value;
+        (product.DownloadLimit, product.LinkMinutes).ShouldBe((5, 15));
+
+        product.Update("p", null, StoreProductKind.Paper, product.PaperIds, 100, null, null, null, null, 3, 30).IsSuccess.ShouldBeTrue();
+        (product.DownloadLimit, product.LinkMinutes).ShouldBe((3, 30));
+        product.Update("p", null, StoreProductKind.Paper, product.PaperIds, 100, null, null, null, null).IsSuccess.ShouldBeTrue();
+        (product.DownloadLimit, product.LinkMinutes).ShouldBe((3, 30), "left out keeps the policy");
+
+        var refused = product.Update("p", null, StoreProductKind.Paper, product.PaperIds, 100, null, null, null, null, 0, 61);
+        refused.Error.ShouldBeOfType<ValidationError>().Errors.Keys.ShouldBe(["downloadLimit", "linkMinutes"], ignoreOrder: true);
+    }
 }

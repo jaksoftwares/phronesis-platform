@@ -1766,6 +1766,50 @@
         }
       }
     },
+    "/api/v1/files/purchases/{token}": {
+      "get": {
+        "tags": [
+          "Account: purchases"
+        ],
+        "summary": "Open a bought paper through a link the API issued: a personalised, watermarked copy, logged; downloads are counted",
+        "operationId": "OpenPurchasedFile",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/subscriptions": {
       "get": {
         "tags": [
@@ -10545,6 +10589,89 @@
         }
       }
     },
+    "/api/v1/me/purchases": {
+      "get": {
+        "tags": [
+          "Account: purchases"
+        ],
+        "summary": "Papers you hold from the store, newest first, with how many downloads each has left",
+        "operationId": "ListMyPurchases",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PurchasedPaperView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/purchases/{paperId}/link": {
+      "get": {
+        "tags": [
+          "Account: purchases"
+        ],
+        "summary": "A short-lived link to a paper you bought: View (not counted) or Download (counted against the limit). Every copy carries your name, contact and order number",
+        "operationId": "GetPurchaseLink",
+        "parameters": [
+          {
+            "name": "paperId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/StoreFileMode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLink"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/buyer-details": {
       "get": {
         "tags": [
@@ -16153,7 +16280,9 @@
           "salePrice",
           "saleStartsAt",
           "saleEndsAt",
-          "previewPages"
+          "previewPages",
+          "downloadLimit",
+          "linkMinutes"
         ],
         "type": "object",
         "properties": {
@@ -16214,6 +16343,24 @@
             "format": "date-time"
           },
           "previewPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "downloadLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "linkMinutes": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -19992,6 +20139,118 @@
           }
         }
       },
+      "PurchasedPaperView": {
+        "required": [
+          "paperId",
+          "reference",
+          "title",
+          "exam",
+          "grades",
+          "subjects",
+          "pages",
+          "hasMarkingScheme",
+          "product",
+          "orderReference",
+          "heldSince",
+          "downloadLimit",
+          "downloadsUsed",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "paperId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "exam": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExamDetails"
+              }
+            ]
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassifiedSubject"
+            }
+          },
+          "pages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hasMarkingScheme": {
+            "type": "boolean"
+          },
+          "product": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "orderReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "heldSince": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "downloadLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "downloadsUsed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "downloadsLeft": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "QualifiedTeacher": {
         "required": [
           "userId",
@@ -22273,6 +22532,13 @@
           }
         }
       },
+      "StoreFileMode": {
+        "enum": [
+          "View",
+          "Download",
+          null
+        ]
+      },
       "StoreListing": {
         "required": [
           "id",
@@ -22628,7 +22894,9 @@
           "isNew",
           "listedAt",
           "retiredAt",
-          "papers"
+          "papers",
+          "downloadLimit",
+          "linkMinutes"
         ],
         "type": "object",
         "properties": {
@@ -22729,6 +22997,22 @@
             "items": {
               "$ref": "#/components/schemas/StoreProductPaper"
             }
+          },
+          "downloadLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "linkMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -24126,7 +24410,9 @@
           "salePrice",
           "saleStartsAt",
           "saleEndsAt",
-          "previewPages"
+          "previewPages",
+          "downloadLimit",
+          "linkMinutes"
         ],
         "type": "object",
         "properties": {
@@ -24181,6 +24467,24 @@
             "format": "date-time"
           },
           "previewPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "downloadLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "linkMinutes": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -24760,6 +25064,9 @@
     },
     {
       "name": "Plans"
+    },
+    {
+      "name": "Account: purchases"
     },
     {
       "name": "Teacher Arena: my resources"

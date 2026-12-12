@@ -62,6 +62,15 @@ public sealed partial class StoreProduct : AggregateRoot
     public const int DefaultPreviewPages = 2;
     public const string Currency = "KES";
 
+    /// <summary>Downloads of each paper a buyer gets by default (decisions §6.9).</summary>
+    public const int DefaultDownloadLimit = 5;
+    public const int MaxDownloadLimit = 20;
+
+    /// <summary>How long a buyer's file link lasts by default, in minutes.</summary>
+    public const int DefaultLinkMinutes = 15;
+    public const int MinLinkMinutes = 5;
+    public const int MaxLinkMinutes = 60;
+
     /// <summary>How long a newly listed product shows as new.</summary>
     public static readonly TimeSpan NewFor = TimeSpan.FromDays(30);
 
@@ -102,6 +111,12 @@ public sealed partial class StoreProduct : AggregateRoot
     /// <summary>How many opening pages the free preview shows (the cover and instructions).</summary>
     public int PreviewPages { get; private set; }
 
+    /// <summary>How many times a buyer may download each paper they bought in this product. Viewing in the browser isn't counted.</summary>
+    public int DownloadLimit { get; private set; } = DefaultDownloadLimit;
+
+    /// <summary>How long a buyer's link to a paper lasts, in minutes.</summary>
+    public int LinkMinutes { get; private set; } = DefaultLinkMinutes;
+
     /// <summary>Grades of the papers, for filtering.</summary>
     public IReadOnlyList<int> Grades => _grades.AsReadOnly();
 
@@ -138,7 +153,8 @@ public sealed partial class StoreProduct : AggregateRoot
 
     public static Result<StoreProduct> Create(
         string slug, string title, string? description, StoreProductKind kind, IReadOnlyList<Guid> paperIds, decimal price,
-        decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages)
+        decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages,
+        int? downloadLimit = null, int? linkMinutes = null)
     {
         var errors = new Dictionary<string, string[]>();
         var normalised = slug?.Trim().ToLowerInvariant() ?? string.Empty;
@@ -148,7 +164,8 @@ public sealed partial class StoreProduct : AggregateRoot
         }
 
         var product = new StoreProduct { Slug = normalised, Status = StoreProductStatus.Draft };
-        foreach (var (key, messages) in product.Apply(title, description, kind, paperIds, price, salePrice, saleStartsAt, saleEndsAt, previewPages))
+        foreach (var (key, messages) in product.Apply(
+                     title, description, kind, paperIds, price, salePrice, saleStartsAt, saleEndsAt, previewPages, downloadLimit, linkMinutes))
         {
             errors[key] = messages;
         }
@@ -167,14 +184,15 @@ public sealed partial class StoreProduct : AggregateRoot
     /// <summary>Changes the terms. Not once retired; people who already bought keep what they bought.</summary>
     public Result Update(
         string title, string? description, StoreProductKind kind, IReadOnlyList<Guid> paperIds, decimal price,
-        decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages)
+        decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages,
+        int? downloadLimit = null, int? linkMinutes = null)
     {
         if (Status == StoreProductStatus.Retired)
         {
             return Result.Failure(Retired);
         }
 
-        var errors = Apply(title, description, kind, paperIds, price, salePrice, saleStartsAt, saleEndsAt, previewPages);
+        var errors = Apply(title, description, kind, paperIds, price, salePrice, saleStartsAt, saleEndsAt, previewPages, downloadLimit, linkMinutes);
         return errors.Count > 0 ? Result.Failure(new ValidationError(errors)) : Result.Success();
     }
 
@@ -251,9 +269,19 @@ public sealed partial class StoreProduct : AggregateRoot
 
     private Dictionary<string, string[]> Apply(
         string title, string? description, StoreProductKind kind, IReadOnlyList<Guid> paperIds, decimal price,
-        decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages)
+        decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages, int? downloadLimit, int? linkMinutes)
     {
         var errors = new Dictionary<string, string[]>();
+        if (downloadLimit is < 1 or > MaxDownloadLimit)
+        {
+            errors["downloadLimit"] = [$"Allow from 1 to {MaxDownloadLimit} downloads."];
+        }
+
+        if (linkMinutes is < MinLinkMinutes or > MaxLinkMinutes)
+        {
+            errors["linkMinutes"] = [$"Links last from {MinLinkMinutes} to {MaxLinkMinutes} minutes."];
+        }
+
         var trimmedTitle = title?.Trim() ?? string.Empty;
         if (trimmedTitle.Length is 0 or > MaxTitleLength)
         {
@@ -320,6 +348,8 @@ public sealed partial class StoreProduct : AggregateRoot
             SaleStartsAt = salePrice is null ? null : saleStartsAt;
             SaleEndsAt = salePrice is null ? null : saleEndsAt;
             PreviewPages = preview;
+            DownloadLimit = downloadLimit ?? DownloadLimit;
+            LinkMinutes = linkMinutes ?? LinkMinutes;
         }
 
         return errors;

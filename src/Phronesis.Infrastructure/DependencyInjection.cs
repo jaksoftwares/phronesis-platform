@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Commerce.IStoreProductRepository, Commerce.EfStoreProductRepository>();
         services.AddScoped<Application.Commerce.IStoreCartRepository, Commerce.EfStoreCartRepository>();
         services.AddScoped<Application.Commerce.IBuyerDetailsRepository, Commerce.EfBuyerDetailsRepository>();
+        services.AddScoped<Application.Commerce.IStoreDownloadRepository, Commerce.EfStoreDownloadRepository>();
         services.AddScoped<Application.Commerce.IStorePapers, Commerce.EfStorePapers>();
         services.AddScoped<Application.Commerce.IOrderRepository, Commerce.EfOrderRepository>();
         services.AddScoped<Application.Commerce.IOrderReader, Commerce.EfOrderReader>();

@@ -301,4 +301,76 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
         var papers = (await PapersOfAsync(first)).Concat(await PapersOfAsync(second));
         (await GrantsAsync(orderId)).ShouldBe(papers.Select(p => (buyerUser.Id, EntitlementCatalogue.StorePaper(p), false)), ignoreOrder: true);
     }
+
+    [Fact]
+    public async Task A_buyer_views_and_downloads_personalised_copies_within_the_products_limit()
+    {
+        var (manager, _) = await factory.SignInAsAsync(Roles.ContentManager);
+        var subject = $"sd_{Guid.NewGuid():N}"[..20];
+        await manager.PostAsJsonAsync($"{Curriculum}/subjects", new { code = subject, name = "Biology" }, Ct);
+        await manager.PutAsJsonAsync($"{Curriculum}/grades/8/subjects/{subject}", new { offered = true }, Ct);
+        var paper = await PaperAsync(manager, subject, "Biology Paper 1");
+        var product = (await Ok(manager.PostAsJsonAsync(Admin, new
+        {
+            title = $"Biology Paper 1 {Guid.NewGuid():N}"[..30], kind = "Paper", paperIds = new[] { paper }, price = 120, downloadLimit = 2, linkMinutes = 5,
+        }, Ct)));
+        (product.GetProperty("downloadLimit").GetInt32(), product.GetProperty("linkMinutes").GetInt32()).ShouldBe((2, 5));
+        var productId = product.GetProperty("id").GetGuid();
+        await Ok(manager.PostAsync($"{Admin}/{productId}/list", null, Ct));
+
+        var (buyer, buyerUser) = await factory.SignInAsAsync(Roles.Buyer);
+        (await Ok(buyer.GetAsync("/api/v1/me/purchases", Ct))).GetArrayLength().ShouldBe(0);
+        (await Code(await buyer.GetAsync($"/api/v1/me/purchases/{paper}/link", Ct))).ShouldBe("store.paper_not_held");
+        await Ok(buyer.PutAsJsonAsync(Details, new { phoneNumber = "0711 000 222", countyCode = 47 }, Ct));
+        await Ok(buyer.PostAsJsonAsync($"{Cart}/items", new { productIds = new[] { productId } }, Ct));
+        var order = await Ok(buyer.PostAsJsonAsync($"{Cart}/checkout", new { }, Ct));
+        var orderId = order.GetProperty("id").GetGuid();
+        var reference = order.GetProperty("reference").GetString()!;
+        await PayAndConfirmAsync(buyer, orderId, 120);
+
+        var held = (await Ok(buyer.GetAsync("/api/v1/me/purchases", Ct))).EnumerateArray().Single();
+        (held.GetProperty("paperId").GetGuid(), held.GetProperty("orderReference").GetString(), held.GetProperty("downloadLimit").GetInt32(),
+            held.GetProperty("downloadsLeft").GetInt32(), held.GetProperty("available").GetBoolean()).ShouldBe((paper, reference, 2, 2, true));
+        held.GetProperty("exam").GetProperty("year").GetInt32().ShouldBe(2026);
+
+        async Task<HttpResponseMessage> Open(string mode)
+        {
+            var link = await Ok(buyer.GetAsync($"/api/v1/me/purchases/{paper}/link?mode={mode}", Ct));
+            (link.GetProperty("expiresAt").GetDateTimeOffset() - DateTimeOffset.UtcNow).TotalMinutes.ShouldBeLessThanOrEqualTo(5.1);
+            return await factory.CreateClient().GetAsync(link.GetProperty("url").GetString(), Ct);
+        }
+
+        using var viewed = await Open("View");
+        viewed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        viewed.Content.Headers.ContentDisposition.ShouldBeNull("viewing shows the paper in the browser");
+        var text = Pdfs.Text(await viewed.Content.ReadAsByteArrayAsync(Ct));
+        foreach (var expected in new[] { $"Licensed to {buyerUser.DisplayName}", buyerUser.Email, "+254711000222", $"Order {reference}", "Do not share" })
+        {
+            text.ShouldContain(expected);
+        }
+
+        Pdfs.PageCount(await viewed.Content.ReadAsByteArrayAsync(Ct)).ShouldBe(4, "the whole paper, not the preview");
+        (await Open("Download")).Content.Headers.ContentDisposition!.DispositionType.ShouldBe("attachment");
+        (await Open("Download")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Code(await buyer.GetAsync($"/api/v1/me/purchases/{paper}/link?mode=Download", Ct))).ShouldBe("store.download_limit");
+        (await Open("View")).StatusCode.ShouldBe(HttpStatusCode.OK, "viewing isn't counted");
+        (await Ok(buyer.GetAsync("/api/v1/me/purchases", Ct)))[0].GetProperty("downloadsLeft").GetInt32().ShouldBe(0);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var logged = await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Set<StoreDownload>()
+                .Where(d => d.OrderId == orderId).Select(d => d.Mode).ToListAsync(Ct);
+            logged.ShouldBe([StoreFileMode.View, StoreFileMode.Download, StoreFileMode.Download, StoreFileMode.View], ignoreOrder: true);
+        }
+
+        // A purchase link opens only through the purchases route; a library link never opens a purchase.
+        var token = (await Ok(buyer.GetAsync($"/api/v1/me/purchases/{paper}/link", Ct))).GetProperty("url").GetString()!.Split('/').Last();
+        (await factory.CreateClient().GetAsync($"/api/v1/files/resources/{token}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var (finance, _) = await factory.SignInAsAsync(Roles.FinanceAdmin);
+        await Ok(finance.PostAsJsonAsync($"/api/v1/admin/orders/{orderId}/refunds",
+            new { amount = 120, reason = "Wrong paper", code = NewCode(), refundedAt = DateTimeOffset.UtcNow, endAccess = true }, Ct));
+        (await factory.CreateClient().GetAsync($"/api/v1/files/purchases/{token}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "a refund closes links already issued");
+        (await Ok(buyer.GetAsync("/api/v1/me/purchases", Ct))).GetArrayLength().ShouldBe(0);
+    }
 }

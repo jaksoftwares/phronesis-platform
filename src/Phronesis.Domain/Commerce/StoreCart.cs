@@ -111,3 +111,57 @@ public sealed class BuyerDetails : AggregateRoot
         return Result.Success();
     }
 }
+
+/// <summary>How a buyer opened a paper they bought.</summary>
+public enum StoreFileMode
+{
+    /// <summary>Shown in the browser; not counted against the download limit.</summary>
+    View,
+
+    /// <summary>Saved to the device; counted against the download limit.</summary>
+    Download,
+}
+
+/// <summary>
+/// A record of a buyer opening a paper they bought (P7.15): which purchase, which version, how, when and from
+/// where. Downloads are counted from these against the product's limit; staff use them to spot sharing (P7.17).
+/// </summary>
+public sealed class StoreDownload : Entity
+{
+    public const int MaxAddressLength = 64;
+
+    private StoreDownload()
+    {
+    }
+
+    /// <summary>The entitlement the paper is held under.</summary>
+    public Guid PurchaseId { get; private set; }
+
+    public Guid UserId { get; private set; }
+
+    public Guid PaperId { get; private set; }
+
+    /// <summary>The order the paper was bought on, if it was bought (staff can also grant one).</summary>
+    public Guid? OrderId { get; private set; }
+
+    public int Version { get; private set; }
+
+    public StoreFileMode Mode { get; private set; }
+
+    public DateTimeOffset At { get; private set; }
+
+    public string? IpAddress { get; private set; }
+
+    public static StoreDownload Record(
+        Guid purchaseId, Guid userId, Guid paperId, Guid? orderId, int version, StoreFileMode mode, string? ipAddress, DateTimeOffset at) => new()
+    {
+        PurchaseId = purchaseId,
+        UserId = userId,
+        PaperId = paperId,
+        OrderId = orderId,
+        Version = version,
+        Mode = mode,
+        At = at,
+        IpAddress = ipAddress is { Length: > MaxAddressLength } ? ipAddress[..MaxAddressLength] : ipAddress,
+    };
+}

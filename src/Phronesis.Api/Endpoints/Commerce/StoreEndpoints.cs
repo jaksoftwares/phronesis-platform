@@ -14,13 +14,17 @@ namespace Phronesis.Api.Endpoints.Commerce;
 /// <param name="Price">Whole Kenyan shillings.</param>
 /// <param name="SalePrice">A lower price while the sale runs, from <c>SaleStartsAt</c> (or now) to <c>SaleEndsAt</c> (or until removed).</param>
 /// <param name="PreviewPages">Pages in the free preview: the cover and instructions, 1 to 3 (default 2).</param>
+/// <param name="DownloadLimit">Downloads of each paper a buyer gets, 1 to 20 (default 5). Viewing in the browser isn't counted.</param>
+/// <param name="LinkMinutes">How long a buyer's file link lasts, 5 to 60 minutes (default 15).</param>
 public sealed record CreateStoreProductRequest(
     string? Slug, string Title, string? Description, StoreProductKind Kind, IReadOnlyList<Guid> PaperIds, decimal Price,
-    decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages);
+    decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages, int? DownloadLimit, int? LinkMinutes);
 
+/// <param name="DownloadLimit">Downloads of each paper a buyer gets, 1 to 20; left out keeps the current limit.</param>
+/// <param name="LinkMinutes">How long a buyer's file link lasts, 5 to 60 minutes; left out keeps the current length.</param>
 public sealed record UpdateStoreProductRequest(
     string Title, string? Description, StoreProductKind Kind, IReadOnlyList<Guid> PaperIds, decimal Price,
-    decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages);
+    decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages, int? DownloadLimit, int? LinkMinutes);
 
 /// <param name="ProductIds">Products to put in the cart; several carry over a cart started before signing in.</param>
 public sealed record AddToCartRequest(IReadOnlyList<Guid> ProductIds);
@@ -121,6 +125,49 @@ internal sealed class StoreEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        var purchases = api.MapGroup("/me/purchases")
+            .WithTags("Account: purchases")
+            .RequireAuthorization(Policies.Authenticated)
+            .RequireFeature(Features.ExamStore);
+
+        purchases.MapGet("/", async (IQueryHandler<ListMyPurchases, IReadOnlyList<PurchasedPaperView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListMyPurchases(), ct)).ToOk())
+            .WithName("ListMyPurchases")
+            .WithSummary("Papers you hold from the store, newest first, with how many downloads each has left")
+            .Produces<IReadOnlyList<PurchasedPaperView>>();
+
+        purchases.MapGet("/{paperId:guid}/link", async (Guid paperId, StoreFileMode? mode, ICommandHandler<IssuePurchaseLink, FileLink> handler, CancellationToken ct) =>
+                (await handler.Handle(new IssuePurchaseLink(paperId, mode ?? StoreFileMode.View), ct)).ToOk())
+            .WithName("GetPurchaseLink")
+            .WithSummary("A short-lived link to a paper you bought: View (not counted) or Download (counted against the limit). Every copy carries your name, contact and order number")
+            .Produces<FileLink>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        // The token is the permission: issued moments ago to the buyer, checked again when opened.
+        api.MapGet("/files/purchases/{token}", async (string token, ICommandHandler<OpenPurchasedFile, OpenedFile> handler, HttpContext http, CancellationToken ct) =>
+            {
+                var opened = await handler.Handle(new OpenPurchasedFile(token), ct);
+                if (opened.IsFailure)
+                {
+                    return opened.ToProblem();
+                }
+
+                http.Response.Headers.CacheControl = "no-store, private";
+                http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                http.Response.Headers.ContentSecurityPolicy = "sandbox";
+                return opened.Value.AsAttachment
+                    ? Results.File(opened.Value.Content, opened.Value.ContentType, opened.Value.FileName)
+                    : Results.File(opened.Value.Content, opened.Value.ContentType, fileDownloadName: null, enableRangeProcessing: false);
+            })
+            .AllowAnonymous()
+            .WithTags("Account: purchases")
+            .WithName("OpenPurchasedFile")
+            .WithSummary("Open a bought paper through a link the API issued: a personalised, watermarked copy, logged; downloads are counted")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         var buyer = api.MapGroup("/me/buyer-details")
             .WithTags("Account: store cart")
             .RequireAuthorization(Policies.Authenticated)
@@ -151,7 +198,8 @@ internal sealed class StoreEndpoints : IEndpointModule
 
         admin.MapPost("/products", async (CreateStoreProductRequest body, ICommandHandler<CreateStoreProduct, StoreProductView> handler, CancellationToken ct) =>
                 (await handler.Handle(new CreateStoreProduct(
-                    body.Slug, body.Title, body.Description, body.Kind, body.PaperIds, body.Price, body.SalePrice, body.SaleStartsAt, body.SaleEndsAt, body.PreviewPages), ct)).ToOk())
+                    body.Slug, body.Title, body.Description, body.Kind, body.PaperIds, body.Price, body.SalePrice, body.SaleStartsAt, body.SaleEndsAt, body.PreviewPages,
+                    body.DownloadLimit, body.LinkMinutes), ct)).ToOk())
             .WithName("CreateStoreProduct")
             .WithSummary("Create a product as a draft over past papers or exams")
             .Produces<StoreProductView>()
@@ -167,7 +215,8 @@ internal sealed class StoreEndpoints : IEndpointModule
 
         admin.MapPut("/products/{id:guid}", async (Guid id, UpdateStoreProductRequest body, ICommandHandler<UpdateStoreProduct, StoreProductView> handler, CancellationToken ct) =>
                 (await handler.Handle(new UpdateStoreProduct(
-                    id, body.Title, body.Description, body.Kind, body.PaperIds, body.Price, body.SalePrice, body.SaleStartsAt, body.SaleEndsAt, body.PreviewPages), ct)).ToOk())
+                    id, body.Title, body.Description, body.Kind, body.PaperIds, body.Price, body.SalePrice, body.SaleStartsAt, body.SaleEndsAt, body.PreviewPages,
+                    body.DownloadLimit, body.LinkMinutes), ct)).ToOk())
             .WithName("UpdateStoreProduct")
             .WithSummary("Change a product's terms or papers; a product on sale must still be sellable")
             .Produces<StoreProductView>()

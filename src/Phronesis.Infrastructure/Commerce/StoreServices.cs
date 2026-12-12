@@ -231,3 +231,30 @@ internal sealed class BuyerDetailsConfiguration : IEntityTypeConfiguration<Buyer
         builder.HasIndex(b => b.CountyCode);
     }
 }
+
+internal sealed class EfStoreDownloadRepository(PhronesisDbContext db) : IStoreDownloadRepository
+{
+    public void Add(StoreDownload download) => db.Add(download);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> DownloadsAsync(IReadOnlyCollection<Guid> purchaseIds, CancellationToken cancellationToken) =>
+        purchaseIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await db.Set<StoreDownload>()
+                .Where(d => purchaseIds.Contains(d.PurchaseId) && d.Mode == StoreFileMode.Download)
+                .GroupBy(d => d.PurchaseId)
+                .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
+}
+
+internal sealed class StoreDownloadConfiguration : IEntityTypeConfiguration<StoreDownload>
+{
+    public void Configure(EntityTypeBuilder<StoreDownload> builder)
+    {
+        builder.ToTable("downloads", Schemas.Store);
+        builder.HasKey(d => d.Id);
+        builder.Property(d => d.Mode).HasConversion<string>().HasMaxLength(20);
+        builder.Property(d => d.IpAddress).HasMaxLength(StoreDownload.MaxAddressLength);
+        builder.HasIndex(d => new { d.PurchaseId, d.Mode });
+        builder.HasIndex(d => new { d.UserId, d.At });
+        builder.HasIndex(d => new { d.PaperId, d.At });
+    }
+}
