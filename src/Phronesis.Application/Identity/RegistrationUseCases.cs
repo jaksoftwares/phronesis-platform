@@ -10,12 +10,16 @@ using EmailRecipient = Phronesis.Application.Abstractions.EmailAddress;
 
 namespace Phronesis.Application.Identity;
 
-/// <summary>Who is signing up. Staff are invited. Teacher sign-up opens with the teacher-applications module.</summary>
+/// <summary>
+/// Who is signing up. Staff are invited. Teacher sign-up opens with the teacher-applications module; buyer sign-up
+/// (members of the public buying exam papers) with the exam papers store.
+/// </summary>
 public enum AccountType
 {
     Learner,
     Guardian,
     Teacher,
+    Buyer,
 }
 
 /// <summary>Links the API puts in emails. They point at the web app (<c>Web:BaseUrl</c>).</summary>
@@ -112,6 +116,10 @@ public static class RegistrationErrors
     /// <summary>Teacher accounts open with the teacher-applications module.</summary>
     public static readonly Error TeachersNotOpen =
         Error.Conflict("identity.teacher_registration_not_open", "Applications to teach are not open yet. Please try again later.");
+
+    /// <summary>Buyer accounts open with the exam papers store.</summary>
+    public static readonly Error BuyersNotOpen =
+        Error.Conflict("identity.buyer_registration_not_open", "The exam papers store is not open yet. Please try again later.");
 }
 
 internal sealed class RegisterHandler(
@@ -132,6 +140,12 @@ internal sealed class RegisterHandler(
             && !await features.IsEnabledAsync(Features.Features.TeacherApplications.Key, cancellationToken))
         {
             return RegistrationErrors.TeachersNotOpen;
+        }
+
+        if (command.AccountType == AccountType.Buyer
+            && !await features.IsEnabledAsync(Features.Features.ExamStore.Key, cancellationToken))
+        {
+            return RegistrationErrors.BuyersNotOpen;
         }
 
         var current = await documents.CurrentOfEachKindAsync(cancellationToken);
@@ -183,6 +197,7 @@ internal sealed class RegisterHandler(
         {
             AccountType.Guardian => Authorization.Roles.Guardian,
             AccountType.Teacher => Authorization.Roles.Teacher,
+            AccountType.Buyer => Authorization.Roles.Buyer,
             _ => Authorization.Roles.Learner,
         };
         await roles.GrantAsync(user.Id, role, null, now, cancellationToken);

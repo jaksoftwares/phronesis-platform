@@ -18,6 +18,9 @@ public interface IStoreProductRepository
 
     Task<StoreProduct?> FindBySlugAsync(string slug, CancellationToken cancellationToken);
 
+    /// <summary>The products with these ids that exist, in no particular order.</summary>
+    Task<IReadOnlyList<StoreProduct>> FindManyAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken);
+
     Task<bool> SlugTakenAsync(string slug, CancellationToken cancellationToken);
 
     /// <summary>Every product, for staff: newest first, optionally by status and by words in the title or slug.</summary>

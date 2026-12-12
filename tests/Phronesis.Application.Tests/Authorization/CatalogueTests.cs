@@ -52,15 +52,15 @@ public sealed partial class CatalogueTests
     public void Staff_roles_require_mfa_and_member_roles_do_not()
     {
         Roles.All.Where(r => r.Kind == RoleKind.Staff).ShouldAllBe(r => r.RequiresMfa);
-        Roles.All.Where(r => r.Kind == RoleKind.Member).Select(r => r.Key).ShouldBe(["teacher", "learner", "guardian"]);
+        Roles.All.Where(r => r.Kind == RoleKind.Member).Select(r => r.Key).ShouldBe(["teacher", "learner", "guardian", "buyer"]);
         Roles.All.Where(r => r.Kind == RoleKind.Member).ShouldAllBe(r => !r.RequiresMfa);
     }
 
     [Fact]
-    public void The_launch_role_model_has_the_ten_roles_from_the_decisions_log() =>
+    public void The_launch_role_model_has_the_roles_from_the_decisions_log() =>
         Roles.All.Select(r => r.Key).ShouldBe([
             "super_admin", "admin", "finance_admin", "academic_reviewer", "content_manager",
-            "support_agent", "safeguarding_lead", "teacher", "learner", "guardian",
+            "support_agent", "safeguarding_lead", "teacher", "learner", "guardian", "buyer",
         ]);
 
     [Fact]

@@ -239,7 +239,9 @@ public sealed class StoreCatalogueTests(IdentityFactory factory) : IClassFixture
         facets.GetProperty("years").EnumerateArray().Select(y => (y.GetProperty("value").GetInt32(), y.GetProperty("count").GetInt32()))
             .ShouldBe([(2026, 1), (2025, 1)], "a filter's own values ignore that filter");
         facets.GetProperty("examKinds").EnumerateArray().Single().GetProperty("value").GetString().ShouldBe("EndOfTerm");
-        facets.GetProperty("subjects").EnumerateArray().Single().GetProperty("name").GetString().ShouldBe("Kiswahili");
+        // Other tests list papers too: only this subject's entry is checked.
+        var kiswahili = facets.GetProperty("subjects").EnumerateArray().Single(s => s.GetProperty("code").GetString() == subject);
+        (kiswahili.GetProperty("name").GetString(), kiswahili.GetProperty("count").GetInt32()).ShouldBe(("Kiswahili", 1));
 
         var (learner, _) = await factory.SignInAsAsync(Roles.Learner);
         foreach (var viewer in new[] { anonymous, anonymous, learner })

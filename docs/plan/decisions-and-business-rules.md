@@ -212,5 +212,6 @@ Teacher side (any option): one-time **onboarding fee** + recurring **licence** (
 | Teacher | Teacher Arena | Gated by verification + onboarding |
 | Learner | Learner portal | Minors per O-02 |
 | Guardian | Guardian portal | Linked learners only |
+| Buyer | Exam papers store | Member of the public buying papers (O-17): name, email, phone, county; added in P7.13 |
 
 Permissions are fine-grained codes (e.g. `payments.confirm`, `content.review`, `teachers.approve`); roles are bundles of permissions seeded from code and reviewable in the Staff Console. The full matrix is produced in Phase 2 and kept in `docs/specs/permission-matrix.md`.

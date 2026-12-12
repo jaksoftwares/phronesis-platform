@@ -4,6 +4,7 @@ using Phronesis.Application.Abstractions;
 using Phronesis.Application.Commerce;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Content;
+using Phronesis.Domain.Identity;
 using Phronesis.Infrastructure.Assessments;
 using Phronesis.Infrastructure.Persistence;
 
@@ -18,6 +19,12 @@ internal sealed class EfStoreProductRepository(PhronesisDbContext db) : IStorePr
 
     public Task<StoreProduct?> FindBySlugAsync(string slug, CancellationToken cancellationToken) =>
         db.Set<StoreProduct>().SingleOrDefaultAsync(p => p.Slug == slug, cancellationToken);
+
+    public async Task<IReadOnlyList<StoreProduct>> FindManyAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var wanted = ids.Distinct().ToList();
+        return wanted.Count == 0 ? [] : await db.Set<StoreProduct>().Where(p => wanted.Contains(p.Id)).ToListAsync(cancellationToken);
+    }
 
     public Task<bool> SlugTakenAsync(string slug, CancellationToken cancellationToken) =>
         db.Set<StoreProduct>().AnyAsync(p => p.Slug == slug, cancellationToken);
@@ -180,5 +187,47 @@ internal sealed class StorePreviewOpenConfiguration : IEntityTypeConfiguration<S
         builder.Property(o => o.Viewer).HasMaxLength(StorePreviewOpen.MaxViewerLength);
         builder.HasIndex(o => new { o.ProductId, o.At });
         builder.HasIndex(o => new { o.ProductId, o.PaperId, o.Viewer, o.At });
+    }
+}
+
+internal sealed class EfStoreCartRepository(PhronesisDbContext db) : IStoreCartRepository
+{
+    public Task<StoreCart?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Set<StoreCart>().SingleOrDefaultAsync(c => c.UserId == userId, cancellationToken);
+
+    public void Add(StoreCart cart) => db.Add(cart);
+}
+
+internal sealed class EfBuyerDetailsRepository(PhronesisDbContext db) : IBuyerDetailsRepository
+{
+    public Task<BuyerDetails?> FindAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Set<BuyerDetails>().SingleOrDefaultAsync(b => b.UserId == userId, cancellationToken);
+
+    public void Add(BuyerDetails details) => db.Add(details);
+}
+
+internal sealed class StoreCartConfiguration : IEntityTypeConfiguration<StoreCart>
+{
+    public void Configure(EntityTypeBuilder<StoreCart> builder)
+    {
+        builder.ToTable("carts", Schemas.Store);
+        builder.HasKey(c => c.Id);
+        builder.HasIndex(c => c.UserId).IsUnique();
+        builder.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.Property<List<StoreCartLine>>("_lines").AsJson("lines", []);
+        builder.Ignore(c => c.Lines);
+    }
+}
+
+internal sealed class BuyerDetailsConfiguration : IEntityTypeConfiguration<BuyerDetails>
+{
+    public void Configure(EntityTypeBuilder<BuyerDetails> builder)
+    {
+        builder.ToTable("buyers", Schemas.Store);
+        builder.HasKey(b => b.Id);
+        builder.HasIndex(b => b.UserId).IsUnique();
+        builder.HasOne<User>().WithMany().HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(b => b.PhoneNumber).HasMaxLength(16);
+        builder.HasIndex(b => b.CountyCode);
     }
 }

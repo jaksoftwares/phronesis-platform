@@ -31,13 +31,15 @@ internal sealed class OrderEndpoints : IEndpointModule
 
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
+        // Invoices and paying them serve plans and the exam papers store alike.
         var mine = api.MapGroup("/me/orders")
             .WithTags("Account: orders")
             .RequireAuthorization(Policies.Authenticated)
-            .RequireFeature(Features.Plans);
+            .RequireAnyFeature(Features.Plans, Features.ExamStore);
 
         mine.MapPost("/", async (PlaceOrderRequest body, ICommandHandler<PlaceOrder, OrderView> handler, CancellationToken ct) =>
                 (await handler.Handle(new PlaceOrder(body.PlanId, body.ForLearnerId), ct)).ToOk())
+            .RequireFeature(Features.Plans)
             .WithName("PlaceOrder")
             .WithSummary("Buy a plan for yourself or a linked learner; returns the invoice with how to pay. Asking again returns the open one")
             .Produces<OrderView>()

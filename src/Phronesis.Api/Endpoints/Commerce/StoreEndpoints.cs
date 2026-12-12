@@ -22,10 +22,21 @@ public sealed record UpdateStoreProductRequest(
     string Title, string? Description, StoreProductKind Kind, IReadOnlyList<Guid> PaperIds, decimal Price,
     decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages);
 
+/// <param name="ProductIds">Products to put in the cart; several carry over a cart started before signing in.</param>
+public sealed record AddToCartRequest(IReadOnlyList<Guid> ProductIds);
+
+/// <param name="ForLearnerId">Buy for a learner linked to you; leave out to buy for yourself.</param>
+public sealed record CheckOutRequest(Guid? ForLearnerId);
+
+/// <param name="PhoneNumber">A Kenyan mobile number, any usual form (0712 345 678, +254712345678).</param>
+/// <param name="CountyCode">Official county code, 1 to 47.</param>
+public sealed record SaveBuyerDetailsRequest(string PhoneNumber, int CountyCode);
+
 /// <summary>
 /// The exam papers store catalogue (P7.11): staff wrap sellable exam papers in products (one paper or a bundle)
 /// with a price in KES, and list, unlist, retire or feature them; anyone may browse listed products and open
-/// each paper's free, watermarked preview once the store is released. Buying arrives with the cart (P7.13).
+/// each paper's free, watermarked preview once the store is released. Signed-in buyers keep a cart and check it out
+/// into one invoice, paid through the Paybill flow (P7.13).
 /// </summary>
 internal sealed class StoreEndpoints : IEndpointModule
 {
@@ -75,6 +86,58 @@ internal sealed class StoreEndpoints : IEndpointModule
             .WithSummary("A short-lived link to a paper's free preview: its cover and instructions only, watermarked as a preview")
             .Produces<FileLink>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        var cart = api.MapGroup("/me/cart")
+            .WithTags("Account: store cart")
+            .RequireAuthorization(Policies.Authenticated)
+            .RequireFeature(Features.ExamStore);
+
+        cart.MapGet("/", async (IQueryHandler<GetMyCart, CartView> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetMyCart(), ct)).ToOk())
+            .WithName("GetMyCart")
+            .WithSummary("Your cart: each product at today's price, the total, papers held by two products, and whether you can check out")
+            .Produces<CartView>();
+
+        cart.MapPost("/items", async (AddToCartRequest body, ICommandHandler<AddToCart, CartView> handler, CancellationToken ct) =>
+                (await handler.Handle(new AddToCart(body.ProductIds ?? []), ct)).ToOk())
+            .WithName("AddToCart")
+            .WithSummary("Put products in your cart (each once). Products no longer on sale are skipped; refused if none is on sale")
+            .Produces<CartView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        cart.MapDelete("/items/{productId:guid}", async (Guid productId, ICommandHandler<RemoveFromCart, CartView> handler, CancellationToken ct) =>
+                (await handler.Handle(new RemoveFromCart(productId), ct)).ToOk())
+            .WithName("RemoveFromCart")
+            .WithSummary("Take a product out of your cart")
+            .Produces<CartView>();
+
+        cart.MapPost("/checkout", async (CheckOutRequest? body, ICommandHandler<CheckOutCart, OrderView> handler, CancellationToken ct) =>
+                (await handler.Handle(new CheckOutCart(body?.ForLearnerId), ct)).ToOk())
+            .WithName("CheckOutCart")
+            .WithSummary("Check out the cart into one order and invoice, for you or a linked learner; returns the invoice with how to pay")
+            .Produces<OrderView>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        var buyer = api.MapGroup("/me/buyer-details")
+            .WithTags("Account: store cart")
+            .RequireAuthorization(Policies.Authenticated)
+            .RequireFeature(Features.ExamStore);
+
+        buyer.MapGet("/", async (IQueryHandler<GetMyBuyerDetails, BuyerDetailsView> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetMyBuyerDetails(), ct)).ToOk())
+            .WithName("GetMyBuyerDetails")
+            .WithSummary("Your name, email, phone and county as printed on papers you buy; until saved, details from your profile are offered")
+            .Produces<BuyerDetailsView>();
+
+        buyer.MapPut("/", async (SaveBuyerDetailsRequest body, ICommandHandler<SaveMyBuyerDetails, BuyerDetailsView> handler, CancellationToken ct) =>
+                (await handler.Handle(new SaveMyBuyerDetails(body.PhoneNumber, body.CountyCode), ct)).ToOk())
+            .WithName("SaveMyBuyerDetails")
+            .WithSummary("Save the phone number and county checkout needs")
+            .Produces<BuyerDetailsView>()
+            .ProducesValidationProblem();
 
         var admin = api.MapGroup("/admin/store")
             .WithTags("Staff Console: store")

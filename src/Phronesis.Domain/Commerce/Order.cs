@@ -21,22 +21,25 @@ public enum OrderStatus
     Cancelled,
 }
 
-/// <summary>What an order line is for. Store papers and bundles follow (P7.13).</summary>
+/// <summary>What an order line is for.</summary>
 public enum OrderItemType
 {
     Plan,
 
     /// <summary>A one-off fee (<see cref="FeeKind"/>); the reference is the fee's id.</summary>
     Fee,
+
+    /// <summary>A paper or bundle from the exam papers store (P7.13); the reference is the store product's id.</summary>
+    StoreProduct,
 }
 
 /// <summary>
-/// One line of an order, as it was sold: later changes to the plan apply to new orders only, so the length and
-/// the grants bought are kept here.
+/// One line of an order, as it was sold: later changes to the plan or product apply to new orders only, so the
+/// length, the grants and the papers bought are kept here.
 /// </summary>
 public sealed record OrderItem(
     OrderItemType Type, Guid ReferenceId, string Code, string Description, int Quantity, decimal UnitPrice,
-    string? Duration, IReadOnlyList<PlanEntitlement>? Grants)
+    string? Duration, IReadOnlyList<PlanEntitlement>? Grants, IReadOnlyList<Guid>? PaperIds = null)
 {
     public decimal Total => UnitPrice * Quantity;
 }
@@ -155,6 +158,40 @@ public sealed class Order : AggregateRoot
             _items = [item],
             Total = item.Total,
             Currency = fee.Currency,
+            IssuedAt = at,
+            DueAt = at + validFor,
+        };
+    }
+
+    /// <summary>
+    /// An order for store products (P7.13), at each product's price at <paramref name="at"/>, for the payer or a
+    /// learner they look after. The papers each product holds are kept on the line, so what was bought never changes.
+    /// </summary>
+    public static Order ForStoreProducts(
+        IReadOnlyList<StoreProduct> products, Guid payerId, Guid forUserId, long invoiceNumber, DateTimeOffset at, TimeSpan validFor)
+    {
+        if (validFor <= TimeSpan.Zero || invoiceNumber < 1)
+        {
+            throw new ArgumentException("An invoice needs a number and time to pay.");
+        }
+
+        if (products.Count == 0 || products.Any(p => !p.IsSold) || products.DistinctBy(p => p.Id).Count() != products.Count)
+        {
+            throw new ArgumentException("An order needs products on sale, each once.", nameof(products));
+        }
+
+        var items = products
+            .Select(p => new OrderItem(OrderItemType.StoreProduct, p.Id, p.Slug, p.Title, 1, p.PriceAt(at), null, null, p.PaperIds.ToList()))
+            .ToList();
+        return new Order
+        {
+            InvoiceNumber = invoiceNumber,
+            PayerId = payerId,
+            ForUserId = forUserId,
+            Status = OrderStatus.AwaitingPayment,
+            _items = items,
+            Total = items.Sum(i => i.Total),
+            Currency = StoreProduct.Currency,
             IssuedAt = at,
             DueAt = at + validFor,
         };

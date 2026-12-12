@@ -114,8 +114,20 @@ public static class Roles
         MaxHolders: null,
         [Authorization.Permissions.Guardian.Links, Authorization.Permissions.Guardian.Profile, Authorization.Permissions.Guardian.Progress]);
 
+    /// <summary>
+    /// A member of the public buying exam papers (O-17): a lightweight account so purchases can be downloaded again,
+    /// watermarked and audited. Buying needs no permission (any signed-in account may buy), so the role grants none.
+    /// </summary>
+    public static readonly RoleDefinition Buyer = new(
+        "buyer",
+        "Buyer",
+        "Exam papers buyer: a member of the public who buys from the store.",
+        RoleKind.Member,
+        MaxHolders: null,
+        []);
+
     public static readonly IReadOnlyList<RoleDefinition> All =
-        [SuperAdmin, Admin, FinanceAdmin, AcademicReviewer, ContentManager, SupportAgent, SafeguardingLead, Teacher, Learner, Guardian];
+        [SuperAdmin, Admin, FinanceAdmin, AcademicReviewer, ContentManager, SupportAgent, SafeguardingLead, Teacher, Learner, Guardian, Buyer];
 
     /// <summary>Only a Super Admin may give or take away these roles, or act on the accounts that hold them.</summary>
     public static readonly IReadOnlyList<RoleDefinition> Privileged = [SuperAdmin, Admin];

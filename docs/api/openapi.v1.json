@@ -10374,6 +10374,237 @@
         }
       }
     },
+    "/api/v1/me/cart": {
+      "get": {
+        "tags": [
+          "Account: store cart"
+        ],
+        "summary": "Your cart: each product at today's price, the total, papers held by two products, and whether you can check out",
+        "operationId": "GetMyCart",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/cart/items": {
+      "post": {
+        "tags": [
+          "Account: store cart"
+        ],
+        "summary": "Put products in your cart (each once). Products no longer on sale are skipped; refused if none is on sale",
+        "operationId": "AddToCart",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddToCartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/cart/items/{productId}": {
+      "delete": {
+        "tags": [
+          "Account: store cart"
+        ],
+        "summary": "Take a product out of your cart",
+        "operationId": "RemoveFromCart",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/cart/checkout": {
+      "post": {
+        "tags": [
+          "Account: store cart"
+        ],
+        "summary": "Check out the cart into one order and invoice, for you or a linked learner; returns the invoice with how to pay",
+        "operationId": "CheckOutCart",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CheckOutRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/buyer-details": {
+      "get": {
+        "tags": [
+          "Account: store cart"
+        ],
+        "summary": "Your name, email, phone and county as printed on papers you buy; until saved, details from your profile are offered",
+        "operationId": "GetMyBuyerDetails",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerDetailsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Account: store cart"
+        ],
+        "summary": "Save the phone number and county checkout needs",
+        "operationId": "SaveMyBuyerDetails",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBuyerDetailsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerDetailsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/store/products": {
       "get": {
         "tags": [
@@ -14080,7 +14311,8 @@
         "enum": [
           "Learner",
           "Guardian",
-          "Teacher"
+          "Teacher",
+          "Buyer"
         ]
       },
       "ActivityKind": {
@@ -14108,6 +14340,21 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "AddToCartRequest": {
+        "required": [
+          "productIds"
+        ],
+        "type": "object",
+        "properties": {
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -15195,6 +15442,166 @@
           }
         }
       },
+      "BuyerDetailsView": {
+        "required": [
+          "name",
+          "email",
+          "phoneNumber",
+          "countyCode",
+          "saved"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "saved": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CartLineView": {
+        "required": [
+          "productId",
+          "slug",
+          "title",
+          "kind",
+          "papers",
+          "price",
+          "priceNow",
+          "saleOn",
+          "available",
+          "addedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StoreProductKind"
+          },
+          "papers": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "priceNow": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "saleOn": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CartOverlap": {
+        "required": [
+          "paperId",
+          "products"
+        ],
+        "type": "object",
+        "properties": {
+          "paperId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CartView": {
+        "required": [
+          "lines",
+          "total",
+          "currency",
+          "overlaps",
+          "hasBuyerDetails"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLineView"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "overlaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartOverlap"
+            }
+          },
+          "hasBuyerDetails": {
+            "type": "boolean"
+          },
+          "canCheckOut": {
+            "type": "boolean"
+          }
+        }
+      },
       "ChangeEmailRequest": {
         "required": [
           "newEmail",
@@ -15233,6 +15640,21 @@
         "properties": {
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "CheckOutRequest": {
+        "required": [
+          "forLearnerId"
+        ],
+        "type": "object",
+        "properties": {
+          "forLearnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -18541,7 +18963,8 @@
       "OrderItemType": {
         "enum": [
           "Plan",
-          "Fee"
+          "Fee",
+          "StoreProduct"
         ]
       },
       "OrderItemView": {
@@ -21272,6 +21695,26 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SaveBuyerDetailsRequest": {
+        "required": [
+          "phoneNumber",
+          "countyCode"
+        ],
+        "type": "object",
+        "properties": {
+          "phoneNumber": {
+            "type": "string"
+          },
+          "countyCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -24365,6 +24808,9 @@
     },
     {
       "name": "Store"
+    },
+    {
+      "name": "Account: store cart"
     },
     {
       "name": "Staff Console: store"
