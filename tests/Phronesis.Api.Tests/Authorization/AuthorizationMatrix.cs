@@ -298,6 +298,8 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/admin/store/papers", "/api/v1/admin/store/papers", StoreManagers),
         Staff("GET", "/api/v1/admin/store/sales", "/api/v1/admin/store/sales", StoreManagers),
         Staff("GET", "/api/v1/admin/store/downloads", "/api/v1/admin/store/downloads", StoreManagers),
+        Staff("GET", "/api/v1/admin/store/report", "/api/v1/admin/store/report?from=2026-01-01&to=2026-01-31", StoreManagers),
+        Staff("GET", "/api/v1/admin/store/report/sales.csv", "/api/v1/admin/store/report/sales.csv?from=2026-01-01&to=2026-01-31", StoreManagers),
         SignedIn("GET", "/api/v1/me/entitlements"),
         SignedIn("POST", "/api/v1/me/orders/", "/api/v1/me/orders", body: new { planId = Guid.Empty }),
         SignedIn("GET", "/api/v1/me/orders/", "/api/v1/me/orders"),

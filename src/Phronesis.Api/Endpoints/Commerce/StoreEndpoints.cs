@@ -336,6 +336,30 @@ internal sealed class StoreEndpoints : IEndpointModule
             .WithSummary("The downloads log: every opening of a bought paper, newest first, by paper or person; flagged=true for links opened in several places and bursts")
             .Produces<PageEnvelope<StoreDownloadView>>();
 
+        admin.MapGet("/report", async (DateOnly from, DateOnly to, StoreReportGrouping? groupBy, IQueryHandler<GetStoreReport, StoreReport> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetStoreReport(from, to, groupBy ?? StoreReportGrouping.Month), ct)).ToOk())
+            .WithName("GetStoreReport")
+            .WithSummary("Store reports between two dates (EAT, both included, up to a year): sales by period, paper, subject, grade and county; preview-to-purchase conversion; marking-scheme volumes and turnaround")
+            .Produces<StoreReport>()
+            .ProducesValidationProblem();
+
+        admin.MapGet("/report/sales.csv", async (DateOnly from, DateOnly to, IQueryHandler<ExportStoreSales, CsvFile> handler, HttpContext http, CancellationToken ct) =>
+            {
+                var file = await handler.Handle(new ExportStoreSales(from, to), ct);
+                if (file.IsFailure)
+                {
+                    return file.ToProblem();
+                }
+
+                http.Response.Headers.CacheControl = "no-store, private";
+                http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                return Results.File(file.Value.Content, "text/csv; charset=utf-8", file.Value.FileName);
+            })
+            .WithName("ExportStoreSales")
+            .WithSummary("Every paper sold between two dates (EAT, both included, up to a year) as CSV: order, paper, subjects, grades, buyer's county and its share of the price")
+            .Produces(StatusCodes.Status200OK, contentType: "text/csv")
+            .ProducesValidationProblem();
+
         admin.MapGet("/papers", async (string? search, IQueryHandler<ListSellablePapers, IReadOnlyList<SellablePaper>> handler, CancellationToken ct) =>
                 (await handler.Handle(new ListSellablePapers(search), ct)).ToOk())
             .WithName("ListSellablePapers")

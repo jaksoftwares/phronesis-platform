@@ -100,7 +100,7 @@ internal sealed class EfOrderReader(PhronesisDbContext db) : IOrderReader
         select new Row { Order = o, PayerName = p.DisplayName, PayerEmail = p.Email, ForName = f.DisplayName, ForEmail = f.Email };
 
     /// <summary>Orders with a store line (items are JSON with the type as a number); store orders hold nothing else.</summary>
-    private IQueryable<Order> StoreOrders()
+    internal static IQueryable<Order> StoreOrders(PhronesisDbContext db)
     {
         var product = $"[{{\"type\":{(int)OrderItemType.StoreProduct}}}]";
         var scheme = $"[{{\"type\":{(int)OrderItemType.MarkingScheme}}}]";
@@ -121,7 +121,7 @@ internal sealed class EfOrderReader(PhronesisDbContext db) : IOrderReader
     public async Task<PagedResult<OrderWithPeople>> SearchAsync(
         string? search, OrderStatus? status, DateTimeOffset at, PageRequest page, CancellationToken cancellationToken, bool storeOnly = false)
     {
-        var rows = storeOnly ? Rows(StoreOrders()) : Rows();
+        var rows = storeOnly ? Rows(StoreOrders(db)) : Rows();
         if (search is not null)
         {
             if (Order.ParseReference(search) is { } number)

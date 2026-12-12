@@ -586,4 +586,56 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
         notice.HtmlBody.ShouldContain("/account/purchases");
         (await Ok(buyer.GetAsync("/api/v1/me/purchases", Ct)))[0].GetProperty("pages").GetInt32().ShouldBe(5, "the buyer now gets the new edition");
     }
+
+    [Fact]
+    public async Task Store_reports_break_sales_down_by_paper_subject_and_county_with_preview_conversion()
+    {
+        var (manager, first, _, bundle) = await CatalogueAsync();
+        var papers = await PapersOfAsync(bundle);
+        var p1 = (await PapersOfAsync(first)).Single();
+        var p2 = papers.Single(p => p != p1);
+        var slug = (await Ok(manager.GetAsync($"{Admin}/{first}", Ct))).GetProperty("slug").GetString();
+        foreach (var address in new[] { "192.0.2.10", "192.0.2.11", "192.0.2.11" })
+        {
+            using var preview = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/store/products/{slug}/papers/{p1}/preview-link");
+            preview.Headers.Add(TestClientAddress.Header, address);
+            (await factory.CreateClient().SendAsync(preview, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var (one, _) = await factory.SignInAsAsync(Roles.Buyer);
+        await BuyAsync(one, first, 150);
+        var (two, _) = await factory.SignInAsAsync(Roles.Buyer);
+        await BuyAsync(two, bundle, 400);
+
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3)).DateTime);
+        var range = $"from={today.AddDays(-1):yyyy-MM-dd}&to={today.AddDays(1):yyyy-MM-dd}";
+        var report = await Ok(manager.GetAsync($"/api/v1/admin/store/report?{range}&groupBy=Day", Ct));
+
+        var rows = report.GetProperty("papers").EnumerateArray().ToDictionary(p => p.GetProperty("paperId").GetGuid());
+        rows[p1].GetProperty("copies").GetInt32().ShouldBe(2);
+        rows[p1].GetProperty("revenue").GetDecimal().ShouldBe(350m, "150 alone plus half the 400 bundle");
+        rows[p1].GetProperty("previews").GetInt32().ShouldBe(2, "one preview per viewer a day");
+        rows[p1].GetProperty("conversionPercent").GetDecimal().ShouldBe(100m);
+        rows[p2].GetProperty("copies").GetInt32().ShouldBe(1);
+        rows[p2].GetProperty("revenue").GetDecimal().ShouldBe(200m);
+        rows[p2].GetProperty("conversionPercent").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        var subject = report.GetProperty("subjects").EnumerateArray().Single(x => x.GetProperty("name").GetString() == "Chemistry"
+            && x.GetProperty("revenue").GetDecimal() == 550m);
+        subject.GetProperty("orders").GetInt32().ShouldBe(2);
+        subject.GetProperty("copies").GetInt32().ShouldBe(3);
+        report.GetProperty("counties").EnumerateArray().ShouldContain(c => c.GetProperty("name").GetString() == "Nairobi City");
+        report.GetProperty("periods").GetArrayLength().ShouldBeGreaterThan(0);
+        report.GetProperty("totals").GetProperty("revenue").GetDecimal().ShouldBeGreaterThanOrEqualTo(550m);
+
+        var csv = await manager.GetAsync($"/api/v1/admin/store/report/sales.csv?{range}", Ct);
+        csv.StatusCode.ShouldBe(HttpStatusCode.OK);
+        csv.Content.Headers.ContentType!.MediaType.ShouldBe("text/csv");
+        var text = await csv.Content.ReadAsStringAsync(Ct);
+        text.ShouldContain("Invoice,Paid at (EAT),Product,Paper,Title,Grades,Subjects,County,Amount (KES)");
+        text.ShouldContain("Chemistry Paper 2");
+
+        (await manager.GetAsync($"/api/v1/admin/store/report?from={today:yyyy-MM-dd}&to={today.AddDays(-1):yyyy-MM-dd}", Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
 }

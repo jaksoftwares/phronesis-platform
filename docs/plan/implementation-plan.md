@@ -356,8 +356,8 @@ How it is enforced:
 - [x] P7.15 Fulfilment: "My purchases" library; download generates a **personalised, watermarked PDF** on the server (buyer name, email/phone, order number, date on every page) from the private master; download limit and expiring links per policy; in-browser viewing; every download logged.
 - [x] P7.16 Marking-scheme requests: request from a purchased paper (or bundle); policy engine per O-16 (included / priced / approval required / release date / role-based, e.g. verified teachers and guardians); staff review queue (Academic Reviewer or Content Manager) with approve/decline and reason; payment step when priced; fulfilment as watermarked PDF; requester notified at each step; full audit.
 - [x] P7.17 Store operations: Staff Console → Store (products, bundles, pricing, featured, sales, downloads, marking-scheme queue); refunds for store orders through Part A refunds; abuse controls (download anomalies, shared-link detection, rate limits).
-- [ ] P7.18 Institutional buyers (schools, tuition centres, homeschool groups): organisation account, bulk order with quantity-based licence and invoice, multiple named downloaders. Ships if O-15 confirms institutional pricing; otherwise moved to Phase 12.
-- [ ] P7.19 Store reports: sales by paper, subject, grade, county and period; conversion from preview to purchase; marking-scheme request volumes and turnaround.
+- P7.18 Institutional buyers: **moved to Phase 12**. O-15 was settled on its default (institutional pricing deferred until confirmed).
+- [x] P7.19 Store reports: sales by paper, subject, grade, county and period; conversion from preview to purchase; marking-scheme request volumes and turnaround.
 - [ ] P7.20 Frontend: public store (`/exams`, product pages, cart, checkout), buyer library (`/account/purchases`), marking-scheme request flow and status; Staff Console store and request queue.
 
 **Exit criteria (Milestones M4 and M4b):**
@@ -451,6 +451,7 @@ How it is enforced:
 | OpenSearch, RabbitMQ, separate worker, larger VPS | Platform | Measured load |
 | Native mobile apps | M34 | PWA limits reached |
 | Additional curricula, currencies, languages | M36 | International expansion |
+| Institutional exam-store buyers (schools, tuition centres, homeschool groups): organisation account, bulk order with quantity-based licence and invoice, several named downloaders, copies watermarked with the institution and user (was P7.18) | M37 | O-15 confirms institutional pricing |
 
 ---
 

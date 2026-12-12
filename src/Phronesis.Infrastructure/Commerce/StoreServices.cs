@@ -307,6 +307,33 @@ internal sealed class StoreDownloadConfiguration : IEntityTypeConfiguration<Stor
     }
 }
 
+internal sealed class EfStoreReportData(PhronesisDbContext db) : IStoreReportData
+{
+    public async Task<IReadOnlyList<Order>> PaidStoreOrdersAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await EfOrderReader.StoreOrders(db).AsNoTracking()
+            .Where(o => o.PaidAt != null && o.PaidAt >= from && o.PaidAt < to)
+            .OrderBy(o => o.PaidAt)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountiesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken) =>
+        userIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await db.Set<BuyerDetails>().AsNoTracking()
+                .Where(b => userIds.Contains(b.UserId))
+                .ToDictionaryAsync(b => b.UserId, b => b.CountyCode, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> PreviewsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.Set<StorePreviewOpen>().AsNoTracking()
+            .Where(p => p.At >= from && p.At < to)
+            .GroupBy(p => p.PaperId)
+            .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
+
+    public async Task<IReadOnlyList<MarkingSchemeRequest>> SchemeRequestsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.Set<MarkingSchemeRequest>().AsNoTracking()
+            .Where(r => r.RequestedAt >= from && r.RequestedAt < to)
+            .ToListAsync(cancellationToken);
+}
+
 internal sealed class EfMarkingSchemeRequestRepository(PhronesisDbContext db) : IMarkingSchemeRequestRepository
 {
     private static readonly MarkingSchemeRequestStatus[] Open = [MarkingSchemeRequestStatus.UnderReview, MarkingSchemeRequestStatus.AwaitingPayment];

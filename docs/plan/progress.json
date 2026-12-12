@@ -1,11 +1,11 @@
 {
-  "overallPercent": 64.6,
+  "overallPercent": 66,
   "totalWeeks": 44,
   "totals": {
-    "done": 116,
+    "done": 117,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 37
+    "todo": 35
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 17,
+        "done": 18,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 3
+        "todo": 1
       },
-      "total": 20,
-      "percent": 85,
+      "total": 19,
+      "percent": 94.7,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -776,14 +776,9 @@
           "status": "done"
         },
         {
-          "id": "P7.18",
-          "title": "Institutional buyers (schools, tuition centres, homeschool groups): organisation account, bulk order with quantity-based licence and invoice, multiple named downloaders. Ships if O-15 confirms institutional pricing; otherwise moved to Phase 12.",
-          "status": "todo"
-        },
-        {
           "id": "P7.19",
           "title": "Store reports: sales by paper, subject, grade, county and period; conversion from preview to purchase; marking-scheme request volumes and turnaround.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.20",
