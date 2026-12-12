@@ -39,20 +39,79 @@ internal sealed class EfStoreProductRepository(PhronesisDbContext db) : IStorePr
         return await query.OrderByDescending(p => p.CreatedAt).Take(500).ToListAsync(cancellationToken);
     }
 
-    public async Task<PagedResult<StoreProduct>> CatalogueAsync(bool featuredOnly, PageRequest page, CancellationToken cancellationToken)
+    public async Task<PagedResult<StoreProduct>> CatalogueAsync(
+        StoreQuery q, StoreSort sort, bool featuredOnly, DateTimeOffset popularSince, PageRequest page, CancellationToken cancellationToken)
     {
-        var query = db.Set<StoreProduct>().AsNoTracking().Where(p => p.Status == StoreProductStatus.Listed);
+        var query = Listed(q.Text);
         if (featuredOnly)
         {
             query = query.Where(p => p.IsFeatured);
         }
 
+        if (q.Grade is { } grade)
+        {
+            query = query.Where(p => p.Grades.Contains(grade));
+        }
+
+        if (q.Subject is { } subject)
+        {
+            query = query.Where(p => p.SubjectCodes.Contains(subject));
+        }
+
+        if (q.ExamKind is { } kind)
+        {
+            var name = kind.ToString();
+            query = query.Where(p => p.ExamKinds.Contains(name));
+        }
+
+        if (q.Year is { } year)
+        {
+            query = query.Where(p => p.Years.Contains(year));
+        }
+
+        if (q.Term is { } term)
+        {
+            query = query.Where(p => p.Terms.Contains(term));
+        }
+
         var total = await query.LongCountAsync(cancellationToken);
-        var items = await query
-            .OrderByDescending(p => p.IsFeatured).ThenByDescending(p => p.ListedAt).ThenBy(p => p.Slug)
-            .Skip(page.Skip).Take(page.Size)
-            .ToListAsync(cancellationToken);
+        var opens = db.Set<StorePreviewOpen>().Where(o => o.At >= popularSince);
+        var ordered = sort switch
+        {
+            StoreSort.Newest => query.OrderByDescending(p => p.ListedAt).ThenBy(p => p.Slug),
+            StoreSort.Popular => query
+                .OrderByDescending(p => opens.Where(o => o.ProductId == p.Id).Select(o => o.Viewer).Distinct().Count())
+                .ThenByDescending(p => p.ListedAt).ThenBy(p => p.Slug),
+            _ => query.OrderByDescending(p => p.IsFeatured).ThenByDescending(p => p.ListedAt).ThenBy(p => p.Slug),
+        };
+        var items = await ordered.Skip(page.Skip).Take(page.Size).ToListAsync(cancellationToken);
         return new PagedResult<StoreProduct>(items, page.Page, page.Size, total);
+    }
+
+    public async Task<IReadOnlyList<StoreFacets>> ListedFacetsAsync(string? text, CancellationToken cancellationToken) =>
+        (await Listed(text).Select(p => new { p.Grades, p.SubjectCodes, p.ExamKinds, p.Years, p.Terms }).Take(5000).ToListAsync(cancellationToken))
+        .Select(f => new StoreFacets(f.Grades, f.SubjectCodes, f.ExamKinds, f.Years, f.Terms)).ToList();
+
+    public async Task<IReadOnlyList<StoreSitemapEntry>> SitemapAsync(CancellationToken cancellationToken) =>
+        (await db.Set<StoreProduct>().AsNoTracking().Where(p => p.Status == StoreProductStatus.Listed)
+            .OrderBy(p => p.Slug).Select(p => new { p.Slug, p.UpdatedAt }).Take(50_000).ToListAsync(cancellationToken))
+        .Select(p => new StoreSitemapEntry(p.Slug, p.UpdatedAt)).ToList();
+
+    public void Add(StorePreviewOpen open) => db.Add(open);
+
+    public Task<bool> PreviewedSinceAsync(Guid productId, Guid paperId, string viewer, DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.Set<StorePreviewOpen>().AnyAsync(o => o.ProductId == productId && o.PaperId == paperId && o.Viewer == viewer && o.At >= since, cancellationToken);
+
+    private IQueryable<StoreProduct> Listed(string? text)
+    {
+        var query = db.Set<StoreProduct>().AsNoTracking().Where(p => p.Status == StoreProductStatus.Listed);
+        if (text is null)
+        {
+            return query;
+        }
+
+        var pattern = $"%{StoreSearch.Escape(text)}%";
+        return query.Where(p => EF.Functions.ILike(p.Title, pattern, "\\") || EF.Functions.ILike(p.Description ?? string.Empty, pattern, "\\"));
     }
 }
 
@@ -101,8 +160,25 @@ internal sealed class StoreProductConfiguration : IEntityTypeConfiguration<Store
         builder.Property(p => p.Price).HasPrecision(19, 4);
         builder.Property(p => p.SalePrice).HasPrecision(19, 4);
         builder.Property(p => p.PaperIds).AsJson<IReadOnlyList<Guid>>("paper_ids", []);
-        builder.Property(p => p.Facets).AsJson("facets", StoreFacets.None);
+        builder.PrimitiveCollection(p => p.Grades).HasField("_grades").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("grades");
+        builder.PrimitiveCollection(p => p.SubjectCodes).HasField("_subjectCodes").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("subject_codes");
+        builder.PrimitiveCollection(p => p.ExamKinds).HasField("_examKinds").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("exam_kinds");
+        builder.PrimitiveCollection(p => p.Years).HasField("_years").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("years");
+        builder.PrimitiveCollection(p => p.Terms).HasField("_terms").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("terms");
+        builder.Ignore(p => p.Facets);
         builder.HasIndex(p => new { p.Status, p.IsFeatured, p.ListedAt });
         builder.Ignore(p => p.IsSold);
+    }
+}
+
+internal sealed class StorePreviewOpenConfiguration : IEntityTypeConfiguration<StorePreviewOpen>
+{
+    public void Configure(EntityTypeBuilder<StorePreviewOpen> builder)
+    {
+        builder.ToTable("preview_opens", Schemas.Store);
+        builder.HasKey(o => o.Id);
+        builder.Property(o => o.Viewer).HasMaxLength(StorePreviewOpen.MaxViewerLength);
+        builder.HasIndex(o => new { o.ProductId, o.At });
+        builder.HasIndex(o => new { o.ProductId, o.PaperId, o.Viewer, o.At });
     }
 }

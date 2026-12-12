@@ -10066,9 +10066,73 @@
         "tags": [
           "Store"
         ],
-        "summary": "Listed products, featured first and then the newest, with price (sale price while a sale runs) and what papers they hold",
+        "summary": "Listed products by words, grade, subject, exam type, year and term; recommended (featured first, then newest), newest or popular (most previewed in 30 days)",
         "operationId": "BrowseStore",
         "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "examKind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ExamKind"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/StoreSort"
+            }
+          },
           {
             "name": "featured",
             "in": "query",
@@ -10108,6 +10172,110 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageEnvelopeOfStoreListing"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/store/facets": {
+      "get": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "How many listed products each grade, subject, exam type, year and term would show, given the other filters",
+        "operationId": "GetStoreFacets",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grade",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "examKind",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ExamKind"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreFacetCounts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/store/sitemap": {
+      "get": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Listed products' addresses and when each last changed, for the sitemap",
+        "operationId": "GetStoreSitemap",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreSitemapEntry"
+                  }
                 }
               }
             }
@@ -16156,6 +16324,26 @@
           "PhronesisOriginal"
         ]
       },
+      "ExamKindFacetCount": {
+        "required": [
+          "value",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/ExamKind"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ExamRequest": {
         "required": [
           "kind",
@@ -21600,6 +21788,48 @@
           }
         }
       },
+      "StoreFacetCounts": {
+        "required": [
+          "grades",
+          "subjects",
+          "examKinds",
+          "years",
+          "terms"
+        ],
+        "type": "object",
+        "properties": {
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetCount"
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubjectFacetCount"
+            }
+          },
+          "examKinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamKindFacetCount"
+            }
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetCount"
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetCount"
+            }
+          }
+        }
+      },
       "StoreListing": {
         "required": [
           "id",
@@ -22059,6 +22289,30 @@
           }
         }
       },
+      "StoreSitemapEntry": {
+        "required": [
+          "slug",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StoreSort": {
+        "enum": [
+          "Recommended",
+          "Newest",
+          "Popular",
+          null
+        ]
+      },
       "StrandNode": {
         "required": [
           "id",
@@ -22135,6 +22389,30 @@
             "items": {
               "$ref": "#/components/schemas/OutcomeNode"
             }
+          }
+        }
+      },
+      "SubjectFacetCount": {
+        "required": [
+          "code",
+          "name",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

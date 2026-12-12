@@ -51,12 +51,13 @@ public sealed class StoreCatalogueTests(IdentityFactory factory) : IClassFixture
     }
 
     /// <summary>A past paper written by content staff (a Phronesis original), published unless <paramref name="publish"/> is false.</summary>
-    private async Task<Guid> PaperAsync(HttpClient manager, string subject, string title, bool publish = true, int pages = 6, object? licence = null)
+    private async Task<Guid> PaperAsync(
+        HttpClient manager, string subject, string title, bool publish = true, int pages = 6, object? licence = null, string kind = "EndOfTerm", int year = 2026, int term = 2)
     {
         var id = (await Body(await manager.PostAsJsonAsync(Resources, new { type = "PastPaper", title }, Ct))).GetProperty("id").GetGuid();
         await manager.PutAsJsonAsync($"{Resources}/{id}/classification", new { grades = new[] { 8 }, subjects = new[] { subject }, tags = Array.Empty<string>() }, Ct);
         (await Pdfs.UploadAsync(manager, Resources, id, pages, Ct)).EnsureSuccessStatusCode();
-        using var exam = await manager.PutAsJsonAsync($"{Resources}/{id}/exam", new { kind = "EndOfTerm", year = 2026, term = 2, paperNumber = 1, durationMinutes = 150, totalMarks = 100 }, Ct);
+        using var exam = await manager.PutAsJsonAsync($"{Resources}/{id}/exam", new { kind, year, term, paperNumber = 1, durationMinutes = 150, totalMarks = 100, source = kind == "Mock" ? "Kiambu Zone" : null }, Ct);
         exam.EnsureSuccessStatusCode();
         if (licence is not null)
         {
@@ -207,5 +208,50 @@ public sealed class StoreCatalogueTests(IdentityFactory factory) : IClassFixture
         var choices = await Body(await manager.GetAsync("/api/v1/admin/store/papers?search=Mock paper", Ct));
         var choice = choices.EnumerateArray().First(p => p.GetProperty("id").GetGuid() == paper);
         (choice.GetProperty("sellable").GetBoolean(), choice.GetProperty("problems")[0].GetString()).ShouldBe((false, "It isn't published. Papers pass content review before they are sold."));
+    }
+
+    [Fact]
+    public async Task Buyers_search_filter_and_sort_the_catalogue_with_counts_for_each_filter()
+    {
+        var (manager, _) = await factory.SignInAsAsync(Roles.ContentManager);
+        var subject = await SubjectAsync(manager, "Kiswahili");
+        var mock = await PaperAsync(manager, subject, "Kiswahili mock 2025", kind: "Mock", year: 2025, term: 1);
+        var endOfTerm = await PaperAsync(manager, subject, "Kiswahili end of term 2026");
+        var tag = Guid.NewGuid().ToString("N")[..8];
+        var b = await CreateAsync(manager, $"Kiswahili Mock {tag}", "Paper", [mock], 60);
+        var a = await CreateAsync(manager, $"Kiswahili Insha {tag}", "Paper", [endOfTerm], 90);
+        await manager.PostAsync($"{Admin}/{b.GetProperty("id").GetGuid()}/list", null, Ct);
+        await manager.PostAsync($"{Admin}/{a.GetProperty("id").GetGuid()}/list", null, Ct);
+        var (slugA, slugB) = (a.GetProperty("slug").GetString()!, b.GetProperty("slug").GetString()!);
+        var anonymous = factory.CreateClient();
+
+        async Task<List<string>> Slugs(string query) =>
+            (await Body(await anonymous.GetAsync($"{Store}?subject={subject}&{query}", Ct))).GetProperty("data").EnumerateArray()
+                .Select(p => p.GetProperty("slug").GetString()!).ToList();
+
+        (await Slugs("")).ShouldBe([slugA, slugB], "recommended: newest first when nothing is featured");
+        (await Slugs("examKind=Mock")).ShouldBe([slugB]);
+        (await Slugs("year=2026&term=2&grade=8")).ShouldBe([slugA]);
+        (await Slugs("q=insha")).ShouldBe([slugA]);
+        (await Slugs("year=2024")).ShouldBeEmpty();
+
+        var facets = await Body(await anonymous.GetAsync($"/api/v1/store/facets?subject={subject}&year=2026", Ct));
+        facets.GetProperty("years").EnumerateArray().Select(y => (y.GetProperty("value").GetInt32(), y.GetProperty("count").GetInt32()))
+            .ShouldBe([(2026, 1), (2025, 1)], "a filter's own values ignore that filter");
+        facets.GetProperty("examKinds").EnumerateArray().Single().GetProperty("value").GetString().ShouldBe("EndOfTerm");
+        facets.GetProperty("subjects").EnumerateArray().Single().GetProperty("name").GetString().ShouldBe("Kiswahili");
+
+        var (learner, _) = await factory.SignInAsAsync(Roles.Learner);
+        foreach (var viewer in new[] { anonymous, anonymous, learner })
+        {
+            (await viewer.GetAsync($"{Store}/{slugB}/papers/{mock}/preview-link", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        (await Slugs("sort=Popular")).ShouldBe([slugB, slugA]);
+        (await Slugs("sort=Newest")).ShouldBe([slugA, slugB]);
+
+        var sitemap = (await Body(await anonymous.GetAsync("/api/v1/store/sitemap", Ct))).EnumerateArray().Select(e => e.GetProperty("slug").GetString()).ToList();
+        sitemap.ShouldContain(slugA);
+        sitemap.ShouldContain(slugB);
     }
 }

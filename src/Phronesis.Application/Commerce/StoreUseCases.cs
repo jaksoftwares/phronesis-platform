@@ -23,9 +23,43 @@ public interface IStoreProductRepository
     /// <summary>Every product, for staff: newest first, optionally by status and by words in the title or slug.</summary>
     Task<IReadOnlyList<StoreProduct>> ListAsync(StoreProductStatus? status, string? search, CancellationToken cancellationToken);
 
-    /// <summary>Listed products: featured first, then newest listed.</summary>
-    Task<PagedResult<StoreProduct>> CatalogueAsync(bool featuredOnly, PageRequest page, CancellationToken cancellationToken);
+    /// <summary>Listed products matching the search, in the order asked. Popular counts preview viewers since <paramref name="popularSince"/>.</summary>
+    Task<PagedResult<StoreProduct>> CatalogueAsync(
+        StoreQuery query, StoreSort sort, bool featuredOnly, DateTimeOffset popularSince, PageRequest page, CancellationToken cancellationToken);
+
+    /// <summary>The catalogue facts of every listed product matching the words, for counting filters.</summary>
+    Task<IReadOnlyList<StoreFacets>> ListedFacetsAsync(string? text, CancellationToken cancellationToken);
+
+    /// <summary>Listed products' addresses and when each last changed, for the sitemap.</summary>
+    Task<IReadOnlyList<StoreSitemapEntry>> SitemapAsync(CancellationToken cancellationToken);
+
+    void Add(StorePreviewOpen open);
+
+    /// <summary>Whether this viewer already opened this paper's preview in this product since <paramref name="since"/>.</summary>
+    Task<bool> PreviewedSinceAsync(Guid productId, Guid paperId, string viewer, DateTimeOffset since, CancellationToken cancellationToken);
 }
+
+/// <summary>What buyers search the catalogue by: words in the title or description, and the papers' grade, subject, exam type, year and term.</summary>
+public sealed record StoreQuery(string? Text, int? Grade, string? Subject, ExamKind? ExamKind, int? Year, int? Term)
+{
+    public static readonly StoreQuery All = new(null, null, null, null, null, null);
+
+    public StoreQuery Normalised() => this with
+    {
+        Text = string.IsNullOrWhiteSpace(Text) ? null : Text.Trim()[..Math.Min(Text.Trim().Length, 100)],
+        Subject = string.IsNullOrWhiteSpace(Subject) ? null : Subject.Trim().ToLowerInvariant(),
+    };
+
+    /// <summary>Whether a product's facts match every filter but the one named (for counting that filter's values).</summary>
+    public bool Matches(StoreFacets f, string? except = null) =>
+        (except == "grade" || Grade is null || f.Grades.Contains(Grade.Value))
+        && (except == "subject" || Subject is null || f.SubjectCodes.Contains(Subject, StringComparer.Ordinal))
+        && (except == "examKind" || ExamKind is null || f.ExamKinds.Contains(ExamKind.Value.ToString(), StringComparer.Ordinal))
+        && (except == "year" || Year is null || f.Years.Contains(Year.Value))
+        && (except == "term" || Term is null || f.Terms.Contains(Term.Value));
+}
+
+public sealed record StoreSitemapEntry(string Slug, DateTimeOffset UpdatedAt);
 
 /// <summary>Exam papers as the content module holds them (P5.7), for deciding what the store may sell.</summary>
 public interface IStorePapers
@@ -434,15 +468,22 @@ internal sealed class ChangeStoreProductHandler(IStoreProductRepository products
 
 // ---------------------------------------------------------------- the public catalogue
 
-/// <summary>Listed products, featured first, then the newest. Anyone may browse once the store is released.</summary>
-public sealed record BrowseStore(bool FeaturedOnly, int Page = 1, int Size = PageRequest.DefaultSize) : IQuery<PagedResult<StoreListing>>;
+/// <summary>
+/// The public catalogue (P7.12): listed products matching the search, recommended (featured first, then newest),
+/// newest, or popular (most preview viewers in the last 30 days). Anyone may browse once the store is released.
+/// </summary>
+public sealed record BrowseStore(StoreQuery Query, StoreSort Sort = StoreSort.Recommended, bool FeaturedOnly = false, int Page = 1, int Size = PageRequest.DefaultSize)
+    : IQuery<PagedResult<StoreListing>>;
 
 internal sealed class BrowseStoreHandler(IStoreProductRepository products, StoreCatalogue catalogue, IClock clock) : IQueryHandler<BrowseStore, PagedResult<StoreListing>>
 {
+    public static readonly TimeSpan PopularOver = TimeSpan.FromDays(30);
+
     public async Task<Result<PagedResult<StoreListing>>> Handle(BrowseStore query, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        var page = await products.CatalogueAsync(query.FeaturedOnly, new PageRequest(query.Page, query.Size), cancellationToken);
+        var page = await products.CatalogueAsync(
+            query.Query.Normalised(), query.Sort, query.FeaturedOnly, now - PopularOver, new PageRequest(query.Page, query.Size), cancellationToken);
         var items = new List<StoreListing>();
         foreach (var p in page.Items)
         {
@@ -451,6 +492,53 @@ internal sealed class BrowseStoreHandler(IStoreProductRepository products, Store
 
         return new PagedResult<StoreListing>(items, page.Page, page.Size, page.TotalItems);
     }
+}
+
+public sealed record FacetCount(int Value, int Count);
+
+public sealed record SubjectFacetCount(string Code, string Name, int Count);
+
+public sealed record ExamKindFacetCount(ExamKind Value, int Count);
+
+/// <summary>How many listed products each filter value would show, given the other filters chosen.</summary>
+public sealed record StoreFacetCounts(
+    IReadOnlyList<FacetCount> Grades, IReadOnlyList<SubjectFacetCount> Subjects, IReadOnlyList<ExamKindFacetCount> ExamKinds,
+    IReadOnlyList<FacetCount> Years, IReadOnlyList<FacetCount> Terms);
+
+public sealed record GetStoreFacets(StoreQuery Query) : IQuery<StoreFacetCounts>;
+
+internal sealed class GetStoreFacetsHandler(IStoreProductRepository products, StoreCatalogue catalogue) : IQueryHandler<GetStoreFacets, StoreFacetCounts>
+{
+    public async Task<Result<StoreFacetCounts>> Handle(GetStoreFacets query, CancellationToken cancellationToken)
+    {
+        var q = query.Query.Normalised();
+        var all = await products.ListedFacetsAsync(q.Text, cancellationToken);
+
+        static IReadOnlyList<FacetCount> Count(IEnumerable<StoreFacets> facets, Func<StoreFacets, IEnumerable<int>> values, bool descending) =>
+            facets.SelectMany(values).GroupBy(v => v)
+                .Select(g => new FacetCount(g.Key, g.Count()))
+                .OrderBy(c => descending ? -c.Value : c.Value).ToList();
+
+        var subjects = all.Where(f => q.Matches(f, "subject")).SelectMany(f => f.SubjectCodes).GroupBy(c => c, StringComparer.Ordinal).ToList();
+        var names = await catalogue.SubjectsAsync(subjects.Select(g => g.Key), cancellationToken);
+        return new StoreFacetCounts(
+            Count(all.Where(f => q.Matches(f, "grade")), f => f.Grades, descending: false),
+            subjects.Select(g => new SubjectFacetCount(g.Key, names.First(n => n.Code == g.Key).Name, g.Count()))
+                .OrderBy(c => c.Name, StringComparer.CurrentCulture).ToList(),
+            all.Where(f => q.Matches(f, "examKind")).SelectMany(f => f.ExamKinds).GroupBy(k => k, StringComparer.Ordinal)
+                .Select(g => new ExamKindFacetCount(Enum.Parse<ExamKind>(g.Key), g.Count())).OrderBy(c => c.Value).ToList(),
+            Count(all.Where(f => q.Matches(f, "year")), f => f.Years, descending: true),
+            Count(all.Where(f => q.Matches(f, "term")), f => f.Terms, descending: false));
+    }
+}
+
+/// <summary>Listed products' addresses, for the public sitemap.</summary>
+public sealed record GetStoreSitemap : IQuery<IReadOnlyList<StoreSitemapEntry>>;
+
+internal sealed class GetStoreSitemapHandler(IStoreProductRepository products) : IQueryHandler<GetStoreSitemap, IReadOnlyList<StoreSitemapEntry>>
+{
+    public async Task<Result<IReadOnlyList<StoreSitemapEntry>>> Handle(GetStoreSitemap query, CancellationToken cancellationToken) =>
+        Result.Success(await products.SitemapAsync(cancellationToken));
 }
 
 internal static class StoreListings
@@ -499,7 +587,8 @@ internal sealed class GetStoreProductPageHandler(IStoreProductRepository product
 /// </summary>
 public sealed record IssueStorePreviewLink(string Slug, Guid PaperId) : ICommand<FileLink>;
 
-internal sealed class IssueStorePreviewLinkHandler(IStoreProductRepository products, IStorePapers papers, FileLinks links, ICurrentUser user)
+internal sealed class IssueStorePreviewLinkHandler(
+    IStoreProductRepository products, IStorePapers papers, FileLinks links, ICurrentUser user, IRequestContext request, IClock clock)
     : ICommandHandler<IssueStorePreviewLink, FileLink>
 {
     public async Task<Result<FileLink>> Handle(IssueStorePreviewLink command, CancellationToken cancellationToken)
@@ -518,6 +607,14 @@ internal sealed class IssueStorePreviewLinkHandler(IStoreProductRepository produ
         if (paper is null || paper.Status == ResourceStatus.Archived || paper.PublishedVersion is not { } version || StoreCatalogue.Live(paper).File is not { } file)
         {
             return ResourceFileErrors.NoFile;
+        }
+
+        // One open per viewer and paper a day counts towards "popular".
+        var now = clock.UtcNow;
+        var open = StorePreviewOpen.Record(product.Id, paper.Id, user.UserId, request.IpAddress, now);
+        if (!await products.PreviewedSinceAsync(product.Id, paper.Id, open.Viewer, now.AddDays(-1), cancellationToken))
+        {
+            products.Add(open);
         }
 
         return links.Issue(paper.Id, version, user.UserId, FileAccessMode.Preview, Math.Min(product.PreviewPages, file.Pages));

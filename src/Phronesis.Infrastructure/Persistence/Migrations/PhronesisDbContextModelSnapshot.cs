@@ -1490,6 +1490,42 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("refunds", "commerce");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Commerce.StorePreviewOpen", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("PaperId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paper_id");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Viewer")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("viewer");
+
+                    b.HasKey("Id")
+                        .HasName("pk_preview_opens");
+
+                    b.HasIndex("ProductId", "At")
+                        .HasDatabaseName("ix_preview_opens_product_id_at");
+
+                    b.HasIndex("ProductId", "PaperId", "Viewer", "At")
+                        .HasDatabaseName("ix_preview_opens_product_id_paper_id_viewer_at");
+
+                    b.ToTable("preview_opens", "store");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Commerce.StoreProduct", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1505,10 +1541,15 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
-                    b.Property<string>("Facets")
+                    b.PrimitiveCollection<string[]>("ExamKinds")
                         .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("facets");
+                        .HasColumnType("text[]")
+                        .HasColumnName("exam_kinds");
+
+                    b.PrimitiveCollection<int[]>("Grades")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("grades");
 
                     b.Property<bool>("IsFeatured")
                         .HasColumnType("boolean")
@@ -1567,6 +1608,16 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.PrimitiveCollection<string[]>("SubjectCodes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("subject_codes");
+
+                    b.PrimitiveCollection<int[]>("Terms")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("terms");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -1576,6 +1627,11 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.PrimitiveCollection<int[]>("Years")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("years");
 
                     b.HasKey("Id")
                         .HasName("pk_products");

@@ -23,6 +23,14 @@ public enum StoreProductKind
 /// Drafts are being set up; listed products are in the catalogue and on sale; unlisted ones are on sale only to
 /// people with the link; retired ones are no longer sold but kept for orders that name them.
 /// </summary>
+/// <summary>How the catalogue is ordered: featured first then newest, newest listed, or most previewed lately.</summary>
+public enum StoreSort
+{
+    Recommended,
+    Newest,
+    Popular,
+}
+
 public enum StoreProductStatus
 {
     Draft,
@@ -57,6 +65,12 @@ public sealed partial class StoreProduct : AggregateRoot
     /// <summary>How long a newly listed product shows as new.</summary>
     public static readonly TimeSpan NewFor = TimeSpan.FromDays(30);
 
+    private readonly List<int> _grades = [];
+    private readonly List<string> _subjectCodes = [];
+    private readonly List<string> _examKinds = [];
+    private readonly List<int> _years = [];
+    private readonly List<int> _terms = [];
+
     private StoreProduct()
     {
     }
@@ -88,7 +102,18 @@ public sealed partial class StoreProduct : AggregateRoot
     /// <summary>How many opening pages the free preview shows (the cover and instructions).</summary>
     public int PreviewPages { get; private set; }
 
-    public StoreFacets Facets { get; private set; } = StoreFacets.None;
+    /// <summary>Grades of the papers, for filtering.</summary>
+    public IReadOnlyList<int> Grades => _grades.AsReadOnly();
+
+    public IReadOnlyList<string> SubjectCodes => _subjectCodes.AsReadOnly();
+
+    public IReadOnlyList<string> ExamKinds => _examKinds.AsReadOnly();
+
+    public IReadOnlyList<int> Years => _years.AsReadOnly();
+
+    public IReadOnlyList<int> Terms => _terms.AsReadOnly();
+
+    public StoreFacets Facets => new(Grades, SubjectCodes, ExamKinds, Years, Terms);
 
     public StoreProductStatus Status { get; private set; }
 
@@ -154,7 +179,20 @@ public sealed partial class StoreProduct : AggregateRoot
     }
 
     /// <summary>Keeps the papers' catalogue facts with the product.</summary>
-    public void Describe(StoreFacets facets) => Facets = facets;
+    public void Describe(StoreFacets facets)
+    {
+        Replace(_grades, facets.Grades);
+        Replace(_subjectCodes, facets.SubjectCodes);
+        Replace(_examKinds, facets.ExamKinds);
+        Replace(_years, facets.Years);
+        Replace(_terms, facets.Terms);
+    }
+
+    private static void Replace<T>(List<T> list, IEnumerable<T> values)
+    {
+        list.Clear();
+        list.AddRange(values);
+    }
 
     /// <summary>Puts it in the catalogue. The caller has checked that every paper may be sold.</summary>
     public Result List(DateTimeOffset at)
@@ -294,4 +332,38 @@ public sealed partial class StoreProduct : AggregateRoot
 
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NonSlug();
+}
+
+/// <summary>
+/// Someone opened a paper's free preview in a product (P7.12): what "popular" counts, one per viewer (a signed-in
+/// person, or an address) per day, and later the start of preview-to-purchase conversion (P7.19).
+/// </summary>
+public sealed class StorePreviewOpen : Entity
+{
+    public const int MaxViewerLength = 80;
+
+    private StorePreviewOpen()
+    {
+    }
+
+    public Guid ProductId { get; private set; }
+
+    public Guid PaperId { get; private set; }
+
+    /// <summary><c>user:{id}</c> or <c>ip:{address}</c>.</summary>
+    public string Viewer { get; private set; } = string.Empty;
+
+    public DateTimeOffset At { get; private set; }
+
+    public static StorePreviewOpen Record(Guid productId, Guid paperId, Guid? userId, string? ipAddress, DateTimeOffset at)
+    {
+        var viewer = userId is { } id ? $"user:{id}" : $"ip:{ipAddress ?? "unknown"}";
+        return new StorePreviewOpen
+        {
+            ProductId = productId,
+            PaperId = paperId,
+            Viewer = viewer.Length > MaxViewerLength ? viewer[..MaxViewerLength] : viewer,
+            At = at,
+        };
+    }
 }

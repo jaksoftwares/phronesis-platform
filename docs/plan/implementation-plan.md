@@ -350,7 +350,7 @@ How it is enforced:
 
 **Part B — Exam Papers Store & marking schemes (weeks 5–6) · M37**
 - [x] P7.11 Store catalogue: store products over exam-paper resources (single paper, subject bundle, grade/term bundle, "full set" bundle); price in KES per product (O-15); publish/unpublish; featured and new; product pages with a **free preview** (cover page and instructions only, watermarked).
-- [ ] P7.12 Store search and filters: grade, subject, exam type, year, term; sort by newest/popular; SEO-friendly public pages (server-rendered, structured data).
+- [x] P7.12 Store search and filters: grade, subject, exam type, year, term; sort by newest/popular; SEO-friendly public pages (server-rendered, structured data).
 - [ ] P7.13 Buyers: learners, guardians, teachers and members of the public. Checkout requires a verified **buyer account** (lightweight: name, email, phone, county), per O-17. Cart with several papers and bundles; one invoice per order.
 - [ ] P7.14 Payment through the Part A manual Paybill flow. On confirmation, an item-level entitlement (`store.paper:{id}`) is granted to the buyer and receipt sent.
 - [ ] P7.15 Fulfilment: "My purchases" library; download generates a **personalised, watermarked PDF** on the server (buyer name, email/phone, order number, date on every page) from the private master; download limit and expiring links per policy; in-browser viewing; every download logged.

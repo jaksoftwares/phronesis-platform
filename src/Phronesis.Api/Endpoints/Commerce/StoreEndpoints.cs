@@ -6,6 +6,7 @@ using Phronesis.Application.Commerce;
 using Phronesis.Application.Content;
 using Phronesis.Application.Features;
 using Phronesis.Domain.Commerce;
+using Phronesis.Domain.Content;
 
 namespace Phronesis.Api.Endpoints.Commerce;
 
@@ -35,11 +36,27 @@ internal sealed class StoreEndpoints : IEndpointModule
             .AllowAnonymous()
             .RequireFeature(Features.ExamStore);
 
-        store.MapGet("/products", async (bool? featured, int? page, int? size, IQueryHandler<BrowseStore, PagedResult<StoreListing>> handler, CancellationToken ct) =>
-                (await handler.Handle(new BrowseStore(featured ?? false, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+        store.MapGet("/products", async (
+                string? q, int? grade, string? subject, ExamKind? examKind, int? year, int? term, StoreSort? sort, bool? featured, int? page, int? size,
+                IQueryHandler<BrowseStore, PagedResult<StoreListing>> handler, CancellationToken ct) =>
+                (await handler.Handle(new BrowseStore(
+                    new StoreQuery(q, grade, subject, examKind, year, term), sort ?? StoreSort.Recommended, featured ?? false, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
             .WithName("BrowseStore")
-            .WithSummary("Listed products, featured first and then the newest, with price (sale price while a sale runs) and what papers they hold")
+            .WithSummary("Listed products by words, grade, subject, exam type, year and term; recommended (featured first, then newest), newest or popular (most previewed in 30 days)")
             .Produces<PageEnvelope<StoreListing>>();
+
+        store.MapGet("/facets", async (
+                string? q, int? grade, string? subject, ExamKind? examKind, int? year, int? term, IQueryHandler<GetStoreFacets, StoreFacetCounts> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetStoreFacets(new StoreQuery(q, grade, subject, examKind, year, term)), ct)).ToOk())
+            .WithName("GetStoreFacets")
+            .WithSummary("How many listed products each grade, subject, exam type, year and term would show, given the other filters")
+            .Produces<StoreFacetCounts>();
+
+        store.MapGet("/sitemap", async (IQueryHandler<GetStoreSitemap, IReadOnlyList<StoreSitemapEntry>> handler, CancellationToken ct) =>
+                (await handler.Handle(new GetStoreSitemap(), ct)).ToOk())
+            .WithName("GetStoreSitemap")
+            .WithSummary("Listed products' addresses and when each last changed, for the sitemap")
+            .Produces<IReadOnlyList<StoreSitemapEntry>>();
 
         store.MapGet("/products/{slug}", async (string slug, IQueryHandler<GetStoreProductPage, StoreProductPage> handler, CancellationToken ct) =>
                 (await handler.Handle(new GetStoreProductPage(slug), ct)).ToOk())

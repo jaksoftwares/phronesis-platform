@@ -205,6 +205,8 @@ public static class AuthorizationMatrix
         Public("GET", "/api/v1/library/search", "/api/v1/library/search"),
         Public("GET", "/api/v1/plans", "/api/v1/plans"),
         Public("GET", "/api/v1/store/products", "/api/v1/store/products"),
+        Public("GET", "/api/v1/store/facets", "/api/v1/store/facets"),
+        Public("GET", "/api/v1/store/sitemap", "/api/v1/store/sitemap"),
         Public("GET", "/api/v1/store/products/{slug}", "/api/v1/store/products/no-such-product"),
         Public("GET", "/api/v1/store/products/{slug}/papers/{paperId:guid}/preview-link", $"/api/v1/store/products/no-such-product/papers/{Nobody}/preview-link"),
         Public("GET", "/api/v1/library/lists/{list}", "/api/v1/library/lists/Recent"),
