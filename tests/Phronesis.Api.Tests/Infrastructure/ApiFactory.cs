@@ -55,9 +55,13 @@ public class ApiFactory(PostgresFixture postgres) : WebApplicationFactory<Progra
         builder.UseSetting("RateLimits:AuthPerMinute", "100000");
         builder.UseSetting("RateLimits:SessionPerMinute", "100000");
         builder.UseSetting("RateLimits:GlobalPerMinute", "1000000");
+        builder.UseSetting("RateLimits:StoreFilesPerTenMinutes", "100000");
 
         builder.ConfigureTestServices(services =>
         {
+            // Requests may say where they come from (TestClientAddress.Header): the test server has no client address.
+            services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, TestClientAddress>();
+
             services.RemoveAll<ISessionStatusCache>();
             services.AddSingleton<CachedSessionStatus>();
             services.AddSingleton<ISessionStatusCache>(sp => new SyntheticAwareSessionStatus(sp.GetRequiredService<CachedSessionStatus>()));

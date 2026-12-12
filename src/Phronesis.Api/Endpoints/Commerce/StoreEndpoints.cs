@@ -1,5 +1,6 @@
 using Phronesis.Api.Authorization;
 using Phronesis.Api.Errors;
+using Phronesis.Api.Security;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Commerce;
@@ -99,6 +100,7 @@ internal sealed class StoreEndpoints : IEndpointModule
                 http.Response.Headers.CacheControl = "private, no-store";
                 return (await handler.Handle(new IssueStorePreviewLink(slug, paperId), ct)).ToOk();
             })
+            .RequireRateLimiting(RateLimits.StoreFiles)
             .WithName("GetStorePreviewLink")
             .WithSummary("A short-lived link to a paper's free preview: its cover and instructions only, watermarked as a preview")
             .Produces<FileLink>()
@@ -151,6 +153,7 @@ internal sealed class StoreEndpoints : IEndpointModule
 
         purchases.MapGet("/{paperId:guid}/link", async (Guid paperId, StoreFileMode? mode, ICommandHandler<IssuePurchaseLink, FileLink> handler, CancellationToken ct) =>
                 (await handler.Handle(new IssuePurchaseLink(paperId, mode ?? StoreFileMode.View), ct)).ToOk())
+            .RequireRateLimiting(RateLimits.StoreFiles)
             .WithName("GetPurchaseLink")
             .WithSummary("A short-lived link to a paper you bought: View (not counted) or Download (counted against the limit). Every copy carries your name, contact and order number")
             .Produces<FileLink>()
@@ -174,10 +177,12 @@ internal sealed class StoreEndpoints : IEndpointModule
                     : Results.File(opened.Value.Content, opened.Value.ContentType, fileDownloadName: null, enableRangeProcessing: false);
             })
             .AllowAnonymous()
+            .RequireRateLimiting(RateLimits.StoreFiles)
             .WithTags("Account: purchases")
             .WithName("OpenPurchasedFile")
-            .WithSummary("Open a bought paper through a link the API issued: a personalised, watermarked copy, logged; downloads are counted")
+            .WithSummary("Open a bought paper through a link the API issued: a personalised, watermarked copy, logged; downloads are counted. A link opened from too many places is refused")
             .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -318,6 +323,18 @@ internal sealed class StoreEndpoints : IEndpointModule
                 .ProducesProblem(StatusCodes.Status404NotFound)
                 .ProducesProblem(StatusCodes.Status409Conflict);
         }
+
+        admin.MapGet("/sales", async (string? search, OrderStatus? status, int? page, int? size, IQueryHandler<ListStoreSales, PagedResult<OrderView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListStoreSales(search, status, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListStoreSales")
+            .WithSummary("Store orders (papers, bundles, marking schemes), newest first, by reference, buyer name or email, and status")
+            .Produces<PageEnvelope<OrderView>>();
+
+        admin.MapGet("/downloads", async (Guid? paperId, Guid? userId, bool? flagged, int? page, int? size, IQueryHandler<ListStoreDownloads, PagedResult<StoreDownloadView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListStoreDownloads(paperId, userId, flagged ?? false, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListStoreDownloads")
+            .WithSummary("The downloads log: every opening of a bought paper, newest first, by paper or person; flagged=true for links opened in several places and bursts")
+            .Produces<PageEnvelope<StoreDownloadView>>();
 
         admin.MapGet("/papers", async (string? search, IQueryHandler<ListSellablePapers, IReadOnlyList<SellablePaper>> handler, CancellationToken ct) =>
                 (await handler.Handle(new ListSellablePapers(search), ct)).ToOk())

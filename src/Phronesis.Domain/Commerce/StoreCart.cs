@@ -126,9 +126,51 @@ public enum StoreFileMode
 /// A record of a buyer opening a paper they bought (P7.15): which purchase, which version, how, when and from
 /// where. Downloads are counted from these against the product's limit; staff use them to spot sharing (P7.17).
 /// </summary>
+/// <summary>Why an opening of a bought paper looks wrong (P7.17); staff see flagged openings in the downloads log.</summary>
+public enum StoreDownloadConcern
+{
+    None,
+
+    /// <summary>The link was opened from a different address than before: it may have been passed on.</summary>
+    SharedLink,
+
+    /// <summary>The buyer opened more papers in the last hour than a person reading them would.</summary>
+    Burst,
+}
+
+/// <summary>
+/// The abuse rules for links to bought papers (P7.17). A link opened from a second address is flagged; from a third,
+/// it is refused (a phone moving between Wi-Fi and mobile data accounts for two). Many openings by one buyer within an
+/// hour are flagged for staff; rate limits stop scripted downloading outright.
+/// </summary>
+public static class StoreDownloadPolicy
+{
+    public const int MaxLinkAddresses = 2;
+
+    public const int BurstPerHour = 20;
+
+    public static readonly Error LinkShared = Error.Forbidden(
+        "store.link_shared", "This link was opened from too many places. Open the paper again from your purchases.");
+
+    /// <summary>Whether this opening may go ahead and how it is flagged, given the addresses the link was opened from before.</summary>
+    public static Result<StoreDownloadConcern> Assess(IReadOnlyCollection<string?> earlierAddresses, string? address, int openedInLastHour)
+    {
+        var addresses = earlierAddresses.Where(a => a is not null).Distinct(StringComparer.Ordinal).ToList();
+        var isNew = address is not null && addresses.Count > 0 && !addresses.Contains(address, StringComparer.Ordinal);
+        if (isNew && addresses.Count >= MaxLinkAddresses)
+        {
+            return LinkShared;
+        }
+
+        return isNew ? StoreDownloadConcern.SharedLink : openedInLastHour >= BurstPerHour ? StoreDownloadConcern.Burst : StoreDownloadConcern.None;
+    }
+}
+
 public sealed class StoreDownload : Entity
 {
     public const int MaxAddressLength = 64;
+
+    public const int LinkIdLength = 32;
 
     private StoreDownload()
     {
@@ -152,9 +194,17 @@ public sealed class StoreDownload : Entity
 
     public string? IpAddress { get; private set; }
 
+    /// <summary>A fingerprint of the link that was opened (never the link itself), to tell when one link is used in several places.</summary>
+    public string LinkId { get; private set; } = string.Empty;
+
+    public StoreDownloadConcern Concern { get; private set; }
+
     public static StoreDownload Record(
-        Guid purchaseId, Guid userId, Guid paperId, Guid? orderId, int version, StoreFileMode mode, string? ipAddress, DateTimeOffset at) => new()
+        Guid purchaseId, Guid userId, Guid paperId, Guid? orderId, int version, StoreFileMode mode, string? ipAddress, DateTimeOffset at,
+        string linkId = "", StoreDownloadConcern concern = StoreDownloadConcern.None) => new()
     {
+        LinkId = linkId,
+        Concern = concern,
         PurchaseId = purchaseId,
         UserId = userId,
         PaperId = paperId,

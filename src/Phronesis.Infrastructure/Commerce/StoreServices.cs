@@ -244,6 +244,49 @@ internal sealed class EfStoreDownloadRepository(PhronesisDbContext db) : IStoreD
                 .Where(d => purchaseIds.Contains(d.PurchaseId) && d.Mode == StoreFileMode.Download)
                 .GroupBy(d => d.PurchaseId)
                 .ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
+
+    public async Task<IReadOnlyList<string?>> AddressesAsync(string linkId, CancellationToken cancellationToken) =>
+        await db.Set<StoreDownload>().Where(d => d.LinkId == linkId).Select(d => d.IpAddress).Distinct().ToListAsync(cancellationToken);
+
+    public Task<int> OpenedSinceAsync(Guid userId, DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.Set<StoreDownload>().CountAsync(d => d.UserId == userId && d.At >= since, cancellationToken);
+}
+
+internal sealed class EfStoreDownloadReader(PhronesisDbContext db) : IStoreDownloadReader
+{
+    public async Task<PagedResult<StoreDownloadView>> SearchAsync(Guid? paperId, Guid? userId, bool flaggedOnly, PageRequest page, CancellationToken cancellationToken)
+    {
+        var downloads = db.Set<StoreDownload>().AsNoTracking();
+        if (paperId is { } p)
+        {
+            downloads = downloads.Where(d => d.PaperId == p);
+        }
+
+        if (userId is { } u)
+        {
+            downloads = downloads.Where(d => d.UserId == u);
+        }
+
+        if (flaggedOnly)
+        {
+            downloads = downloads.Where(d => d.Concern != StoreDownloadConcern.None);
+        }
+
+        var rows =
+            from d in downloads
+            join person in db.Set<User>().AsNoTracking() on d.UserId equals person.Id
+            join paper in db.Set<Resource>().AsNoTracking() on d.PaperId equals paper.Id
+            from order in db.Set<Order>().AsNoTracking().Where(o => o.Id == d.OrderId).DefaultIfEmpty()
+            select new { d, person.DisplayName, person.Email, paper.Number, paper.Title, InvoiceNumber = (long?)order.InvoiceNumber };
+
+        var total = await rows.LongCountAsync(cancellationToken);
+        var items = await rows.OrderByDescending(r => r.d.At).Skip(page.Skip).Take(page.Size).ToListAsync(cancellationToken);
+        return new PagedResult<StoreDownloadView>(
+            items.Select(r => new StoreDownloadView(
+                r.d.Id, r.d.At, r.d.Mode, r.d.PaperId, $"R{r.Number:D6}", r.Title, r.d.Version, r.d.UserId, r.DisplayName, r.Email,
+                r.InvoiceNumber is { } n ? Order.FormatReference(n) : null, r.d.IpAddress, r.d.Concern)).ToList(),
+            page.Page, page.Size, total);
+    }
 }
 
 internal sealed class StoreDownloadConfiguration : IEntityTypeConfiguration<StoreDownload>
@@ -254,6 +297,10 @@ internal sealed class StoreDownloadConfiguration : IEntityTypeConfiguration<Stor
         builder.HasKey(d => d.Id);
         builder.Property(d => d.Mode).HasConversion<string>().HasMaxLength(20);
         builder.Property(d => d.IpAddress).HasMaxLength(StoreDownload.MaxAddressLength);
+        builder.Property(d => d.LinkId).HasMaxLength(StoreDownload.LinkIdLength);
+        builder.Property(d => d.Concern).HasConversion<string>().HasMaxLength(20);
+        builder.HasIndex(d => d.LinkId);
+        builder.HasIndex(d => new { d.Concern, d.At });
         builder.HasIndex(d => new { d.PurchaseId, d.Mode });
         builder.HasIndex(d => new { d.UserId, d.At });
         builder.HasIndex(d => new { d.PaperId, d.At });

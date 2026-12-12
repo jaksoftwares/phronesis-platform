@@ -93,11 +93,19 @@ internal sealed class EfOrderReader(PhronesisDbContext db) : IOrderReader
         public string ForEmail { get; init; } = string.Empty;
     }
 
-    private IQueryable<Row> Rows() =>
-        from o in db.Set<Order>().AsNoTracking()
+    private IQueryable<Row> Rows(IQueryable<Order>? orders = null) =>
+        from o in (orders ?? db.Set<Order>()).AsNoTracking()
         join p in db.Set<User>().AsNoTracking() on o.PayerId equals p.Id
         join f in db.Set<User>().AsNoTracking() on o.ForUserId equals f.Id
         select new Row { Order = o, PayerName = p.DisplayName, PayerEmail = p.Email, ForName = f.DisplayName, ForEmail = f.Email };
+
+    /// <summary>Orders with a store line (items are JSON with the type as a number); store orders hold nothing else.</summary>
+    private IQueryable<Order> StoreOrders()
+    {
+        var product = $"[{{\"type\":{(int)OrderItemType.StoreProduct}}}]";
+        var scheme = $"[{{\"type\":{(int)OrderItemType.MarkingScheme}}}]";
+        return db.Set<Order>().FromSql($"SELECT o.*, o.xmin FROM commerce.orders o WHERE o.items @> {product}::jsonb OR o.items @> {scheme}::jsonb");
+    }
 
     private static OrderWithPeople Of(Row r) => new(
         r.Order, new OrderPerson(r.Order.PayerId, r.PayerName, r.PayerEmail), new OrderPerson(r.Order.ForUserId, r.ForName, r.ForEmail));
@@ -110,9 +118,10 @@ internal sealed class EfOrderReader(PhronesisDbContext db) : IOrderReader
             .OrderByDescending(r => r.Order.IssuedAt).Take(200).ToListAsync(cancellationToken))
         .Select(Of).ToList();
 
-    public async Task<PagedResult<OrderWithPeople>> SearchAsync(string? search, OrderStatus? status, DateTimeOffset at, PageRequest page, CancellationToken cancellationToken)
+    public async Task<PagedResult<OrderWithPeople>> SearchAsync(
+        string? search, OrderStatus? status, DateTimeOffset at, PageRequest page, CancellationToken cancellationToken, bool storeOnly = false)
     {
-        var rows = Rows();
+        var rows = storeOnly ? Rows(StoreOrders()) : Rows();
         if (search is not null)
         {
             if (Order.ParseReference(search) is { } number)

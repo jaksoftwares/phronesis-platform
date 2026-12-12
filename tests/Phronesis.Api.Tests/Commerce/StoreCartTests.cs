@@ -499,4 +499,91 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
         await BuyAsync(other, plainProduct, 100);
         (await Code(await other.PostAsJsonAsync(Schemes, new { paperId = plain }, Ct))).ShouldBe("store.no_marking_scheme");
     }
+
+    private const string Files = "/api/v1/files/purchases/";
+
+    private async Task<HttpResponseMessage> OpenFromAsync(string token, string address)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, Files + token);
+        request.Headers.Add(TestClientAddress.Header, address);
+        return await factory.CreateClient().SendAsync(request, Ct);
+    }
+
+    [Fact]
+    public async Task Staff_see_store_sales_and_the_downloads_log_and_a_link_opened_in_too_many_places_is_refused()
+    {
+        var (manager, first, _, _) = await CatalogueAsync();
+        var (buyer, buyerUser) = await factory.SignInAsAsync(Roles.Buyer);
+        await BuyAsync(buyer, first, 150);
+        var paper = (await PapersOfAsync(first)).Single();
+
+        var token = (await Ok(buyer.GetAsync($"/api/v1/me/purchases/{paper}/link", Ct))).GetProperty("url").GetString()!.Split('/').Last();
+        (await OpenFromAsync(token, "198.51.100.1")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await OpenFromAsync(token, "198.51.100.1")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await OpenFromAsync(token, "198.51.100.2")).StatusCode.ShouldBe(HttpStatusCode.OK, "a second place (Wi-Fi to mobile data) is flagged, not refused");
+        using (var third = await OpenFromAsync(token, "203.0.113.9"))
+        {
+            third.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            (await Code(third)).ShouldBe("store.link_shared");
+        }
+
+        var fresh = (await Ok(buyer.GetAsync($"/api/v1/me/purchases/{paper}/link", Ct))).GetProperty("url").GetString()!.Split('/').Last();
+        (await OpenFromAsync(fresh, "203.0.113.9")).StatusCode.ShouldBe(HttpStatusCode.OK, "the buyer opens it again from their purchases");
+
+        var sales = await Ok(manager.GetAsync($"/api/v1/admin/store/sales?search={Uri.EscapeDataString(buyerUser.Email)}", Ct));
+        var sale = sales.GetProperty("data").EnumerateArray().ShouldHaveSingleItem();
+        sale.GetProperty("status").GetString().ShouldBe("Paid");
+
+        var log = await Ok(manager.GetAsync($"/api/v1/admin/store/downloads?userId={buyerUser.Id}", Ct));
+        log.GetProperty("data").GetArrayLength().ShouldBe(4, "refused openings serve nothing and aren't logged");
+        var flagged = (await Ok(manager.GetAsync($"/api/v1/admin/store/downloads?userId={buyerUser.Id}&flagged=true", Ct))).GetProperty("data")
+            .EnumerateArray().ShouldHaveSingleItem();
+        flagged.GetProperty("concern").GetString().ShouldBe("SharedLink");
+        flagged.GetProperty("ipAddress").GetString().ShouldBe("198.51.100.2");
+        flagged.GetProperty("email").GetString().ShouldBe(buyerUser.Email);
+        flagged.GetProperty("orderReference").GetString().ShouldStartWith("PHX-");
+
+        var (finance, _) = await factory.SignInAsAsync(Roles.FinanceAdmin);
+        (await finance.GetAsync("/api/v1/admin/store/sales", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, "the store's staff see its sales; finance works from orders");
+        (await buyer.GetAsync("/api/v1/admin/store/downloads", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Store_sales_hold_only_store_orders()
+    {
+        var (manager, first, _, _) = await CatalogueAsync();
+        var (buyer, _) = await factory.SignInAsAsync(Roles.Buyer);
+        await BuyAsync(buyer, first, 150);
+
+        var sales = await Ok(manager.GetAsync("/api/v1/admin/store/sales?size=100", Ct));
+        sales.GetProperty("data").GetArrayLength().ShouldBeGreaterThan(0);
+        foreach (var order in sales.GetProperty("data").EnumerateArray())
+        {
+            order.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("type").GetString())
+                .ShouldAllBe(t => t == "StoreProduct" || t == "MarkingScheme");
+        }
+    }
+
+    [Fact]
+    public async Task Buyers_hear_when_a_paper_they_bought_is_revised()
+    {
+        var (manager, first, _, _) = await CatalogueAsync();
+        var (buyer, buyerUser) = await factory.SignInAsAsync(Roles.Buyer);
+        await BuyAsync(buyer, first, 150);
+        var paper = (await PapersOfAsync(first)).Single();
+        await factory.DispatchOutboxAsync();
+
+        (await manager.PostAsync($"{Resources}/{paper}/versions", null, Ct)).EnsureSuccessStatusCode();
+        (await Pdfs.UploadAsync(manager, Resources, paper, 5, Ct)).EnsureSuccessStatusCode();
+        (await manager.PostAsJsonAsync($"{Resources}/{paper}/submit", new { }, Ct)).EnsureSuccessStatusCode();
+        var (reviewer, _) = await factory.SignInAsAsync(Roles.AcademicReviewer);
+        await reviewer.PostAsync($"{Review}/{paper}/start", null, Ct);
+        await reviewer.PutAsJsonAsync($"{Review}/{paper}/checks", new { checks = AllChecks }, Ct);
+        (await reviewer.PostAsJsonAsync($"{Review}/{paper}/approve", new { publish = true }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await factory.DispatchOutboxAsync();
+
+        var notice = factory.Emails.To(buyerUser.Email).Single(m => m.Subject == "A paper you bought has been updated");
+        notice.HtmlBody.ShouldContain("/account/purchases");
+        (await Ok(buyer.GetAsync("/api/v1/me/purchases", Ct)))[0].GetProperty("pages").GetInt32().ShouldBe(5, "the buyer now gets the new edition");
+    }
 }

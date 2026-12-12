@@ -20,6 +20,9 @@ public interface IEntitlementRepository
 
     /// <summary>Those that came from one source (a subscription or order item).</summary>
     Task<IReadOnlyList<Entitlement>> FromSourceAsync(Guid sourceId, CancellationToken cancellationToken);
+
+    /// <summary>The people who hold this key now.</summary>
+    Task<IReadOnlyList<Guid>> HoldersAsync(string key, DateTimeOffset at, CancellationToken cancellationToken);
 }
 
 /// <summary>How an entitlement stands now.</summary>

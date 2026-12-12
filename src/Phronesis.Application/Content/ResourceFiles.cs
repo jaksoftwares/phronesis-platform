@@ -11,10 +11,11 @@ namespace Phronesis.Application.Content;
 /// What a signed file link allows: one version of one resource's document, in one mode, for one viewer (or
 /// nobody signed in), until it expires. The link is the permission; it is checked again by its signature only.
 /// A link to a paper bought from the store names the purchase (<paramref name="PurchaseId"/>, the entitlement) and
-/// opens only through the purchases route, which personalises the copy and counts downloads (P7.15).
+/// opens only through the purchases route, which personalises the copy and counts downloads (P7.15). Such links
+/// carry a <paramref name="Nonce"/> so each one issued is distinct, and a link passed on can be told apart (P7.17).
 /// </summary>
 public sealed record FileTicket(
-    Guid ResourceId, int Version, Guid? UserId, FileAccessMode Mode, int? Pages, DateTimeOffset ExpiresAt, Guid? PurchaseId = null);
+    Guid ResourceId, int Version, Guid? UserId, FileAccessMode Mode, int? Pages, DateTimeOffset ExpiresAt, Guid? PurchaseId = null, string? Nonce = null);
 
 /// <summary>Signs and verifies file links, so files are reachable only through a link the API issued moments ago.</summary>
 public interface IFileLinkSigner

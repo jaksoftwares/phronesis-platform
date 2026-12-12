@@ -37,9 +37,10 @@ public interface IOrderReader
 
     /// <summary>
     /// Staff search by reference, payer or recipient name or email; the status filter reads unpaid invoices past
-    /// their time as expired.
+    /// their time as expired. <paramref name="storeOnly"/> keeps to store orders (papers, bundles, marking schemes).
     /// </summary>
-    Task<PagedResult<OrderWithPeople>> SearchAsync(string? search, OrderStatus? status, DateTimeOffset at, PageRequest page, CancellationToken cancellationToken);
+    Task<PagedResult<OrderWithPeople>> SearchAsync(
+        string? search, OrderStatus? status, DateTimeOffset at, PageRequest page, CancellationToken cancellationToken, bool storeOnly = false);
 }
 
 /// <summary>How invoices are paid (O-09): the business's M-PESA Paybill, and how long an invoice stays open.</summary>

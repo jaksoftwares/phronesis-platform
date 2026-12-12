@@ -56,6 +56,10 @@ public sealed class RateLimitSettings
     /// <summary>Session refreshes and sign-outs per minute per IP (several tabs refresh on load).</summary>
     [Range(1, 100_000)]
     public int SessionPerMinute { get; init; } = 30;
+
+    /// <summary>Store paper links issued and opened per 10 minutes, per user (per IP when signed out).</summary>
+    [Range(1, 100_000)]
+    public int StoreFilesPerTenMinutes { get; init; } = 30;
 }
 
 /// <summary>Named rate-limit policies. Endpoints opt in with <c>.RequireRateLimiting(RateLimits.Auth)</c>.</summary>
@@ -75,6 +79,9 @@ public static class RateLimits
 
     /// <summary>Search and public catalogue queries: per IP.</summary>
     public const string Search = "search";
+
+    /// <summary>Links to store papers (previews and bought copies) and opening them: per user, or per IP when signed out.</summary>
+    public const string StoreFiles = "store-files";
 }
 
 internal static class EdgeSecurity
@@ -152,6 +159,7 @@ internal static class EdgeSecurity
             o.AddPolicy(RateLimits.Search, ctx => Fixed(ClientIp(ctx), 60, TimeSpan.FromMinutes(1)));
             o.AddPolicy(RateLimits.Payments, ctx => Fixed(UserOrIp(ctx), 5, TimeSpan.FromMinutes(10)));
             o.AddPolicy(RateLimits.Uploads, ctx => Fixed(UserOrIp(ctx), 30, TimeSpan.FromMinutes(10)));
+            o.AddPolicy(RateLimits.StoreFiles, ctx => Fixed(UserOrIp(ctx), limits.StoreFilesPerTenMinutes, TimeSpan.FromMinutes(10)));
         });
 
         return services;

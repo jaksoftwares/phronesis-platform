@@ -296,6 +296,8 @@ public static class AuthorizationMatrix
         Staff("POST", "/api/v1/admin/store/products/{id:guid}/feature", $"/api/v1/admin/store/products/{Nobody}/feature", StoreManagers),
         Staff("POST", "/api/v1/admin/store/products/{id:guid}/unfeature", $"/api/v1/admin/store/products/{Nobody}/unfeature", StoreManagers),
         Staff("GET", "/api/v1/admin/store/papers", "/api/v1/admin/store/papers", StoreManagers),
+        Staff("GET", "/api/v1/admin/store/sales", "/api/v1/admin/store/sales", StoreManagers),
+        Staff("GET", "/api/v1/admin/store/downloads", "/api/v1/admin/store/downloads", StoreManagers),
         SignedIn("GET", "/api/v1/me/entitlements"),
         SignedIn("POST", "/api/v1/me/orders/", "/api/v1/me/orders", body: new { planId = Guid.Empty }),
         SignedIn("GET", "/api/v1/me/orders/", "/api/v1/me/orders"),

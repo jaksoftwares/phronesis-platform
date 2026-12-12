@@ -1771,7 +1771,7 @@
         "tags": [
           "Account: purchases"
         ],
-        "summary": "Open a bought paper through a link the API issued: a personalised, watermarked copy, logged; downloads are counted",
+        "summary": "Open a bought paper through a link the API issued: a personalised, watermarked copy, logged; downloads are counted. A link opened from too many places is refused",
         "operationId": "OpenPurchasedFile",
         "parameters": [
           {
@@ -1786,6 +1786,16 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "404": {
             "description": "Not Found",
@@ -11526,6 +11536,137 @@
         }
       }
     },
+    "/api/v1/admin/store/sales": {
+      "get": {
+        "tags": [
+          "Staff Console: store"
+        ],
+        "summary": "Store orders (papers, bundles, marking schemes), newest first, by reference, buyer name or email, and status",
+        "operationId": "ListStoreSales",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/OrderStatus"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfOrderView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/store/downloads": {
+      "get": {
+        "tags": [
+          "Staff Console: store"
+        ],
+        "summary": "The downloads log: every opening of a bought paper, newest first, by paper or person; flagged=true for links opened in several places and bursts",
+        "operationId": "ListStoreDownloads",
+        "parameters": [
+          {
+            "name": "paperId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "flagged",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfStoreDownloadView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/store/papers": {
       "get": {
         "tags": [
@@ -19991,6 +20132,24 @@
           }
         }
       },
+      "PageEnvelopeOfStoreDownloadView": {
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreDownloadView"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
       "PageEnvelopeOfStoreListing": {
         "required": [
           "data",
@@ -23029,6 +23188,87 @@
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/VideoKind"
+          }
+        }
+      },
+      "StoreDownloadConcern": {
+        "enum": [
+          "None",
+          "SharedLink",
+          "Burst"
+        ]
+      },
+      "StoreDownloadView": {
+        "required": [
+          "id",
+          "at",
+          "mode",
+          "paperId",
+          "paperReference",
+          "paperTitle",
+          "version",
+          "userId",
+          "name",
+          "email",
+          "orderReference",
+          "ipAddress",
+          "concern"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/StoreFileMode"
+          },
+          "paperId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paperReference": {
+            "type": "string"
+          },
+          "paperTitle": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "orderReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ipAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "concern": {
+            "$ref": "#/components/schemas/StoreDownloadConcern"
           }
         }
       },

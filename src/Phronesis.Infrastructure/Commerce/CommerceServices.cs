@@ -57,6 +57,11 @@ internal sealed class EfEntitlementRepository(PhronesisDbContext db) : IEntitlem
 
     public async Task<IReadOnlyList<Entitlement>> FromSourceAsync(Guid sourceId, CancellationToken cancellationToken) =>
         await db.Set<Entitlement>().Where(e => e.SourceId == sourceId).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> HoldersAsync(string key, DateTimeOffset at, CancellationToken cancellationToken) =>
+        await db.Set<Entitlement>()
+            .Where(e => e.Key == key && e.RevokedAt == null && e.StartsAt <= at && (e.EndsAt == null || e.EndsAt > at))
+            .Select(e => e.UserId).Distinct().ToListAsync(cancellationToken);
 }
 
 internal sealed class EntitlementConfiguration : IEntityTypeConfiguration<Entitlement>

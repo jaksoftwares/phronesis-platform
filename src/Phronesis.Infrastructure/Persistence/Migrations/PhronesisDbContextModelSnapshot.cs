@@ -1683,10 +1683,22 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("at");
 
+                    b.Property<string>("Concern")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("concern");
+
                     b.Property<string>("IpAddress")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("ip_address");
+
+                    b.Property<string>("LinkId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("link_id");
 
                     b.Property<string>("Mode")
                         .IsRequired()
@@ -1716,6 +1728,12 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_downloads");
+
+                    b.HasIndex("LinkId")
+                        .HasDatabaseName("ix_downloads_link_id");
+
+                    b.HasIndex("Concern", "At")
+                        .HasDatabaseName("ix_downloads_concern_at");
 
                     b.HasIndex("PaperId", "At")
                         .HasDatabaseName("ix_downloads_paper_id_at");

@@ -89,7 +89,7 @@ public static class Permissions
 
     public static class Store
     {
-        [Description("Set up the exam papers store: products and bundles over papers that may be sold, prices and sales, listing, unlisting, retiring and featuring.")]
+        [Description("Set up the exam papers store: products and bundles over papers that may be sold, prices and sales, listing, unlisting, retiring and featuring; the store's orders and the downloads log with its abuse flags.")]
         public const string Manage = "store.manage";
 
         [Description("Review marking-scheme requests from buyers: approve, or decline with a reason (decisions §7).")]
