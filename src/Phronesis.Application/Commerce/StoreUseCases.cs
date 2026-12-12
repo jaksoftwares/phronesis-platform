@@ -95,7 +95,7 @@ public sealed record StoreProductView(
     Guid Id, string Slug, string Title, string? Description, StoreProductKind Kind, decimal Price, decimal? SalePrice,
     DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, decimal PriceNow, bool SaleOn, int PreviewPages, StoreProductStatus Status,
     bool IsFeatured, bool IsNew, DateTimeOffset? ListedAt, DateTimeOffset? RetiredAt, IReadOnlyList<StoreProductPaper> Papers,
-    int DownloadLimit, int LinkMinutes);
+    int DownloadLimit, int LinkMinutes, bool MarkingSchemesIncluded, decimal? MarkingSchemePrice);
 
 /// <summary>A paper as buyers see it on a product page.</summary>
 public sealed record StorePaperView(
@@ -108,8 +108,12 @@ public sealed record StoreListing(
     bool IsFeatured, bool IsNew, int Papers, IReadOnlyList<int> Grades, IReadOnlyList<ClassifiedSubject> Subjects, IReadOnlyList<ExamKind> ExamKinds,
     IReadOnlyList<int> Years);
 
-/// <summary>A product page: what it sells, what it costs, and the free preview of each paper.</summary>
-public sealed record StoreProductPage(StoreListing Product, string? Description, int PreviewPages, IReadOnlyList<StorePaperView> Papers);
+/// <summary>
+/// A product page: what it sells, what it costs, the free preview of each paper, and how marking schemes are released:
+/// included (on request, at once), or on request at <paramref name="MarkingSchemePrice"/> (free when not set).
+/// </summary>
+public sealed record StoreProductPage(
+    StoreListing Product, string? Description, int PreviewPages, IReadOnlyList<StorePaperView> Papers, bool MarkingSchemesIncluded, decimal? MarkingSchemePrice);
 
 public static class StoreErrors
 {
@@ -310,11 +314,11 @@ internal static class StoreViews
             .ToList();
         return new StoreProductView(
             p.Id, p.Slug, p.Title, p.Description, p.Kind, p.Price, p.SalePrice, p.SaleStartsAt, p.SaleEndsAt, p.PriceAt(now), p.IsSaleOnAt(now),
-            p.PreviewPages, p.Status, p.IsFeatured, p.IsNewAt(now), p.ListedAt, p.RetiredAt, papers, p.DownloadLimit, p.LinkMinutes);
+            p.PreviewPages, p.Status, p.IsFeatured, p.IsNewAt(now), p.ListedAt, p.RetiredAt, papers, p.DownloadLimit, p.LinkMinutes, p.MarkingSchemesIncluded, p.MarkingSchemePrice);
     }
 
     public static object Terms(StoreProduct p) =>
-        new { p.Slug, p.Title, p.Kind, p.PaperIds, p.Price, p.SalePrice, p.SaleStartsAt, p.SaleEndsAt, p.PreviewPages, p.DownloadLimit, p.LinkMinutes };
+        new { p.Slug, p.Title, p.Kind, p.PaperIds, p.Price, p.SalePrice, p.SaleStartsAt, p.SaleEndsAt, p.PreviewPages, p.DownloadLimit, p.LinkMinutes, p.MarkingSchemesIncluded, p.MarkingSchemePrice };
 }
 
 /// <summary>A new product, as a draft. Its papers must be past papers or exams; whether they may be sold is checked when it is listed.</summary>
@@ -322,7 +326,7 @@ internal static class StoreViews
 public sealed record CreateStoreProduct(
     string? Slug, string Title, string? Description, StoreProductKind Kind, IReadOnlyList<Guid> PaperIds, decimal Price,
     decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages,
-    int? DownloadLimit = null, int? LinkMinutes = null) : ICommand<StoreProductView>;
+    int? DownloadLimit = null, int? LinkMinutes = null, bool? MarkingSchemesIncluded = null, decimal? MarkingSchemePrice = null) : ICommand<StoreProductView>;
 
 internal sealed class CreateStoreProductHandler(IStoreProductRepository products, StoreCatalogue catalogue, IAuditTrail audit, IClock clock)
     : ICommandHandler<CreateStoreProduct, StoreProductView>
@@ -333,7 +337,7 @@ internal sealed class CreateStoreProductHandler(IStoreProductRepository products
         var slug = string.IsNullOrWhiteSpace(command.Slug) ? StoreProduct.SlugFrom(command.Title) : command.Slug;
         var created = StoreProduct.Create(
             slug, command.Title, command.Description, command.Kind, command.PaperIds ?? [], command.Price, command.SalePrice, command.SaleStartsAt,
-            command.SaleEndsAt, command.PreviewPages, command.DownloadLimit, command.LinkMinutes);
+            command.SaleEndsAt, command.PreviewPages, command.DownloadLimit, command.LinkMinutes, command.MarkingSchemesIncluded, command.MarkingSchemePrice);
         if (created.IsFailure)
         {
             return created.Error;
@@ -363,7 +367,7 @@ internal sealed class CreateStoreProductHandler(IStoreProductRepository products
 public sealed record UpdateStoreProduct(
     Guid Id, string Title, string? Description, StoreProductKind Kind, IReadOnlyList<Guid> PaperIds, decimal Price,
     decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages,
-    int? DownloadLimit = null, int? LinkMinutes = null) : ICommand<StoreProductView>;
+    int? DownloadLimit = null, int? LinkMinutes = null, bool? MarkingSchemesIncluded = null, decimal? MarkingSchemePrice = null) : ICommand<StoreProductView>;
 
 internal sealed class UpdateStoreProductHandler(IStoreProductRepository products, StoreCatalogue catalogue, IAuditTrail audit, IClock clock)
     : ICommandHandler<UpdateStoreProduct, StoreProductView>
@@ -378,7 +382,7 @@ internal sealed class UpdateStoreProductHandler(IStoreProductRepository products
         var before = StoreViews.Terms(product);
         var updated = product.Update(
             command.Title, command.Description, command.Kind, command.PaperIds ?? [], command.Price, command.SalePrice, command.SaleStartsAt,
-            command.SaleEndsAt, command.PreviewPages, command.DownloadLimit, command.LinkMinutes);
+            command.SaleEndsAt, command.PreviewPages, command.DownloadLimit, command.LinkMinutes, command.MarkingSchemesIncluded, command.MarkingSchemePrice);
         if (updated.IsFailure)
         {
             return updated.Error;
@@ -583,7 +587,8 @@ internal sealed class GetStoreProductPageHandler(IStoreProductRepository product
         }
 
         return new StoreProductPage(
-            await StoreListings.OfAsync(product, catalogue, clock.UtcNow, cancellationToken), product.Description, product.PreviewPages, shown);
+            await StoreListings.OfAsync(product, catalogue, clock.UtcNow, cancellationToken), product.Description, product.PreviewPages, shown,
+            product.MarkingSchemesIncluded, product.MarkingSchemePrice);
     }
 }
 

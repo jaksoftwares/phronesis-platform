@@ -1,11 +1,11 @@
 {
-  "overallPercent": 63.3,
+  "overallPercent": 64,
   "totalWeeks": 44,
   "totals": {
-    "done": 114,
+    "done": 115,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 39
+    "todo": 38
   },
   "currentPhase": 0,
   "phases": [
@@ -680,13 +680,13 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 15,
+        "done": 16,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 5
+        "todo": 4
       },
       "total": 20,
-      "percent": 75,
+      "percent": 80,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -768,7 +768,7 @@
         {
           "id": "P7.16",
           "title": "Marking-scheme requests: request from a purchased paper (or bundle); policy engine per O-16 (included / priced / approval required / release date / role-based, e.g. verified teachers and guardians); staff review queue (Academic Reviewer or Content Manager) with approve/decline and reason; payment step when priced; fulfilment as watermarked PDF; requester notified at each step; full audit.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P7.17",

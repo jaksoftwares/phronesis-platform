@@ -166,6 +166,7 @@ internal sealed class StoreProductConfiguration : IEntityTypeConfiguration<Store
         builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.Price).HasPrecision(19, 4);
         builder.Property(p => p.SalePrice).HasPrecision(19, 4);
+        builder.Property(p => p.MarkingSchemePrice).HasPrecision(19, 4);
         builder.Property(p => p.PaperIds).AsJson<IReadOnlyList<Guid>>("paper_ids", []);
         builder.PrimitiveCollection(p => p.Grades).HasField("_grades").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("grades");
         builder.PrimitiveCollection(p => p.SubjectCodes).HasField("_subjectCodes").UsePropertyAccessMode(PropertyAccessMode.Field).HasColumnName("subject_codes");
@@ -256,5 +257,60 @@ internal sealed class StoreDownloadConfiguration : IEntityTypeConfiguration<Stor
         builder.HasIndex(d => new { d.PurchaseId, d.Mode });
         builder.HasIndex(d => new { d.UserId, d.At });
         builder.HasIndex(d => new { d.PaperId, d.At });
+    }
+}
+
+internal sealed class EfMarkingSchemeRequestRepository(PhronesisDbContext db) : IMarkingSchemeRequestRepository
+{
+    private static readonly MarkingSchemeRequestStatus[] Open = [MarkingSchemeRequestStatus.UnderReview, MarkingSchemeRequestStatus.AwaitingPayment];
+
+    public void Add(MarkingSchemeRequest request) => db.Add(request);
+
+    public Task<MarkingSchemeRequest?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<MarkingSchemeRequest>().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    public Task<MarkingSchemeRequest?> FindByOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
+        db.Set<MarkingSchemeRequest>().SingleOrDefaultAsync(r => r.OrderId == orderId, cancellationToken);
+
+    public Task<MarkingSchemeRequest?> OpenAsync(Guid requesterId, Guid paperId, CancellationToken cancellationToken) =>
+        db.Set<MarkingSchemeRequest>().Where(r => r.RequesterId == requesterId && r.PaperId == paperId && Open.Contains(r.Status))
+            .OrderByDescending(r => r.RequestedAt).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<MarkingSchemeRequest>> ForRequesterAsync(Guid requesterId, CancellationToken cancellationToken) =>
+        await db.Set<MarkingSchemeRequest>().AsNoTracking().Where(r => r.RequesterId == requesterId)
+            .OrderByDescending(r => r.RequestedAt).Take(200).ToListAsync(cancellationToken);
+
+    public async Task<PagedResult<MarkingSchemeRequest>> QueueAsync(MarkingSchemeRequestStatus? status, PageRequest page, CancellationToken cancellationToken)
+    {
+        var query = db.Set<MarkingSchemeRequest>().AsNoTracking();
+        if (status is { } s)
+        {
+            query = query.Where(r => r.Status == s);
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query.OrderBy(r => r.ReviewableFrom ?? r.RequestedAt).ThenBy(r => r.RequestedAt)
+            .Skip((page.Page - 1) * page.Size).Take(page.Size).ToListAsync(cancellationToken);
+        return new PagedResult<MarkingSchemeRequest>(items, page.Page, page.Size, total);
+    }
+}
+
+internal sealed class MarkingSchemeRequestConfiguration : IEntityTypeConfiguration<MarkingSchemeRequest>
+{
+    public void Configure(EntityTypeBuilder<MarkingSchemeRequest> builder)
+    {
+        builder.ToTable("marking_scheme_requests", Schemas.Store);
+        builder.HasKey(r => r.Id);
+        builder.Property(r => r.Role).HasMaxLength(40);
+        builder.Property(r => r.Reason).HasMaxLength(MarkingSchemeRequest.MaxReasonLength);
+        builder.Property(r => r.DeclineReason).HasMaxLength(MarkingSchemeRequest.MaxReasonLength);
+        builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(r => r.Approval).HasConversion<string>().HasMaxLength(20);
+        builder.Property(r => r.Price).HasPrecision(19, 4);
+        builder.Ignore(r => r.IsOpen);
+        builder.HasOne<User>().WithMany().HasForeignKey(r => r.RequesterId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(r => new { r.RequesterId, r.PaperId, r.Status });
+        builder.HasIndex(r => new { r.Status, r.ReviewableFrom });
+        builder.HasIndex(r => r.OrderId);
     }
 }

@@ -1181,6 +1181,115 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("fees", "commerce");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Commerce.MarkingSchemeRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Approval")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("approval");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by");
+
+                    b.Property<string>("DeclineReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decline_reason");
+
+                    b.Property<Guid?>("ForLearnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("for_learner_user_id");
+
+                    b.Property<DateTimeOffset?>("FulfilledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fulfilled_at");
+
+                    b.Property<Guid>("MarkingSchemeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("marking_scheme_id");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("PaperId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paper_id");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequesterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requester_id");
+
+                    b.Property<DateTimeOffset?>("ReviewableFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewable_from");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_marking_scheme_requests");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_marking_scheme_requests_order_id");
+
+                    b.HasIndex("Status", "ReviewableFrom")
+                        .HasDatabaseName("ix_marking_scheme_requests_status_reviewable_from");
+
+                    b.HasIndex("RequesterId", "PaperId", "Status")
+                        .HasDatabaseName("ix_marking_scheme_requests_requester_id_paper_id_status");
+
+                    b.ToTable("marking_scheme_requests", "store");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Commerce.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1702,6 +1811,15 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ListedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("listed_at");
+
+                    b.Property<decimal?>("MarkingSchemePrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("marking_scheme_price");
+
+                    b.Property<bool>("MarkingSchemesIncluded")
+                        .HasColumnType("boolean")
+                        .HasColumnName("marking_schemes_included");
 
                     b.Property<string>("PaperIds")
                         .IsRequired()
@@ -4142,6 +4260,16 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_buyers_user_user_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Commerce.MarkingSchemeRequest", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_marking_scheme_requests_user_requester_id");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Commerce.PaymentSubmission", b =>

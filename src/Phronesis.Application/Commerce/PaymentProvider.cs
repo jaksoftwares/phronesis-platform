@@ -74,7 +74,7 @@ public static class PaymentProviderErrors
 /// </summary>
 public sealed class PaymentSettlement(
     IPaymentSubmissionRepository payments, ISubscriptionRepository subscriptions, EntitlementLedger ledger, People.ITeacherRepository teachers,
-    IPaybillSettings settings)
+    IPaybillSettings settings, IMarkingSchemeRequestRepository schemeRequests)
 {
     public async Task<Result<IReadOnlyList<object>>> ConfirmAsync(
         PaymentSubmission payment, Order order, decimal amount, string? differenceReason, Guid confirmedBy, DateTimeOffset now,
@@ -143,6 +143,26 @@ public sealed class PaymentSettlement(
         if (papers.Count > 0)
         {
             started.Add(new { Papers = papers, Holders = holders });
+        }
+
+        // A paid marking-scheme invoice releases the scheme to the requester (P7.16).
+        foreach (var item in order.Items.Where(i => i.Type == OrderItemType.MarkingScheme))
+        {
+            foreach (var scheme in item.PaperIds ?? [])
+            {
+                var granted = ledger.Grant(
+                    order.ForUserId, EntitlementCatalogue.StorePaper(scheme), null, null, now, null, EntitlementSource.Purchase, order.Id, null, null);
+                if (granted.IsFailure)
+                {
+                    return granted.Error;
+                }
+            }
+
+            if (await schemeRequests.FindAsync(item.ReferenceId, cancellationToken) is { } request)
+            {
+                request.Paid(now);
+                started.Add(new { MarkingSchemeRequest = request.Id, request.Status });
+            }
         }
 
         // The onboarding fee completes a teacher's onboarding (P7.7): Active at once if the agreement is accepted.

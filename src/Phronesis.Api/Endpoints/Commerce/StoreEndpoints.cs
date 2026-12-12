@@ -16,21 +16,34 @@ namespace Phronesis.Api.Endpoints.Commerce;
 /// <param name="PreviewPages">Pages in the free preview: the cover and instructions, 1 to 3 (default 2).</param>
 /// <param name="DownloadLimit">Downloads of each paper a buyer gets, 1 to 20 (default 5). Viewing in the browser isn't counted.</param>
 /// <param name="LinkMinutes">How long a buyer's file link lasts, 5 to 60 minutes (default 15).</param>
+/// <param name="MarkingSchemesIncluded">Marking schemes come with the product: released at once and free on request (default false).</param>
+/// <param name="MarkingSchemePrice">What each marking scheme costs once a request is approved, whole shillings; free when left out.</param>
 public sealed record CreateStoreProductRequest(
     string? Slug, string Title, string? Description, StoreProductKind Kind, IReadOnlyList<Guid> PaperIds, decimal Price,
-    decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages, int? DownloadLimit, int? LinkMinutes);
+    decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages, int? DownloadLimit, int? LinkMinutes,
+    bool? MarkingSchemesIncluded, decimal? MarkingSchemePrice);
 
 /// <param name="DownloadLimit">Downloads of each paper a buyer gets, 1 to 20; left out keeps the current limit.</param>
 /// <param name="LinkMinutes">How long a buyer's file link lasts, 5 to 60 minutes; left out keeps the current length.</param>
+/// <param name="MarkingSchemesIncluded">Left out keeps the current setting.</param>
+/// <param name="MarkingSchemePrice">Whole shillings; left out makes marking schemes free (like the sale price, it is replaced).</param>
 public sealed record UpdateStoreProductRequest(
     string Title, string? Description, StoreProductKind Kind, IReadOnlyList<Guid> PaperIds, decimal Price,
-    decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages, int? DownloadLimit, int? LinkMinutes);
+    decimal? SalePrice, DateTimeOffset? SaleStartsAt, DateTimeOffset? SaleEndsAt, int? PreviewPages, int? DownloadLimit, int? LinkMinutes,
+    bool? MarkingSchemesIncluded, decimal? MarkingSchemePrice);
 
 /// <param name="ProductIds">Products to put in the cart; several carry over a cart started before signing in.</param>
 public sealed record AddToCartRequest(IReadOnlyList<Guid> ProductIds);
 
 /// <param name="ForLearnerId">Buy for a learner linked to you; leave out to buy for yourself.</param>
 public sealed record CheckOutRequest(Guid? ForLearnerId);
+
+/// <param name="ForLearnerId">As a guardian, ask for the scheme of a paper a linked learner holds.</param>
+/// <param name="Reason">Optional: why you need it.</param>
+public sealed record RequestMarkingSchemeRequest(Guid PaperId, Guid? ForLearnerId, string? Reason);
+
+/// <param name="Reason">Why, and what the requester can do next.</param>
+public sealed record DeclineMarkingSchemeRequestBody(string Reason);
 
 /// <param name="PhoneNumber">A Kenyan mobile number, any usual form (0712 345 678, +254712345678).</param>
 /// <param name="CountyCode">Official county code, 1 to 47.</param>
@@ -168,6 +181,62 @@ internal sealed class StoreEndpoints : IEndpointModule
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        var schemes = api.MapGroup("/me/marking-scheme-requests")
+            .WithTags("Account: purchases")
+            .RequireAuthorization(Policies.Authenticated)
+            .RequireFeature(Features.ExamStore);
+
+        schemes.MapGet("/", async (IQueryHandler<ListMyMarkingSchemeRequests, IReadOnlyList<MarkingSchemeRequestView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListMyMarkingSchemeRequests(), ct)).ToOk())
+            .WithName("ListMyMarkingSchemeRequests")
+            .WithSummary("Your marking-scheme requests, newest first, and how each stands")
+            .Produces<IReadOnlyList<MarkingSchemeRequestView>>();
+
+        schemes.MapPost("/", async (RequestMarkingSchemeRequest body, ICommandHandler<RequestMarkingScheme, MarkingSchemeRequestView> handler, CancellationToken ct) =>
+                (await handler.Handle(new RequestMarkingScheme(body.PaperId, body.ForLearnerId, body.Reason), ct)).ToOk())
+            .WithName("RequestMarkingScheme")
+            .WithSummary("Ask for the marking scheme of a paper you (or a linked learner) bought. Guardians, verified teachers and products that include schemes are approved at once; others are reviewed a day after buying. Priced schemes open an invoice once approved")
+            .Produces<MarkingSchemeRequestView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        schemes.MapPost("/{id:guid}/cancel", async (Guid id, ICommandHandler<CancelMarkingSchemeRequest, MarkingSchemeRequestView> handler, CancellationToken ct) =>
+                (await handler.Handle(new CancelMarkingSchemeRequest(id), ct)).ToOk())
+            .WithName("CancelMarkingSchemeRequest")
+            .WithSummary("Withdraw a request before it is fulfilled; its open invoice is cancelled too")
+            .Produces<MarkingSchemeRequestView>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        var queue = api.MapGroup("/admin/store/marking-scheme-requests")
+            .WithTags("Staff Console: store")
+            .RequirePermission(Permissions.Store.MarkingSchemes);
+
+        queue.MapGet("/", async (MarkingSchemeRequestStatus? status, int? page, int? size, IQueryHandler<ListMarkingSchemeRequests, PagedResult<MarkingSchemeRequestView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListMarkingSchemeRequests(status, page ?? 1, size ?? PageRequest.DefaultSize), ct)).ToPage())
+            .WithName("ListMarkingSchemeRequests")
+            .WithSummary("Marking-scheme requests by status, oldest first (those ready for review soonest first)")
+            .Produces<PageEnvelope<MarkingSchemeRequestView>>();
+
+        queue.MapPost("/{id:guid}/approve", async (Guid id, ICommandHandler<ApproveMarkingSchemeRequest, MarkingSchemeRequestView> handler, CancellationToken ct) =>
+                (await handler.Handle(new ApproveMarkingSchemeRequest(id), ct)).ToOk())
+            .WithName("ApproveMarkingSchemeRequest")
+            .WithSummary("Release a marking scheme: straight to the requester's purchases, or an invoice first when the product prices schemes. Not before the release delay")
+            .Produces<MarkingSchemeRequestView>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        queue.MapPost("/{id:guid}/decline", async (Guid id, DeclineMarkingSchemeRequestBody body, ICommandHandler<DeclineMarkingSchemeRequest, MarkingSchemeRequestView> handler, CancellationToken ct) =>
+                (await handler.Handle(new DeclineMarkingSchemeRequest(id, body.Reason), ct)).ToOk())
+            .WithName("DeclineMarkingSchemeRequest")
+            .WithSummary("Decline a request, saying why and what the requester can do next")
+            .Produces<MarkingSchemeRequestView>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         var buyer = api.MapGroup("/me/buyer-details")
             .WithTags("Account: store cart")
             .RequireAuthorization(Policies.Authenticated)
@@ -199,7 +268,7 @@ internal sealed class StoreEndpoints : IEndpointModule
         admin.MapPost("/products", async (CreateStoreProductRequest body, ICommandHandler<CreateStoreProduct, StoreProductView> handler, CancellationToken ct) =>
                 (await handler.Handle(new CreateStoreProduct(
                     body.Slug, body.Title, body.Description, body.Kind, body.PaperIds, body.Price, body.SalePrice, body.SaleStartsAt, body.SaleEndsAt, body.PreviewPages,
-                    body.DownloadLimit, body.LinkMinutes), ct)).ToOk())
+                    body.DownloadLimit, body.LinkMinutes, body.MarkingSchemesIncluded, body.MarkingSchemePrice), ct)).ToOk())
             .WithName("CreateStoreProduct")
             .WithSummary("Create a product as a draft over past papers or exams")
             .Produces<StoreProductView>()
@@ -216,7 +285,7 @@ internal sealed class StoreEndpoints : IEndpointModule
         admin.MapPut("/products/{id:guid}", async (Guid id, UpdateStoreProductRequest body, ICommandHandler<UpdateStoreProduct, StoreProductView> handler, CancellationToken ct) =>
                 (await handler.Handle(new UpdateStoreProduct(
                     id, body.Title, body.Description, body.Kind, body.PaperIds, body.Price, body.SalePrice, body.SaleStartsAt, body.SaleEndsAt, body.PreviewPages,
-                    body.DownloadLimit, body.LinkMinutes), ct)).ToOk())
+                    body.DownloadLimit, body.LinkMinutes, body.MarkingSchemesIncluded, body.MarkingSchemePrice), ct)).ToOk())
             .WithName("UpdateStoreProduct")
             .WithSummary("Change a product's terms or papers; a product on sale must still be sellable")
             .Produces<StoreProductView>()

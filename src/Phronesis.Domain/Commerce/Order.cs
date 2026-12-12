@@ -31,6 +31,9 @@ public enum OrderItemType
 
     /// <summary>A paper or bundle from the exam papers store (P7.13); the reference is the store product's id.</summary>
     StoreProduct,
+
+    /// <summary>A priced marking scheme (P7.16); the reference is the request's id, the scheme is the one paper.</summary>
+    MarkingScheme,
 }
 
 /// <summary>
@@ -191,6 +194,30 @@ public sealed class Order : AggregateRoot
             Status = OrderStatus.AwaitingPayment,
             _items = items,
             Total = items.Sum(i => i.Total),
+            Currency = StoreProduct.Currency,
+            IssuedAt = at,
+            DueAt = at + validFor,
+        };
+    }
+
+    /// <summary>An invoice for an approved, priced marking-scheme request (P7.16), paid by the requester.</summary>
+    public static Order ForMarkingScheme(
+        Guid requestId, Guid markingSchemeId, string description, decimal price, Guid payerId, long invoiceNumber, DateTimeOffset at, TimeSpan validFor)
+    {
+        if (validFor <= TimeSpan.Zero || invoiceNumber < 1 || price <= 0)
+        {
+            throw new ArgumentException("An invoice needs a number, a price and time to pay.");
+        }
+
+        var item = new OrderItem(OrderItemType.MarkingScheme, requestId, "marking-scheme", description, 1, price, null, null, [markingSchemeId]);
+        return new Order
+        {
+            InvoiceNumber = invoiceNumber,
+            PayerId = payerId,
+            ForUserId = payerId,
+            Status = OrderStatus.AwaitingPayment,
+            _items = [item],
+            Total = price,
             Currency = StoreProduct.Currency,
             IssuedAt = at,
             DueAt = at + validFor,

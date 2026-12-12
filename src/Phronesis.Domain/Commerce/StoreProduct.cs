@@ -117,6 +117,12 @@ public sealed partial class StoreProduct : AggregateRoot
     /// <summary>How long a buyer's link to a paper lasts, in minutes.</summary>
     public int LinkMinutes { get; private set; } = DefaultLinkMinutes;
 
+    /// <summary>The papers' marking schemes come with the product: released to buyers on request at once, free (O-16).</summary>
+    public bool MarkingSchemesIncluded { get; private set; }
+
+    /// <summary>What each marking scheme costs once a request is approved, in whole shillings; free when not set (O-15).</summary>
+    public decimal? MarkingSchemePrice { get; private set; }
+
     /// <summary>Grades of the papers, for filtering.</summary>
     public IReadOnlyList<int> Grades => _grades.AsReadOnly();
 
@@ -154,7 +160,7 @@ public sealed partial class StoreProduct : AggregateRoot
     public static Result<StoreProduct> Create(
         string slug, string title, string? description, StoreProductKind kind, IReadOnlyList<Guid> paperIds, decimal price,
         decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages,
-        int? downloadLimit = null, int? linkMinutes = null)
+        int? downloadLimit = null, int? linkMinutes = null, bool? schemesIncluded = null, decimal? schemePrice = null)
     {
         var errors = new Dictionary<string, string[]>();
         var normalised = slug?.Trim().ToLowerInvariant() ?? string.Empty;
@@ -165,7 +171,8 @@ public sealed partial class StoreProduct : AggregateRoot
 
         var product = new StoreProduct { Slug = normalised, Status = StoreProductStatus.Draft };
         foreach (var (key, messages) in product.Apply(
-                     title, description, kind, paperIds, price, salePrice, saleStartsAt, saleEndsAt, previewPages, downloadLimit, linkMinutes))
+                     title, description, kind, paperIds, price, salePrice, saleStartsAt, saleEndsAt, previewPages, downloadLimit, linkMinutes,
+                     schemesIncluded, schemePrice))
         {
             errors[key] = messages;
         }
@@ -185,14 +192,15 @@ public sealed partial class StoreProduct : AggregateRoot
     public Result Update(
         string title, string? description, StoreProductKind kind, IReadOnlyList<Guid> paperIds, decimal price,
         decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages,
-        int? downloadLimit = null, int? linkMinutes = null)
+        int? downloadLimit = null, int? linkMinutes = null, bool? schemesIncluded = null, decimal? schemePrice = null)
     {
         if (Status == StoreProductStatus.Retired)
         {
             return Result.Failure(Retired);
         }
 
-        var errors = Apply(title, description, kind, paperIds, price, salePrice, saleStartsAt, saleEndsAt, previewPages, downloadLimit, linkMinutes);
+        var errors = Apply(
+            title, description, kind, paperIds, price, salePrice, saleStartsAt, saleEndsAt, previewPages, downloadLimit, linkMinutes, schemesIncluded, schemePrice);
         return errors.Count > 0 ? Result.Failure(new ValidationError(errors)) : Result.Success();
     }
 
@@ -269,9 +277,15 @@ public sealed partial class StoreProduct : AggregateRoot
 
     private Dictionary<string, string[]> Apply(
         string title, string? description, StoreProductKind kind, IReadOnlyList<Guid> paperIds, decimal price,
-        decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages, int? downloadLimit, int? linkMinutes)
+        decimal? salePrice, DateTimeOffset? saleStartsAt, DateTimeOffset? saleEndsAt, int? previewPages, int? downloadLimit, int? linkMinutes,
+        bool? schemesIncluded, decimal? schemePrice)
     {
         var errors = new Dictionary<string, string[]>();
+        if (schemePrice is { } sp && !IsWholeShillings(sp))
+        {
+            errors["markingSchemePrice"] = [$"Give the marking-scheme price in whole shillings, from 1 to {MaxPrice:N0}, or leave it out for free."];
+        }
+
         if (downloadLimit is < 1 or > MaxDownloadLimit)
         {
             errors["downloadLimit"] = [$"Allow from 1 to {MaxDownloadLimit} downloads."];
@@ -350,6 +364,8 @@ public sealed partial class StoreProduct : AggregateRoot
             PreviewPages = preview;
             DownloadLimit = downloadLimit ?? DownloadLimit;
             LinkMinutes = linkMinutes ?? LinkMinutes;
+            MarkingSchemesIncluded = schemesIncluded ?? MarkingSchemesIncluded;
+            MarkingSchemePrice = MarkingSchemesIncluded ? null : schemePrice;
         }
 
         return errors;

@@ -65,13 +65,22 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
         return await Body(response);
     }
 
-    private async Task<Guid> PaperAsync(HttpClient manager, string subject, string title)
+    private async Task<Guid> PaperAsync(HttpClient manager, string subject, string title, Guid? scheme = null)
     {
-        var id = (await Body(await manager.PostAsJsonAsync(Resources, new { type = "PastPaper", title }, Ct))).GetProperty("id").GetGuid();
+        var id = (await Body(await manager.PostAsJsonAsync(Resources, new { type = scheme is null && title.EndsWith("scheme", StringComparison.Ordinal) ? "MarkingScheme" : "PastPaper", title }, Ct))).GetProperty("id").GetGuid();
         await manager.PutAsJsonAsync($"{Resources}/{id}/classification", new { grades = new[] { 8 }, subjects = new[] { subject }, tags = Array.Empty<string>() }, Ct);
         (await Pdfs.UploadAsync(manager, Resources, id, 4, Ct)).EnsureSuccessStatusCode();
-        (await manager.PutAsJsonAsync($"{Resources}/{id}/exam", new { kind = "EndOfTerm", year = 2026, term = 2, paperNumber = 1, durationMinutes = 150, totalMarks = 100 }, Ct))
-            .EnsureSuccessStatusCode();
+        if (!title.EndsWith("scheme", StringComparison.Ordinal))
+        {
+            (await manager.PutAsJsonAsync($"{Resources}/{id}/exam", new { kind = "EndOfTerm", year = 2026, term = 2, paperNumber = 1, durationMinutes = 150, totalMarks = 100 }, Ct))
+                .EnsureSuccessStatusCode();
+        }
+
+        if (scheme is { } linked)
+        {
+            (await manager.PutAsJsonAsync($"{Resources}/{id}/marking-scheme", new { markingSchemeId = linked }, Ct)).EnsureSuccessStatusCode();
+        }
+
         await manager.PostAsJsonAsync($"{Resources}/{id}/submit", new { }, Ct);
         var (reviewer, _) = await factory.SignInAsAsync(Roles.AcademicReviewer);
         await reviewer.PostAsync($"{Review}/{id}/start", null, Ct);
@@ -372,5 +381,122 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
             new { amount = 120, reason = "Wrong paper", code = NewCode(), refundedAt = DateTimeOffset.UtcNow, endAccess = true }, Ct));
         (await factory.CreateClient().GetAsync($"/api/v1/files/purchases/{token}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "a refund closes links already issued");
         (await Ok(buyer.GetAsync("/api/v1/me/purchases", Ct))).GetArrayLength().ShouldBe(0);
+    }
+
+    private const string Schemes = "/api/v1/me/marking-scheme-requests";
+    private const string Queue = "/api/v1/admin/store/marking-scheme-requests";
+
+    /// <summary>A listed single-paper product whose paper has a published marking scheme.</summary>
+    private async Task<(Guid Paper, Guid Scheme, Guid Product)> PaperWithSchemeAsync(object? schemeTerms = null)
+    {
+        var (manager, _) = await factory.SignInAsAsync(Roles.ContentManager);
+        var subject = $"sm_{Guid.NewGuid():N}"[..20];
+        await manager.PostAsJsonAsync($"{Curriculum}/subjects", new { code = subject, name = "Physics" }, Ct);
+        await manager.PutAsJsonAsync($"{Curriculum}/grades/8/subjects/{subject}", new { offered = true }, Ct);
+        var scheme = await PaperAsync(manager, subject, "Physics Paper 1 marking scheme");
+        var paper = await PaperAsync(manager, subject, "Physics Paper 1", scheme);
+        var body = new Dictionary<string, object?> { ["title"] = $"Physics Paper 1 {Guid.NewGuid():N}"[..30], ["kind"] = "Paper", ["paperIds"] = new[] { paper }, ["price"] = 100 };
+        foreach (var prop in schemeTerms?.GetType().GetProperties() ?? [])
+        {
+            body[prop.Name] = prop.GetValue(schemeTerms);
+        }
+
+        var product = (await Ok(manager.PostAsJsonAsync(Admin, body, Ct))).GetProperty("id").GetGuid();
+        await Ok(manager.PostAsync($"{Admin}/{product}/list", null, Ct));
+        return (paper, scheme, product);
+    }
+
+    private async Task<HttpClient> BuyAsync(HttpClient client, Guid product, decimal price)
+    {
+        await Ok(client.PutAsJsonAsync(Details, new { phoneNumber = "0712 999 000", countyCode = 47 }, Ct));
+        await Ok(client.PostAsJsonAsync($"{Cart}/items", new { productIds = new[] { product } }, Ct));
+        var order = (await Ok(client.PostAsJsonAsync($"{Cart}/checkout", new { }, Ct))).GetProperty("id").GetGuid();
+        await PayAndConfirmAsync(client, order, price);
+        return client;
+    }
+
+    [Fact]
+    public async Task A_learner_is_reviewed_after_a_day_then_pays_for_a_priced_scheme_and_downloads_it()
+    {
+        var (paper, scheme, product) = await PaperWithSchemeAsync(new { markingSchemePrice = 50 });
+        var (learner, learnerUser) = await factory.SignInAsAsync(Roles.Learner);
+        await BuyAsync(learner, product, 100);
+
+        var request = await Ok(learner.PostAsJsonAsync(Schemes, new { paperId = paper, reason = "To mark my attempt" }, Ct));
+        var id = request.GetProperty("id").GetGuid();
+        (request.GetProperty("status").GetString(), request.GetProperty("role").GetString()).ShouldBe(("UnderReview", "learner"));
+        request.GetProperty("reviewableFrom").GetDateTimeOffset().ShouldBeGreaterThan(DateTimeOffset.UtcNow.AddHours(23));
+        (await Ok(learner.PostAsJsonAsync(Schemes, new { paperId = paper }, Ct))).GetProperty("id").GetGuid().ShouldBe(id, "asking again returns the open request");
+
+        var (reviewer, _) = await factory.SignInAsAsync(Roles.AcademicReviewer);
+        (await Ok(reviewer.GetAsync($"{Queue}?status=UnderReview&size=100", Ct))).GetProperty("data").EnumerateArray()
+            .Single(r => r.GetProperty("id").GetGuid() == id).GetProperty("requesterName").GetString().ShouldBe(learnerUser.DisplayName);
+        (await Code(await reviewer.PostAsync($"{Queue}/{id}/approve", null, Ct))).ShouldBe("store.scheme_not_yet");
+
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE store.marking_scheme_requests SET reviewable_from = now() - interval '1 minute' WHERE id = {id}", Ct));
+        var approved = await Ok(reviewer.PostAsync($"{Queue}/{id}/approve", null, Ct));
+        (approved.GetProperty("status").GetString(), approved.GetProperty("price").GetDecimal(), approved.GetProperty("approval").GetString())
+            .ShouldBe(("AwaitingPayment", 50m, "Reviewed"));
+        var order = approved.GetProperty("orderId").GetGuid();
+
+        await PayAndConfirmAsync(learner, order, 50);
+        (await Ok(learner.GetAsync(Schemes, Ct))).EnumerateArray().Single().GetProperty("status").GetString().ShouldBe("Fulfilled");
+        (await Ok(learner.GetAsync("/api/v1/me/purchases", Ct))).EnumerateArray().Select(p => p.GetProperty("paperId").GetGuid()).ShouldBe([scheme, paper], ignoreOrder: true);
+        var link = await Ok(learner.GetAsync($"/api/v1/me/purchases/{scheme}/link", Ct));
+        var copy = await factory.CreateClient().GetByteArrayAsync(link.GetProperty("url").GetString(), Ct);
+        Pdfs.Text(copy).ShouldContain($"Licensed to {learnerUser.DisplayName}");
+        (await Code(await learner.PostAsJsonAsync(Schemes, new { paperId = paper }, Ct))).ShouldBe("store.scheme_already_held");
+
+        await factory.DispatchOutboxAsync();
+        factory.Emails.To(learnerUser.Email).Select(m => m.Subject).ShouldContain("Your marking scheme is approved: pay to receive it");
+        factory.Emails.To(learnerUser.Email).Select(m => m.Subject).ShouldContain("Your marking scheme is ready");
+    }
+
+    [Fact]
+    public async Task Guardians_get_free_schemes_at_once_and_bundled_products_release_them_to_anyone()
+    {
+        var (paper, scheme, product) = await PaperWithSchemeAsync();
+        var (guardian, _) = await factory.SignInAsAsync(Roles.Guardian);
+        await BuyAsync(guardian, product, 100);
+        var released = await Ok(guardian.PostAsJsonAsync(Schemes, new { paperId = paper }, Ct));
+        (released.GetProperty("status").GetString(), released.GetProperty("approval").GetString()).ShouldBe(("Fulfilled", "Role"));
+        (await Ok(guardian.GetAsync("/api/v1/me/purchases", Ct))).EnumerateArray().Select(p => p.GetProperty("paperId").GetGuid()).ShouldContain(scheme);
+
+        var bundled = await PaperWithSchemeAsync(new { markingSchemesIncluded = true, markingSchemePrice = 80 });
+        var (buyer, _) = await factory.SignInAsAsync(Roles.Buyer);
+        await BuyAsync(buyer, bundled.Product, 100);
+        var included = await Ok(buyer.PostAsJsonAsync(Schemes, new { paperId = bundled.Paper }, Ct));
+        (included.GetProperty("status").GetString(), included.GetProperty("approval").GetString()).ShouldBe(("Fulfilled", "Bundled"));
+        included.GetProperty("price").ValueKind.ShouldBe(JsonValueKind.Null, "included schemes are never priced");
+    }
+
+    [Fact]
+    public async Task Reviewers_decline_with_a_reason_and_requesters_may_withdraw()
+    {
+        var (paper, _, product) = await PaperWithSchemeAsync();
+        var (buyer, buyerUser) = await factory.SignInAsAsync(Roles.Buyer);
+        (await Code(await buyer.PostAsJsonAsync(Schemes, new { paperId = paper }, Ct))).ShouldBe("store.paper_not_held");
+        await BuyAsync(buyer, product, 100);
+
+        var first = (await Ok(buyer.PostAsJsonAsync(Schemes, new { paperId = paper }, Ct))).GetProperty("id").GetGuid();
+        var (manager, _) = await factory.SignInAsAsync(Roles.ContentManager);
+        (await manager.PostAsJsonAsync($"{Queue}/{first}/decline", new { reason = "" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var declined = await Ok(manager.PostAsJsonAsync($"{Queue}/{first}/decline", new { reason = "Ask your teacher to request it for the class." }, Ct));
+        declined.GetProperty("status").GetString().ShouldBe("Declined");
+        (await Code(await manager.PostAsync($"{Queue}/{first}/approve", null, Ct))).ShouldBe("store.scheme_request_closed");
+
+        var second = (await Ok(buyer.PostAsJsonAsync(Schemes, new { paperId = paper }, Ct))).GetProperty("id").GetGuid();
+        second.ShouldNotBe(first, "a declined request can be made again");
+        (await Ok(buyer.PostAsync($"{Schemes}/{second}/cancel", null, Ct))).GetProperty("status").GetString().ShouldBe("Cancelled");
+        (await Code(await buyer.PostAsync($"{Schemes}/{second}/cancel", null, Ct))).ShouldBe("store.scheme_request_closed");
+
+        await factory.DispatchOutboxAsync();
+        factory.Emails.To(buyerUser.Email).Single(m => m.Subject == "About your marking-scheme request").HtmlBody.ShouldContain("Ask your teacher");
+
+        var (plain, _, plainProduct) = await PaperWithSchemeAsync();
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE content.resources SET marking_scheme_id = NULL WHERE id = {plain}", Ct));
+        var (other, _) = await factory.SignInAsAsync(Roles.Buyer);
+        await BuyAsync(other, plainProduct, 100);
+        (await Code(await other.PostAsJsonAsync(Schemes, new { paperId = plain }, Ct))).ShouldBe("store.no_marking_scheme");
     }
 }

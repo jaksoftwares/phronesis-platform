@@ -10672,6 +10672,329 @@
         }
       }
     },
+    "/api/v1/me/marking-scheme-requests": {
+      "get": {
+        "tags": [
+          "Account: purchases"
+        ],
+        "summary": "Your marking-scheme requests, newest first, and how each stands",
+        "operationId": "ListMyMarkingSchemeRequests",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarkingSchemeRequestView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Account: purchases"
+        ],
+        "summary": "Ask for the marking scheme of a paper you (or a linked learner) bought. Guardians, verified teachers and products that include schemes are approved at once; others are reviewed a day after buying. Priced schemes open an invoice once approved",
+        "operationId": "RequestMarkingScheme",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestMarkingSchemeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkingSchemeRequestView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/marking-scheme-requests/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Account: purchases"
+        ],
+        "summary": "Withdraw a request before it is fulfilled; its open invoice is cancelled too",
+        "operationId": "CancelMarkingSchemeRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkingSchemeRequestView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/store/marking-scheme-requests": {
+      "get": {
+        "tags": [
+          "Staff Console: store"
+        ],
+        "summary": "Marking-scheme requests by status, oldest first (those ready for review soonest first)",
+        "operationId": "ListMarkingSchemeRequests",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/MarkingSchemeRequestStatus"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfMarkingSchemeRequestView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/store/marking-scheme-requests/{id}/approve": {
+      "post": {
+        "tags": [
+          "Staff Console: store"
+        ],
+        "summary": "Release a marking scheme: straight to the requester's purchases, or an invoice first when the product prices schemes. Not before the release delay",
+        "operationId": "ApproveMarkingSchemeRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkingSchemeRequestView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/store/marking-scheme-requests/{id}/decline": {
+      "post": {
+        "tags": [
+          "Staff Console: store"
+        ],
+        "summary": "Decline a request, saying why and what the requester can do next",
+        "operationId": "DeclineMarkingSchemeRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineMarkingSchemeRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkingSchemeRequestView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/buyer-details": {
       "get": {
         "tags": [
@@ -16282,7 +16605,9 @@
           "saleEndsAt",
           "previewPages",
           "downloadLimit",
-          "linkMinutes"
+          "linkMinutes",
+          "markingSchemesIncluded",
+          "markingSchemePrice"
         ],
         "type": "object",
         "properties": {
@@ -16368,6 +16693,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "markingSchemesIncluded": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "markingSchemePrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -16561,6 +16901,17 @@
             "$ref": "#/components/schemas/ReviewDecision"
           },
           "note": {
+            "type": "string"
+          }
+        }
+      },
+      "DeclineMarkingSchemeRequestBody": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
             "type": "string"
           }
         }
@@ -18685,6 +19036,14 @@
           }
         }
       },
+      "MarkingSchemeApproval": {
+        "enum": [
+          "Bundled",
+          "Role",
+          "Reviewed",
+          null
+        ]
+      },
       "MarkingSchemeLink": {
         "required": [
           "id",
@@ -18717,6 +19076,143 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "MarkingSchemeRequestStatus": {
+        "enum": [
+          "UnderReview",
+          "AwaitingPayment",
+          "Fulfilled",
+          "Declined",
+          "Cancelled"
+        ]
+      },
+      "MarkingSchemeRequestView": {
+        "required": [
+          "id",
+          "paperId",
+          "paperReference",
+          "paperTitle",
+          "status",
+          "role",
+          "reason",
+          "requestedAt",
+          "reviewableFrom",
+          "approval",
+          "decidedAt",
+          "declineReason",
+          "price",
+          "orderId",
+          "orderReference",
+          "fulfilledAt",
+          "requesterId",
+          "requesterName",
+          "forLearnerName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paperId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paperReference": {
+            "type": "string"
+          },
+          "paperTitle": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MarkingSchemeRequestStatus"
+          },
+          "role": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewableFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "approval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MarkingSchemeApproval"
+              }
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "declineReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "orderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "orderReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fulfilledAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "requesterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requesterName": {
+            "type": "string"
+          },
+          "forLearnerName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -19111,7 +19607,8 @@
         "enum": [
           "Plan",
           "Fee",
-          "StoreProduct"
+          "StoreProduct",
+          "MarkingScheme"
         ]
       },
       "OrderItemView": {
@@ -19361,6 +19858,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LearnerListItem"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
+      "PageEnvelopeOfMarkingSchemeRequestView": {
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarkingSchemeRequestView"
             }
           },
           "meta": {
@@ -21083,6 +21598,33 @@
           }
         }
       },
+      "RequestMarkingSchemeRequest": {
+        "required": [
+          "paperId",
+          "forLearnerId",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "paperId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "forLearnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RequiredDocument": {
         "required": [
           "type",
@@ -22732,7 +23274,9 @@
           "product",
           "description",
           "previewPages",
-          "papers"
+          "papers",
+          "markingSchemesIncluded",
+          "markingSchemePrice"
         ],
         "type": "object",
         "properties": {
@@ -22758,6 +23302,18 @@
             "items": {
               "$ref": "#/components/schemas/StorePaperView"
             }
+          },
+          "markingSchemesIncluded": {
+            "type": "boolean"
+          },
+          "markingSchemePrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -22896,7 +23452,9 @@
           "retiredAt",
           "papers",
           "downloadLimit",
-          "linkMinutes"
+          "linkMinutes",
+          "markingSchemesIncluded",
+          "markingSchemePrice"
         ],
         "type": "object",
         "properties": {
@@ -23013,6 +23571,18 @@
               "string"
             ],
             "format": "int32"
+          },
+          "markingSchemesIncluded": {
+            "type": "boolean"
+          },
+          "markingSchemePrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -24412,7 +24982,9 @@
           "saleEndsAt",
           "previewPages",
           "downloadLimit",
-          "linkMinutes"
+          "linkMinutes",
+          "markingSchemesIncluded",
+          "markingSchemePrice"
         ],
         "type": "object",
         "properties": {
@@ -24492,6 +25064,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "markingSchemesIncluded": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "markingSchemePrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

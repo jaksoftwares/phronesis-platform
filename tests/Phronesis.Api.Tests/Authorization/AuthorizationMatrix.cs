@@ -65,6 +65,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] TeacherAssigners = [Roles.SuperAdmin, Roles.Admin];
     private static readonly RoleDefinition[] PlanManagers = [Roles.SuperAdmin, Roles.FinanceAdmin];
     private static readonly RoleDefinition[] StoreManagers = [Roles.SuperAdmin, Roles.ContentManager];
+    private static readonly RoleDefinition[] SchemeReviewers = [Roles.SuperAdmin, Roles.AcademicReviewer, Roles.ContentManager];
     private static readonly RoleDefinition[] OrderViewers = [Roles.SuperAdmin, Roles.FinanceAdmin];
     private static readonly RoleDefinition[] PaymentCheckers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
@@ -282,6 +283,9 @@ public static class AuthorizationMatrix
         Staff("PUT", "/api/v1/admin/plans/{id:guid}", $"/api/v1/admin/plans/{Nobody}", PlanManagers, body: new { name = "", price = 0, duration = "", entitlements = Array.Empty<object>(), sortOrder = 0 }),
         Staff("POST", "/api/v1/admin/plans/{id:guid}/offer", $"/api/v1/admin/plans/{Nobody}/offer", PlanManagers),
         Staff("POST", "/api/v1/admin/plans/{id:guid}/withdraw", $"/api/v1/admin/plans/{Nobody}/withdraw", PlanManagers),
+        Staff("GET", "/api/v1/admin/store/marking-scheme-requests/", "/api/v1/admin/store/marking-scheme-requests", SchemeReviewers),
+        Staff("POST", "/api/v1/admin/store/marking-scheme-requests/{id:guid}/approve", $"/api/v1/admin/store/marking-scheme-requests/{Nobody}/approve", SchemeReviewers),
+        Staff("POST", "/api/v1/admin/store/marking-scheme-requests/{id:guid}/decline", $"/api/v1/admin/store/marking-scheme-requests/{Nobody}/decline", SchemeReviewers, body: new { reason = "x" }),
         Staff("GET", "/api/v1/admin/store/products", "/api/v1/admin/store/products", StoreManagers),
         Staff("POST", "/api/v1/admin/store/products", "/api/v1/admin/store/products", StoreManagers, body: new { title = "", kind = "Paper", paperIds = Array.Empty<Guid>(), price = 0 }),
         Staff("GET", "/api/v1/admin/store/products/{id:guid}", $"/api/v1/admin/store/products/{Nobody}", StoreManagers),
@@ -309,6 +313,9 @@ public static class AuthorizationMatrix
         SignedIn("POST", "/api/v1/me/cart/checkout", body: new { }),
         SignedIn("GET", "/api/v1/me/buyer-details/", "/api/v1/me/buyer-details"),
         SignedIn("GET", "/api/v1/me/purchases/", "/api/v1/me/purchases"),
+        SignedIn("GET", "/api/v1/me/marking-scheme-requests/", "/api/v1/me/marking-scheme-requests"),
+        SignedIn("POST", "/api/v1/me/marking-scheme-requests/", "/api/v1/me/marking-scheme-requests", body: new { paperId = Guid.Empty }),
+        SignedIn("POST", "/api/v1/me/marking-scheme-requests/{id:guid}/cancel", $"/api/v1/me/marking-scheme-requests/{Nobody}/cancel"),
         SignedIn("GET", "/api/v1/me/purchases/{paperId:guid}/link", $"/api/v1/me/purchases/{Nobody}/link"),
         SignedIn("PUT", "/api/v1/me/buyer-details/", "/api/v1/me/buyer-details", body: new { phoneNumber = "", countyCode = 0 }),
         Staff("GET", "/api/v1/admin/orders/{id:guid}/receipt", $"/api/v1/admin/orders/{Nobody}/receipt", OrderViewers),

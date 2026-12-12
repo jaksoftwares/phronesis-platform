@@ -48,7 +48,8 @@ public sealed class StorePurchases(
     public const string Route = "/api/v1/files/purchases/";
 
     /// <summary>A purchase: the entitlement, the paper, the order it came from, and the product's download policy.</summary>
-    public sealed record Held(Entitlement Entitlement, Guid PaperId, Order? Order, string? Product, int DownloadLimit, int LinkMinutes, int DownloadsUsed)
+    public sealed record Held(
+        Entitlement Entitlement, Guid PaperId, Order? Order, Guid? ProductId, string? Product, int DownloadLimit, int LinkMinutes, int DownloadsUsed)
     {
         public bool CanDownload => DownloadsUsed < DownloadLimit;
     }
@@ -82,7 +83,7 @@ public sealed class StorePurchases(
             var item = order?.Items.FirstOrDefault(i => i.Type == OrderItemType.StoreProduct && (i.PaperIds ?? []).Contains(paper));
             var product = item is null ? null : await products.FindAsync(item.ReferenceId, cancellationToken);
             held.Add(new Held(
-                e, paper, order, item?.Description, product?.DownloadLimit ?? StoreProduct.DefaultDownloadLimit,
+                e, paper, order, product?.Id, item?.Description, product?.DownloadLimit ?? StoreProduct.DefaultDownloadLimit,
                 product?.LinkMinutes ?? StoreProduct.DefaultLinkMinutes, used.GetValueOrDefault(e.Id)));
         }
 

@@ -64,7 +64,7 @@ public static class Roles
         "Reviews teacher applications and learning content.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Assessments.Grade, Authorization.Permissions.Content.Review, Authorization.Permissions.Learners.ViewProgress, Authorization.Permissions.Teachers.Review]);
+        [Authorization.Permissions.Assessments.Grade, Authorization.Permissions.Content.Review, Authorization.Permissions.Learners.ViewProgress, Authorization.Permissions.Teachers.Review, Authorization.Permissions.Store.MarkingSchemes]);
 
     public static readonly RoleDefinition ContentManager = new(
         "content_manager",
@@ -72,7 +72,7 @@ public static class Roles
         "Curriculum taxonomy, content authoring and the publishing schedule.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Content.Manage, Authorization.Permissions.Curriculum.Manage, Authorization.Permissions.Store.Manage]);
+        [Authorization.Permissions.Content.Manage, Authorization.Permissions.Curriculum.Manage, Authorization.Permissions.Store.Manage, Authorization.Permissions.Store.MarkingSchemes]);
 
     public static readonly RoleDefinition SupportAgent = new(
         "support_agent",

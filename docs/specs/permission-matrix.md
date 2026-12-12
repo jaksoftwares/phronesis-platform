@@ -55,6 +55,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `security.view_events` | See sign-in activity and account security events, with the address and browser used. | ✓ | ✓ | | | | | | | | | |
 | `staff.manage` | Invite staff, keep departments and staff profiles up to date. | ✓ | ✓ | | | | | | | | | |
 | `store.manage` | Set up the exam papers store: products and bundles over papers that may be sold, prices and sales, listing, unlisting, retiring and featuring. | ✓ | | | | ✓ | | | | | | |
+| `store.marking_schemes` | Review marking-scheme requests from buyers: approve, or decline with a reason (decisions §7). | ✓ | | | ✓ | ✓ | | | | | | |
 | `subscriptions.manage` | See people's subscriptions; suspend, resume or cancel one with a reason (access follows at once). Never your own. | ✓ | | ✓ | | | | | | | | |
 | `teacher.application` | Fill in your application to teach, and follow it through review. | | | | | | | | ✓ | | | |
 | `teachers.manage` | Suspend a teacher, reinstate them, or revoke their approval for good, always with a reason the teacher is told. | ✓ | ✓ | | | | | ✓ | | | | |

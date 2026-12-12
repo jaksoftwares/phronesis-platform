@@ -57,7 +57,7 @@ internal sealed class RecordRefundHandler(
             return RefundErrors.OwnOrder;
         }
 
-        if (command.EndAccess && !order.Items.Any(i => i.Type is OrderItemType.Plan or OrderItemType.StoreProduct))
+        if (command.EndAccess && !order.Items.Any(i => i.Type is OrderItemType.Plan or OrderItemType.StoreProduct or OrderItemType.MarkingScheme))
         {
             return RefundErrors.NoAccessToEnd;
         }
