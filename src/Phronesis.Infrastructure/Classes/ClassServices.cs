@@ -1,8 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Classes;
 using Phronesis.Domain.Classes;
+using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Content;
 using Phronesis.Domain.People;
 using Phronesis.Infrastructure.Assessments;
@@ -64,9 +68,15 @@ internal sealed class EfClassOfferingRepository(PhronesisDbContext db) : IClassO
         return await query.OrderByDescending(o => o.CreatedAt).Take(500).ToListAsync(cancellationToken);
     }
 
-    public async Task<PagedResult<ClassOffering>> BrowseAsync(ClassQuery q, PageRequest page, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ClassOffering>> FindManyAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {
-        var query = Offered();
+        var wanted = ids.Distinct().ToList();
+        return wanted.Count == 0 ? [] : await db.Set<ClassOffering>().AsNoTracking().Where(o => wanted.Contains(o.Id)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<PagedResult<ClassOffering>> BrowseAsync(ClassQuery q, PageRequest page, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        var query = Offered(at);
         if (q.Grade is { } grade)
         {
             query = query.Where(o => o.Grade == grade);
@@ -92,14 +102,22 @@ internal sealed class EfClassOfferingRepository(PhronesisDbContext db) : IClassO
         return new PagedResult<ClassOffering>(items, page.Page, page.Size, total);
     }
 
-    public Task<ClassOffering?> FindOfferedAsync(Guid id, CancellationToken cancellationToken) =>
-        Offered().SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+    public Task<ClassOffering?> FindOfferedAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
+        Offered(at).SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
 
-    /// <summary>Published, with a teacher who may teach now (a suspended teacher's classes drop out until reinstated).</summary>
-    private IQueryable<ClassOffering> Offered() =>
-        db.Set<ClassOffering>().AsNoTracking().Where(o =>
+    /// <summary>
+    /// Published, with a teacher who may teach at <paramref name="at"/>: active, holding a current Teacher Arena licence
+    /// (a suspended or unlicensed teacher's classes drop out until that changes).
+    /// </summary>
+    private IQueryable<ClassOffering> Offered(DateTimeOffset at)
+    {
+        const string licence = EntitlementCatalogue.TeacherArena;
+        return db.Set<ClassOffering>().AsNoTracking().Where(o =>
             o.Status == ClassOfferingStatus.Published
-            && db.Set<TeacherProfile>().Any(t => t.UserId == o.TeacherUserId && t.Status == TeacherStatus.Active));
+            && db.Set<TeacherProfile>().Any(t => t.UserId == o.TeacherUserId && t.Status == TeacherStatus.Active)
+            && db.Set<Entitlement>().Any(e => e.UserId == o.TeacherUserId && e.Key == licence && e.RevokedAt == null && e.SuspendedAt == null
+                && e.StartsAt <= at && (e.EndsAt == null || e.EndsAt > at)));
+    }
 }
 
 internal sealed class EfClassMaterials(PhronesisDbContext db) : IClassMaterials
@@ -139,10 +157,147 @@ internal sealed class TeacherAvailabilityConfiguration : IEntityTypeConfiguratio
     }
 }
 
-internal sealed class EfTeacherAvailabilityRepository(PhronesisDbContext db) : ITeacherAvailabilityRepository
+internal sealed class EfTeacherAvailabilityRepository(PhronesisDbContext db) : ITeacherAvailabilityRepository, ITeacherAvailabilityLock
 {
+    public async Task<TeacherAvailability?> LockAsync(Guid teacherUserId, CancellationToken cancellationToken) =>
+        await db.Set<TeacherAvailability>()
+            .FromSql($"SELECT * FROM classes.teacher_availability WHERE teacher_user_id = {teacherUserId} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
     public void Add(TeacherAvailability availability) => db.Add(availability);
 
     public Task<TeacherAvailability?> FindAsync(Guid teacherUserId, CancellationToken cancellationToken) =>
         db.Set<TeacherAvailability>().SingleOrDefaultAsync(a => a.TeacherUserId == teacherUserId, cancellationToken);
+}
+
+internal sealed class ClassSessionConfiguration : IEntityTypeConfiguration<ClassSession>
+{
+    public void Configure(EntityTypeBuilder<ClassSession> builder)
+    {
+        // The last line of defence against overbooking: no more seats than places, whatever the code does.
+        builder.ToTable("class_sessions", Schemas.Classes, t => t.HasCheckConstraint("ck_class_sessions_seats", "seats_taken >= 0 AND seats_taken <= capacity"));
+        builder.HasKey(s => s.Id);
+        builder.Property(s => s.Kind).HasConversion<string>().HasMaxLength(20);
+        builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Ignore(s => s.SeatsLeft);
+        builder.HasIndex(s => new { s.OfferingId, s.StartsAt });
+        builder.HasIndex(s => new { s.TeacherUserId, s.StartsAt });
+    }
+}
+
+internal sealed class ClassBookingConfiguration : IEntityTypeConfiguration<ClassBooking>
+{
+    public void Configure(EntityTypeBuilder<ClassBooking> builder)
+    {
+        builder.ToTable("bookings", Schemas.Booking);
+        builder.HasKey(b => b.Id);
+        builder.Property(b => b.Kind).HasConversion<string>().HasMaxLength(20);
+        builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(b => b.CancelledBy).HasConversion<string>().HasMaxLength(20);
+        builder.Property(b => b.Note).HasMaxLength(ClassBooking.MaxNoteLength);
+        builder.Property(b => b.CancelReason).HasMaxLength(ClassBooking.MaxReasonLength);
+        builder.Property(b => b.CreditReference).HasMaxLength(Entitlement.MaxReferenceLength);
+        builder.Ignore(b => b.IsActive);
+        builder.Ignore(b => b.CreditTag);
+
+        // A learner holds at most one place in a session.
+        builder.HasIndex(b => new { b.SessionId, b.LearnerUserId }).IsUnique().HasFilter("status IN ('Requested', 'Confirmed', 'Scheduled')");
+        builder.HasIndex(b => new { b.LearnerUserId, b.StartsAt });
+        builder.HasIndex(b => new { b.BookedByUserId, b.StartsAt });
+        builder.HasIndex(b => new { b.TeacherUserId, b.StartsAt });
+        builder.HasIndex(b => new { b.Status, b.ExpiresAt });
+    }
+}
+
+internal sealed class EfClassSessionRepository(PhronesisDbContext db) : IClassSessionRepository
+{
+    public void Add(ClassSession session) => db.Add(session);
+
+    public Task<ClassSession?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<ClassSession>().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public async Task<ClassSession?> LockAsync(Guid id, CancellationToken cancellationToken) =>
+        await db.Set<ClassSession>().FromSql($"SELECT * FROM classes.class_sessions WHERE id = {id} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClassSession>> ForOfferingAsync(Guid offeringId, DateTimeOffset from, bool includeCancelled, CancellationToken cancellationToken) =>
+        await db.Set<ClassSession>().AsNoTracking()
+            .Where(s => s.OfferingId == offeringId && s.StartsAt >= from && (includeCancelled || s.Status == ClassSessionStatus.Open))
+            .OrderBy(s => s.StartsAt).Take(200).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClassSession>> TeacherSessionsAsync(Guid teacherUserId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.Set<ClassSession>().AsNoTracking()
+            .Where(s => s.TeacherUserId == teacherUserId && s.Status == ClassSessionStatus.Open && s.StartsAt < to && from < s.EndsAt)
+            .OrderBy(s => s.StartsAt).ToListAsync(cancellationToken);
+}
+
+internal sealed class EfClassBookingRepository(PhronesisDbContext db) : IClassBookingRepository
+{
+    private static readonly BookingStatus[] Active = [BookingStatus.Requested, BookingStatus.Confirmed, BookingStatus.Scheduled];
+
+    public void Add(ClassBooking booking) => db.Add(booking);
+
+    public Task<ClassBooking?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<ClassBooking>().SingleOrDefaultAsync(b => b.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<ClassBooking>> LearnerActiveAsync(Guid learnerUserId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.Set<ClassBooking>().AsNoTracking()
+            .Where(b => b.LearnerUserId == learnerUserId && Active.Contains(b.Status) && b.StartsAt < to && from < b.EndsAt)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClassBooking>> MineAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Set<ClassBooking>().AsNoTracking()
+            .Where(b => b.LearnerUserId == userId || b.BookedByUserId == userId)
+            .OrderByDescending(b => b.StartsAt).Take(200).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClassBooking>> ForTeacherAsync(Guid teacherUserId, BookingStatus? status, CancellationToken cancellationToken) =>
+        await db.Set<ClassBooking>().AsNoTracking()
+            .Where(b => b.TeacherUserId == teacherUserId && (status == null || b.Status == status))
+            .OrderBy(b => b.StartsAt).Take(200).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClassBooking>> LapsedAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken) =>
+        await db.Set<ClassBooking>()
+            .Where(b => b.Status == BookingStatus.Requested && b.ExpiresAt <= at)
+            .OrderBy(b => b.ExpiresAt).Take(limit).ToListAsync(cancellationToken);
+}
+
+/// <summary>Every minute, ends class requests the teacher didn't confirm in time, freeing their times.</summary>
+internal sealed partial class ClassRequestLapser(IServiceScopeFactory scopes, ILogger<ClassRequestLapser> logger) : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(Interval);
+            do
+            {
+                try
+                {
+                    await using var scope = scopes.CreateAsyncScope();
+                    var result = await scope.ServiceProvider.GetRequiredService<ICommandHandler<LapseClassRequests, int>>()
+                        .Handle(new LapseClassRequests(), stoppingToken);
+                    if (result is { IsSuccess: true, Value: > 0 })
+                    {
+                        LogLapsed(result.Value);
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    LogFailed(ex);
+                }
+            }
+            while (await timer.WaitForNextTickAsync(stoppingToken));
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // The host is stopping: a normal end, not a failure.
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Lapsed {Count} unconfirmed class requests")]
+    private partial void LogLapsed(int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Lapsing class requests failed")]
+    private partial void LogFailed(Exception ex);
 }

@@ -21,11 +21,17 @@ public interface IClassOfferingRepository
     /// <summary>Offerings for staff or a teacher: newest first, by the filter.</summary>
     Task<IReadOnlyList<ClassOffering>> ListAsync(ClassOfferingFilter filter, CancellationToken cancellationToken);
 
-    /// <summary>Published offerings whose teacher may teach now, matching the query: newest published first.</summary>
-    Task<PagedResult<ClassOffering>> BrowseAsync(ClassQuery query, PageRequest page, CancellationToken cancellationToken);
+    /// <summary>The offerings with these ids that exist.</summary>
+    Task<IReadOnlyList<ClassOffering>> FindManyAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken);
 
-    /// <summary>A published offering whose teacher may teach now; null otherwise.</summary>
-    Task<ClassOffering?> FindOfferedAsync(Guid id, CancellationToken cancellationToken);
+    /// <summary>
+    /// Published offerings whose teacher may teach at <paramref name="at"/> (active, with a current Teacher Arena
+    /// licence), matching the query: newest published first.
+    /// </summary>
+    Task<PagedResult<ClassOffering>> BrowseAsync(ClassQuery query, PageRequest page, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>A published offering whose teacher may teach at <paramref name="at"/>; null otherwise.</summary>
+    Task<ClassOffering?> FindOfferedAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);
 }
 
 /// <param name="TeacherUserId">Only this teacher's classes.</param>
@@ -93,6 +99,9 @@ public static class ClassErrors
 
     public static readonly Error NotActiveTeacher = Error.Conflict("classes.teacher_not_active", "You can offer classes once you are an active teacher.");
 
+    public static readonly Error TeacherCannotTeach = Error.Conflict(
+        "classes.teacher_cannot_teach", "The teacher can't take classes now: they need to be active with a current Teacher Arena licence.");
+
     public static ValidationError Invalid(string field, string message) => new(new Dictionary<string, string[]> { [field] = [message] });
 }
 
@@ -104,8 +113,14 @@ public static class ClassErrors
 /// library resources. Builds the views, with subject, sub-strand, teacher and material names.
 /// </summary>
 internal sealed class ClassCatalogue(
-    ICurriculumCatalogue curriculum, IClassificationLookup lookup, ITeacherRepository teachers, ITeacherReviewDirectory directory, IClassMaterials materials)
+    ICurriculumCatalogue curriculum, IClassificationLookup lookup, ITeacherRepository teachers, ITeacherReviewDirectory directory, IClassMaterials materials,
+    IEntitlements entitlements)
 {
+    /// <summary>Whether the teacher may take classes now: active, with a current Teacher Arena licence (decisions §3.3).</summary>
+    public async Task<bool> TeachesNowAsync(Guid teacherUserId, CancellationToken cancellationToken) =>
+        await teachers.FindProfileByUserAsync(teacherUserId, cancellationToken) is { CanTeach: true }
+        && await entitlements.HoldsAsync(teacherUserId, Domain.Commerce.EntitlementCatalogue.TeacherArena, null, cancellationToken);
+
     public async Task<Result> CheckAsync(ClassOffering offering, CancellationToken cancellationToken)
     {
         var snapshot = await curriculum.CurrentAsync(cancellationToken);
@@ -378,6 +393,11 @@ internal sealed class ChangeClassOfferingHandler(ClassAccess access, ClassCatalo
             {
                 return ready.Error!;
             }
+
+            if (offering.TeacherUserId is { } teacher && !await catalogue.TeachesNowAsync(teacher, cancellationToken))
+            {
+                return ClassErrors.TeacherCannotTeach;
+            }
         }
 
         var changed = command.Action switch
@@ -444,11 +464,11 @@ internal sealed class ListClassMaterialsHandler(IClassMaterials materials) : IQu
 /// <summary>Classes open for booking: published, with a teacher who may teach now.</summary>
 public sealed record BrowseClasses(ClassQuery Query, int Page, int Size) : IQuery<PagedResult<ClassOfferingSummary>>;
 
-internal sealed class BrowseClassesHandler(IClassOfferingRepository offerings, ClassCatalogue catalogue) : IQueryHandler<BrowseClasses, PagedResult<ClassOfferingSummary>>
+internal sealed class BrowseClassesHandler(IClassOfferingRepository offerings, ClassCatalogue catalogue, IClock clock) : IQueryHandler<BrowseClasses, PagedResult<ClassOfferingSummary>>
 {
     public async Task<Result<PagedResult<ClassOfferingSummary>>> Handle(BrowseClasses query, CancellationToken cancellationToken)
     {
-        var page = await offerings.BrowseAsync(query.Query.Normalised(), new PageRequest(query.Page, query.Size), cancellationToken);
+        var page = await offerings.BrowseAsync(query.Query.Normalised(), new PageRequest(query.Page, query.Size), clock.UtcNow, cancellationToken);
         var items = await catalogue.SummariesAsync(page.Items, cancellationToken);
         return new PagedResult<ClassOfferingSummary>(items, page.Page, page.Size, page.TotalItems);
     }
@@ -456,10 +476,10 @@ internal sealed class BrowseClassesHandler(IClassOfferingRepository offerings, C
 
 public sealed record GetClass(Guid Id) : IQuery<ClassOfferingView>;
 
-internal sealed class GetClassHandler(IClassOfferingRepository offerings, ClassCatalogue catalogue) : IQueryHandler<GetClass, ClassOfferingView>
+internal sealed class GetClassHandler(IClassOfferingRepository offerings, ClassCatalogue catalogue, IClock clock) : IQueryHandler<GetClass, ClassOfferingView>
 {
     public async Task<Result<ClassOfferingView>> Handle(GetClass query, CancellationToken cancellationToken) =>
-        await offerings.FindOfferedAsync(query.Id, cancellationToken) is { } offering
+        await offerings.FindOfferedAsync(query.Id, clock.UtcNow, cancellationToken) is { } offering
             ? await catalogue.ViewAsync(offering, true, cancellationToken)
             : ClassErrors.NotFound;
 }

@@ -29,14 +29,7 @@ public sealed class ClassOfferingTests(IdentityFactory factory) : IClassFixture<
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync()
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<SeedRunner>().RunAsync(Ct);
-        await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Database
-            .ExecuteSqlAsync($"UPDATE admin.feature_flags SET enabled = true WHERE key = 'classes'", Ct);
-        factory.Services.GetRequiredService<IFeatureFlags>().Invalidate();
-    }
+    public async ValueTask InitializeAsync() => await ClassSetup.ReleaseAsync(factory);
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -51,26 +44,7 @@ public sealed class ClassOfferingTests(IdentityFactory factory) : IClassFixture<
     }
 
     /// <summary>A teacher, active (verified, agreement accepted, fee paid) unless <paramref name="active"/> is false, approved for Grade 7 mathematics.</summary>
-    private async Task<(HttpClient Client, User User)> TeacherAsync(bool active = true)
-    {
-        var (client, user) = await factory.SignInAsAsync(Roles.Teacher);
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<PhronesisDbContext>();
-        var now = DateTimeOffset.UtcNow;
-        var profile = TeacherProfile.Start(user.Id);
-        profile.SetCompetences([new TeacherCompetence(7, "mathematics")]);
-        if (active)
-        {
-            profile.MarkVerified();
-            profile.AcceptAgreement(1, now).IsSuccess.ShouldBeTrue();
-            profile.RecordOnboardingFee(now);
-        }
-
-        db.Add(profile);
-        profile.ClearDomainEvents();
-        await db.SaveChangesAsync(Ct);
-        return (client, user);
-    }
+    private Task<(HttpClient Client, User User)> TeacherAsync(bool active = true, bool licensed = true) => ClassSetup.TeacherAsync(factory, active, licensed);
 
     private async Task SuspendAsync(Guid teacherUserId)
     {

@@ -25,14 +25,7 @@ public sealed class AvailabilityTests(IdentityFactory factory) : IClassFixture<I
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync()
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<SeedRunner>().RunAsync(Ct);
-        await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Database
-            .ExecuteSqlAsync($"UPDATE admin.feature_flags SET enabled = true WHERE key = 'classes'", Ct);
-        factory.Services.GetRequiredService<IFeatureFlags>().Invalidate();
-    }
+    public async ValueTask InitializeAsync() => await ClassSetup.ReleaseAsync(factory);
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -48,26 +41,7 @@ public sealed class AvailabilityTests(IdentityFactory factory) : IClassFixture<I
         return await Body(response);
     }
 
-    private async Task<(HttpClient Client, User User)> TeacherAsync(bool active = true)
-    {
-        var (client, user) = await factory.SignInAsAsync(Roles.Teacher);
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<PhronesisDbContext>();
-        var now = DateTimeOffset.UtcNow;
-        var profile = TeacherProfile.Start(user.Id);
-        profile.SetCompetences([new TeacherCompetence(7, "mathematics")]);
-        if (active)
-        {
-            profile.MarkVerified();
-            profile.AcceptAgreement(1, now).IsSuccess.ShouldBeTrue();
-            profile.RecordOnboardingFee(now);
-        }
-
-        db.Add(profile);
-        profile.ClearDomainEvents();
-        await db.SaveChangesAsync(Ct);
-        return (client, user);
-    }
+    private Task<(HttpClient Client, User User)> TeacherAsync(bool active = true, bool licensed = true) => ClassSetup.TeacherAsync(factory, active, licensed);
 
     private static object EveryDay(string start, string end) =>
         new { weekly = Days.Select(d => new { day = d, window = new { start, end } }).ToArray(), minNoticeHours = 12, horizonDays = 28 };

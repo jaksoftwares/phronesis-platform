@@ -183,18 +183,20 @@ internal sealed class GetTeacherAvailabilityHandler(ITeacherAvailabilityReposito
 
 /// <summary>
 /// When a one-to-one class can start: quarter hours in the teacher's open time where the whole class fits, from the
-/// notice the teacher asks for to their booking horizon. Up to 14 days at a time from <paramref name="From"/>.
+/// notice the teacher asks for to their booking horizon, clear of their other classes and pending requests. Up to 14 days
+/// at a time from <paramref name="From"/>.
 /// </summary>
 public sealed record GetClassTimes(Guid OfferingId, DateOnly? From, int? Days) : IQuery<ClassTimes>;
 
-internal sealed class GetClassTimesHandler(IClassOfferingRepository offerings, ITeacherAvailabilityRepository availability, IClock clock)
+internal sealed class GetClassTimesHandler(IClassOfferingRepository offerings, ITeacherAvailabilityRepository availability, TeacherTime time, IClock clock)
     : IQueryHandler<GetClassTimes, ClassTimes>
 {
     public const int MaxDays = 14;
 
     public async Task<Result<ClassTimes>> Handle(GetClassTimes query, CancellationToken cancellationToken)
     {
-        if (await offerings.FindOfferedAsync(query.OfferingId, cancellationToken) is not { } offering)
+        var now = clock.UtcNow;
+        if (await offerings.FindOfferedAsync(query.OfferingId, now, cancellationToken) is not { } offering)
         {
             return ClassErrors.NotFound;
         }
@@ -209,17 +211,21 @@ internal sealed class GetClassTimesHandler(IClassOfferingRepository offerings, I
             return ClassErrors.Invalid("days", $"Ask for 1 to {MaxDays} days.");
         }
 
-        var now = clock.UtcNow;
         var teacher = await availability.FindAsync(offering.TeacherUserId!.Value, cancellationToken);
-        var (earliest, latest) = teacher?.BookableRange(now) ?? (now, now);
+        var (earliest, latest) = teacher is null ? (now, now) : teacher.BookableRange(now);
         var start = query.From is { } day ? NairobiTime.At(day, TimeOnly.MinValue) : now;
         var from = start < earliest ? earliest : start;
         var to = NairobiTime.At(NairobiTime.DateOf(from).AddDays(query.Days ?? 7), TimeOnly.MinValue);
         to = to > latest ? latest : to;
 
-        var starts = teacher is null || to <= from
-            ? []
-            : TeacherAvailability.Starts(teacher.OpenBetween(from, to), TimeSpan.FromMinutes(offering.DurationMinutes)).Select(NairobiTime.Local).ToList();
+        IReadOnlyList<DateTimeOffset> starts = [];
+        if (teacher is not null && to > from)
+        {
+            // Other classes and pending requests come out of the open time.
+            var open = TeacherAvailability.Subtract(teacher.OpenBetween(from, to), await time.BusyAsync(teacher.TeacherUserId, from, to, cancellationToken));
+            starts = TeacherAvailability.Starts(open, TimeSpan.FromMinutes(offering.DurationMinutes)).Select(NairobiTime.Local).ToList();
+        }
+
         return new ClassTimes(offering.Id, offering.DurationMinutes, AvailabilityView.Nairobi, NairobiTime.Local(from), NairobiTime.Local(to > from ? to : from), starts);
     }
 }

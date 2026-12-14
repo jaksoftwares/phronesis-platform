@@ -1,11 +1,11 @@
 {
-  "overallPercent": 69,
+  "overallPercent": 70.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 120,
+    "done": 121,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 32
+    "todo": 31
   },
   "currentPhase": 0,
   "phases": [
@@ -792,13 +792,13 @@
       "title": "Virtual classes, booking & attendance",
       "weeks": 4,
       "counts": {
-        "done": 2,
+        "done": 3,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 6
+        "todo": 5
       },
       "total": 8,
-      "percent": 25,
+      "percent": 37.5,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -815,7 +815,7 @@
         {
           "id": "P8.3",
           "title": "Booking state machine (Requested → Confirmed → Scheduled → Completed / Cancelled / No-show) with entitlement or credit check at confirmation, transactional capacity control (row lock / constraint) so the last seat can't be double-booked, and conflict checks against availability and pending bookings.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P8.4",
