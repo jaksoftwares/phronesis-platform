@@ -42,6 +42,12 @@ public interface IClassBookingRepository
     /// <summary>Bookings for the teacher's classes, optionally by status: soonest first.</summary>
     Task<IReadOnlyList<ClassBooking>> ForTeacherAsync(Guid teacherUserId, BookingStatus? status, CancellationToken cancellationToken);
 
+    /// <summary>Bookings holding a place in the session (tracked, to change them).</summary>
+    Task<IReadOnlyList<ClassBooking>> ActiveForSessionAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    /// <summary>Every booking in the session, earliest made first.</summary>
+    Task<IReadOnlyList<ClassBooking>> ForSessionAsync(Guid sessionId, CancellationToken cancellationToken);
+
     /// <summary>Requests whose time to confirm has passed.</summary>
     Task<IReadOnlyList<ClassBooking>> LapsedAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken);
 }
@@ -67,10 +73,15 @@ public sealed record ClassSessionView(
 /// <param name="StartsAt">Nairobi time.</param>
 /// <param name="UsedCredit">Whether confirming it used a session credit.</param>
 /// <param name="ExpiresAt">When an unconfirmed request lapses.</param>
+/// <param name="FreeCancellationUntil">Until when the learner can cancel or move a confirmed class and keep the credit (24 hours before it).</param>
+/// <param name="CreditReturned">Whether ending it gave the session credit back.</param>
+/// <param name="LateCancellation">The learner cancelled inside 24 hours, so the credit was used.</param>
+/// <param name="Reschedules">How many times the learner's side has moved it (2 at most).</param>
 public sealed record ClassBookingView(
     Guid Id, Guid SessionId, Guid OfferingId, string Title, ClassKind Kind, ClassPerson Teacher, ClassPerson Learner, ClassPerson BookedBy,
     DateTimeOffset StartsAt, DateTimeOffset EndsAt, BookingStatus Status, string? Note, DateTimeOffset RequestedAt, DateTimeOffset? ExpiresAt,
-    DateTimeOffset? ConfirmedAt, bool UsedCredit, DateTimeOffset? CancelledAt, BookingParty? CancelledBy, string? CancelReason);
+    DateTimeOffset? ConfirmedAt, bool UsedCredit, DateTimeOffset FreeCancellationUntil, DateTimeOffset? CancelledAt, BookingParty? CancelledBy, string? CancelReason,
+    bool CreditReturned, bool LateCancellation, int Reschedules);
 
 public static class BookingErrors
 {
@@ -115,7 +126,8 @@ internal sealed class BookingViews(IClassOfferingRepository offerings, ITeacherR
         return bookings.Select(b => new ClassBookingView(
             b.Id, b.SessionId, b.OfferingId, titles.GetValueOrDefault(b.OfferingId, "Class"), b.Kind, Person(b.TeacherUserId), Person(b.LearnerUserId),
             Person(b.BookedByUserId), NairobiTime.Local(b.StartsAt), NairobiTime.Local(b.EndsAt), b.Status, b.Note, b.RequestedAt, b.ExpiresAt, b.ConfirmedAt,
-            b.CreditReference is not null, b.CancelledAt, b.CancelledBy, b.CancelReason)).ToList();
+            b.CreditReference is not null, NairobiTime.Local(b.StartsAt - ClassBooking.FreeCancellationNotice), b.CancelledAt, b.CancelledBy, b.CancelReason,
+            b.CreditReturned, b.LateCancellation, b.Reschedules)).ToList();
     }
 
     public async Task<ClassBookingView> OfAsync(ClassBooking booking, CancellationToken cancellationToken) => (await OfAsync([booking], cancellationToken))[0];
@@ -126,6 +138,9 @@ internal sealed class TeacherTime(IClassSessionRepository sessions)
 {
     public async Task<IReadOnlyList<(DateTimeOffset Start, DateTimeOffset End)>> BusyAsync(Guid teacherUserId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
         (await sessions.TeacherSessionsAsync(teacherUserId, from, to, cancellationToken)).Select(s => (s.StartsAt, s.EndsAt)).ToList();
+
+    public Task<IReadOnlyList<ClassSession>> BusySessionsAsync(Guid teacherUserId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        sessions.TeacherSessionsAsync(teacherUserId, from, to, cancellationToken);
 
     public async Task<bool> IsBusyAsync(Guid teacherUserId, DateTimeOffset start, DateTimeOffset end, CancellationToken cancellationToken) =>
         (await sessions.TeacherSessionsAsync(teacherUserId, start, end, cancellationToken)).Count > 0;

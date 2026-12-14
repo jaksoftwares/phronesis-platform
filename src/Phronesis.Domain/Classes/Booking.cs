@@ -94,6 +94,31 @@ public sealed class ClassSession : AggregateRoot
 
     /// <summary>Stops the session: its time no longer counts against the teacher.</summary>
     public void Cancel() => Status = ClassSessionStatus.Cancelled;
+
+    /// <summary>Moves the session to a new start, keeping its length. The caller has checked the teacher's time.</summary>
+    public Result MoveTo(DateTimeOffset startsAt, DateTimeOffset now)
+    {
+        if (Status != ClassSessionStatus.Open)
+        {
+            return Result.Failure(Error.Conflict("classes.session_cancelled", "This session was cancelled."));
+        }
+
+        if (StartsAt <= now)
+        {
+            return Result.Failure(Error.Conflict("classes.session_started", "This session has already started."));
+        }
+
+        var local = NairobiTime.Local(startsAt);
+        if (startsAt <= now || local.Minute % 15 != 0 || local.Second != 0 || local.Millisecond != 0)
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["startsAt"] = ["Choose a time ahead, on a quarter hour."] }));
+        }
+
+        var length = EndsAt - StartsAt;
+        StartsAt = startsAt.ToUniversalTime();
+        EndsAt = StartsAt + length;
+        return Result.Success();
+    }
 }
 
 /// <summary>Where a booking stands (O-05).</summary>
@@ -133,6 +158,12 @@ public sealed class ClassBooking : AggregateRoot
 {
     public const int MaxNoteLength = 500;
     public const int MaxReasonLength = 500;
+
+    /// <summary>How many times learners may move one booking.</summary>
+    public const int MaxLearnerReschedules = 2;
+
+    /// <summary>Cancelling or moving at least this long before the class keeps the credit (O-05).</summary>
+    public static readonly TimeSpan FreeCancellationNotice = TimeSpan.FromHours(24);
 
     /// <summary>How long a teacher has to confirm a request (or until the class starts, if sooner).</summary>
     public static readonly TimeSpan ConfirmWithin = TimeSpan.FromHours(48);
@@ -179,6 +210,15 @@ public sealed class ClassBooking : AggregateRoot
     public BookingParty? CancelledBy { get; private set; }
 
     public string? CancelReason { get; private set; }
+
+    /// <summary>Whether ending it gave the session credit back (O-05).</summary>
+    public bool CreditReturned { get; private set; }
+
+    /// <summary>The learner cancelled a confirmed class less than <see cref="FreeCancellationNotice"/> before it, so the credit was used.</summary>
+    public bool LateCancellation { get; private set; }
+
+    /// <summary>How many times the learner's side has moved it.</summary>
+    public int Reschedules { get; private set; }
 
     /// <summary>Holds a place or time: requested, confirmed or scheduled.</summary>
     public bool IsActive => Status is BookingStatus.Requested or BookingStatus.Confirmed or BookingStatus.Scheduled;
@@ -267,6 +307,90 @@ public sealed class ClassBooking : AggregateRoot
         return Result.Success();
     }
 
+    /// <summary>
+    /// Ends the booking before the class (O-05). A request is simply withdrawn. For a confirmed class, the credit comes
+    /// back when the teacher or staff cancel, or when the learner cancels at least 24 hours ahead; a later learner
+    /// cancellation uses it, like a no-show. Teachers and staff say why. Returns whether the credit is to be given back.
+    /// </summary>
+    public Result<bool> Cancel(BookingParty by, string? reason, DateTimeOffset at)
+    {
+        if (!IsActive)
+        {
+            return Result.Failure<bool>(Error.Conflict("classes.booking_ended", "This booking has already ended."));
+        }
+
+        if (StartsAt <= at)
+        {
+            return Result.Failure<bool>(Error.Conflict("classes.booking_started", "The class has started. Attendance is marked after it instead."));
+        }
+
+        var text = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if ((by != BookingParty.Learner && text is null) || text is { Length: > MaxReasonLength })
+        {
+            return Result.Failure<bool>(new ValidationError(new Dictionary<string, string[]>
+            {
+                ["reason"] = [by == BookingParty.Learner ? $"Keep the reason to {MaxReasonLength} characters." : $"Tell the learner why, in up to {MaxReasonLength} characters."],
+            }));
+        }
+
+        var held = Status is BookingStatus.Confirmed or BookingStatus.Scheduled;
+        var late = held && by == BookingParty.Learner && StartsAt - at < FreeCancellationNotice;
+        LateCancellation = late;
+        CreditReturned = held && CreditReference is not null && !late;
+        End(by, text ?? (Status == BookingStatus.Requested ? "Request withdrawn." : "Cancelled by the learner."), at);
+        return CreditReturned;
+    }
+
+    /// <summary>
+    /// Moves a confirmed booking to another session (or its own one-to-one session to another time), keeping its credit.
+    /// Learners may do so up to <see cref="MaxLearnerReschedules"/> times, at least 24 hours before the class.
+    /// </summary>
+    public Result MoveTo(ClassSession session, BookingParty by, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (Status is not (BookingStatus.Confirmed or BookingStatus.Scheduled))
+        {
+            return Result.Failure(Error.Conflict("classes.booking_not_confirmed", Status == BookingStatus.Requested
+                ? "A request can't be moved: withdraw it and ask for another time."
+                : "This booking has already ended."));
+        }
+
+        if (StartsAt <= at)
+        {
+            return Result.Failure(Error.Conflict("classes.booking_started", "The class has started."));
+        }
+
+        if (by == BookingParty.Learner)
+        {
+            if (StartsAt - at < FreeCancellationNotice)
+            {
+                return Result.Failure(Error.Conflict("classes.too_late_to_move", "Classes can be moved up to 24 hours before they start."));
+            }
+
+            if (Reschedules >= MaxLearnerReschedules)
+            {
+                return Result.Failure(Error.Conflict("classes.moved_too_often", $"A booking can be moved {MaxLearnerReschedules} times. Cancel it instead."));
+            }
+
+            Reschedules++;
+        }
+
+        var from = StartsAt;
+        Follow(session);
+        Status = BookingStatus.Confirmed;
+        Raise(new ClassBookingMoved(Id, SessionId, TeacherUserId, LearnerUserId, BookedByUserId, by, from, StartsAt, at));
+        return Result.Success();
+    }
+
+    /// <summary>Takes the times (and session) of the session it now belongs to, e.g. when staff move a group session.</summary>
+    public void Follow(ClassSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        SessionId = session.Id;
+        StartsAt = session.StartsAt;
+        EndsAt = session.EndsAt;
+    }
+
     private void End(BookingParty by, string reason, DateTimeOffset at)
     {
         var wasConfirmed = Status is BookingStatus.Confirmed or BookingStatus.Scheduled;
@@ -282,6 +406,10 @@ public sealed class ClassBooking : AggregateRoot
 public sealed record ClassBookingRequested(Guid BookingId, Guid SessionId, Guid TeacherUserId, Guid LearnerUserId, ClassKind Kind, DateTimeOffset At) : DomainEvent(At);
 
 public sealed record ClassBookingConfirmed(Guid BookingId, Guid SessionId, Guid TeacherUserId, Guid LearnerUserId, Guid BookedByUserId, DateTimeOffset At) : DomainEvent(At);
+
+public sealed record ClassBookingMoved(
+    Guid BookingId, Guid SessionId, Guid TeacherUserId, Guid LearnerUserId, Guid BookedByUserId, BookingParty By, DateTimeOffset From, DateTimeOffset To, DateTimeOffset At)
+    : DomainEvent(At);
 
 /// <param name="WasConfirmed">Whether it held a place (and possibly a credit) when it ended.</param>
 public sealed record ClassBookingCancelled(

@@ -254,6 +254,12 @@ internal sealed class EfClassBookingRepository(PhronesisDbContext db) : IClassBo
             .Where(b => b.TeacherUserId == teacherUserId && (status == null || b.Status == status))
             .OrderBy(b => b.StartsAt).Take(200).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ClassBooking>> ActiveForSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        await db.Set<ClassBooking>().Where(b => b.SessionId == sessionId && Active.Contains(b.Status)).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClassBooking>> ForSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        await db.Set<ClassBooking>().AsNoTracking().Where(b => b.SessionId == sessionId).OrderBy(b => b.RequestedAt).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ClassBooking>> LapsedAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken) =>
         await db.Set<ClassBooking>()
             .Where(b => b.Status == BookingStatus.Requested && b.ExpiresAt <= at)

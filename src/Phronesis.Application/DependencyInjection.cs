@@ -48,6 +48,8 @@ public static class DependencyInjection
             services.AddScoped<Classes.MyAvailability>();
             services.AddScoped<Classes.BookingViews>();
             services.AddScoped<Classes.TeacherTime>();
+            services.AddScoped<Classes.BookingAccess>();
+            services.AddScoped<Classes.BookingRelease>();
             services.AddScoped<Commerce.EntitlementLedger>();
             services.AddScoped<Commerce.OnboardingFees>();
             services.AddScoped<Commerce.PaymentSettlement>();

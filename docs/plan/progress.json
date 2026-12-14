@@ -1,11 +1,11 @@
 {
-  "overallPercent": 70.1,
+  "overallPercent": 71.2,
   "totalWeeks": 44,
   "totals": {
-    "done": 121,
+    "done": 122,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 31
+    "todo": 30
   },
   "currentPhase": 0,
   "phases": [
@@ -792,13 +792,13 @@
       "title": "Virtual classes, booking & attendance",
       "weeks": 4,
       "counts": {
-        "done": 3,
+        "done": 4,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 5
+        "todo": 4
       },
       "total": 8,
-      "percent": 37.5,
+      "percent": 50,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -820,7 +820,7 @@
         {
           "id": "P8.4",
           "title": "Rescheduling and cancellation rules (O-05) with credit effects.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P8.5",

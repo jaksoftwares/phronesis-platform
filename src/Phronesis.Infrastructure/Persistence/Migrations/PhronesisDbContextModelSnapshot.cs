@@ -1029,6 +1029,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("credit_reference");
 
+                    b.Property<bool>("CreditReturned")
+                        .HasColumnType("boolean")
+                        .HasColumnName("credit_returned");
+
                     b.Property<DateTimeOffset>("EndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ends_at");
@@ -1042,6 +1046,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("kind");
+
+                    b.Property<bool>("LateCancellation")
+                        .HasColumnType("boolean")
+                        .HasColumnName("late_cancellation");
 
                     b.Property<Guid>("LearnerUserId")
                         .HasColumnType("uuid")
@@ -1059,6 +1067,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("RequestedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("requested_at");
+
+                    b.Property<int>("Reschedules")
+                        .HasColumnType("integer")
+                        .HasColumnName("reschedules");
 
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uuid")

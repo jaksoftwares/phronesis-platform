@@ -97,4 +97,95 @@ public sealed class BookingTests
     [Fact]
     public void A_note_is_kept_short() =>
         ClassBooking.Request(Session(), Learner, Learner, new string('x', 501), Now).Error.ShouldBeOfType<ValidationError>();
+
+    private static ClassBooking Confirmed(int inDays = 3, ClassKind kind = ClassKind.OneToOne)
+    {
+        var session = Session(kind, kind == ClassKind.Group ? 5 : 1, inDays);
+        var booking = ClassBooking.Request(session, Learner, Learner, null, Now).Value;
+        booking.Confirm(usedCredit: kind == ClassKind.OneToOne, Now);
+        return booking;
+    }
+
+    [Fact]
+    public void A_learner_cancelling_a_day_or_more_ahead_gets_the_credit_back()
+    {
+        var booking = Confirmed(inDays: 3);
+
+        booking.Cancel(BookingParty.Learner, null, Now).Value.ShouldBeTrue();
+
+        (booking.Status, booking.CreditReturned, booking.LateCancellation, booking.CancelledBy).ShouldBe((BookingStatus.Cancelled, true, false, (BookingParty?)BookingParty.Learner));
+    }
+
+    [Fact]
+    public void A_learner_cancelling_inside_a_day_uses_the_credit()
+    {
+        var booking = Confirmed(inDays: 3);
+
+        booking.Cancel(BookingParty.Learner, "Sick", booking.StartsAt.AddHours(-23)).Value.ShouldBeFalse();
+
+        (booking.CreditReturned, booking.LateCancellation, booking.CancelReason).ShouldBe((false, true, "Sick"));
+    }
+
+    [Theory]
+    [InlineData(BookingParty.Teacher)]
+    [InlineData(BookingParty.Staff)]
+    public void Teachers_and_staff_cancel_with_a_reason_and_the_credit_always_comes_back(BookingParty by)
+    {
+        var booking = Confirmed(inDays: 3);
+        var late = booking.StartsAt.AddHours(-1);
+
+        booking.Cancel(by, null, late).Error.ShouldBeOfType<ValidationError>();
+        booking.Cancel(by, "Power cut at the school", late).Value.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Withdrawing_a_request_or_cancelling_a_group_place_involves_no_credit()
+    {
+        var request = ClassBooking.Request(Session(), Learner, Learner, null, Now).Value;
+        request.Cancel(BookingParty.Learner, null, Now).Value.ShouldBeFalse();
+        request.CancelReason.ShouldBe("Request withdrawn.");
+
+        Confirmed(kind: ClassKind.Group).Cancel(BookingParty.Learner, null, Now).Value.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Nothing_is_cancelled_once_the_class_has_started_or_ended()
+    {
+        var booking = Confirmed(inDays: 3);
+        booking.Cancel(BookingParty.Staff, "x", booking.StartsAt).Error!.Code.ShouldBe("classes.booking_started");
+
+        booking.Cancel(BookingParty.Learner, null, Now);
+        booking.Cancel(BookingParty.Learner, null, Now).Error!.Code.ShouldBe("classes.booking_ended");
+    }
+
+    [Fact]
+    public void A_learner_moves_a_confirmed_class_twice_at_most_and_a_day_ahead()
+    {
+        var booking = Confirmed(inDays: 5);
+        var later = Session(inDays: 6);
+
+        booking.MoveTo(later, BookingParty.Learner, Now).IsSuccess.ShouldBeTrue();
+        (booking.SessionId, booking.StartsAt, booking.Reschedules).ShouldBe((later.Id, later.StartsAt, 1));
+        booking.DomainEvents.OfType<ClassBookingMoved>().Single().To.ShouldBe(later.StartsAt);
+
+        booking.MoveTo(Session(inDays: 7), BookingParty.Learner, Now).IsSuccess.ShouldBeTrue();
+        booking.MoveTo(Session(inDays: 8), BookingParty.Learner, Now).Error!.Code.ShouldBe("classes.moved_too_often");
+        booking.MoveTo(Session(inDays: 8), BookingParty.Teacher, Now).IsSuccess.ShouldBeTrue("teachers aren't limited");
+
+        booking.MoveTo(Session(inDays: 9), BookingParty.Learner, booking.StartsAt.AddHours(-2)).Error!.Code.ShouldBe("classes.too_late_to_move");
+    }
+
+    [Fact]
+    public void Requests_are_withdrawn_rather_than_moved() =>
+        ClassBooking.Request(Session(), Learner, Learner, null, Now).Value.MoveTo(Session(inDays: 4), BookingParty.Learner, Now).Error!.Code.ShouldBe("classes.booking_not_confirmed");
+
+    [Fact]
+    public void A_session_moves_to_another_quarter_hour_keeping_its_length()
+    {
+        var session = Session(inDays: 3);
+
+        session.MoveTo(Now.AddDays(4).AddMinutes(30), Now).IsSuccess.ShouldBeTrue();
+        (session.StartsAt, session.EndsAt - session.StartsAt).ShouldBe((Now.AddDays(4).AddMinutes(30), TimeSpan.FromHours(1)));
+        session.MoveTo(Now.AddDays(4).AddMinutes(10), Now).Error.ShouldBeOfType<ValidationError>();
+    }
 }
