@@ -1,11 +1,11 @@
 {
-  "overallPercent": 67.8,
+  "overallPercent": 69,
   "totalWeeks": 44,
   "totals": {
-    "done": 119,
+    "done": 120,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 33
+    "todo": 32
   },
   "currentPhase": 0,
   "phases": [
@@ -792,13 +792,13 @@
       "title": "Virtual classes, booking & attendance",
       "weeks": 4,
       "counts": {
-        "done": 1,
+        "done": 2,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 7
+        "todo": 6
       },
       "total": 8,
-      "percent": 12.5,
+      "percent": 25,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -810,7 +810,7 @@
         {
           "id": "P8.2",
           "title": "Teacher availability: weekly rules, exceptions, blocked periods, Africa/Nairobi time handling; conflict detection.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P8.3",

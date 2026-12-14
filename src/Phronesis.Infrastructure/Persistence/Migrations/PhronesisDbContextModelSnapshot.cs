@@ -1085,6 +1085,57 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("offerings", "classes");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Classes.TeacherAvailability", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Blocks")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("blocks");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("HorizonDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("horizon_days");
+
+                    b.Property<int>("MinNoticeHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_notice_hours");
+
+                    b.Property<string>("Overrides")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("overrides");
+
+                    b.Property<Guid>("TeacherUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_user_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Weekly")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("weekly");
+
+                    b.HasKey("Id")
+                        .HasName("pk_teacher_availability");
+
+                    b.HasIndex("TeacherUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_teacher_availability_teacher_user_id");
+
+                    b.ToTable("teacher_availability", "classes");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Commerce.BuyerDetails", b =>
                 {
                     b.Property<Guid>("Id")

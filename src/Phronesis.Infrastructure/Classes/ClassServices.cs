@@ -125,3 +125,24 @@ internal sealed class EfClassMaterials(PhronesisDbContext db) : IClassMaterials
         return await query.OrderByDescending(r => r.Number).Take(limit).ToListAsync(cancellationToken);
     }
 }
+
+internal sealed class TeacherAvailabilityConfiguration : IEntityTypeConfiguration<TeacherAvailability>
+{
+    public void Configure(EntityTypeBuilder<TeacherAvailability> builder)
+    {
+        builder.ToTable("teacher_availability", Schemas.Classes);
+        builder.HasKey(a => a.Id);
+        builder.HasIndex(a => a.TeacherUserId).IsUnique();
+        builder.Property(a => a.Weekly).AsJson<IReadOnlyList<WeeklyAvailability>>("weekly", []);
+        builder.Property(a => a.Overrides).AsJson<IReadOnlyList<DateOverride>>("overrides", []);
+        builder.Property(a => a.Blocks).AsJson<IReadOnlyList<BlockedPeriod>>("blocks", []);
+    }
+}
+
+internal sealed class EfTeacherAvailabilityRepository(PhronesisDbContext db) : ITeacherAvailabilityRepository
+{
+    public void Add(TeacherAvailability availability) => db.Add(availability);
+
+    public Task<TeacherAvailability?> FindAsync(Guid teacherUserId, CancellationToken cancellationToken) =>
+        db.Set<TeacherAvailability>().SingleOrDefaultAsync(a => a.TeacherUserId == teacherUserId, cancellationToken);
+}
