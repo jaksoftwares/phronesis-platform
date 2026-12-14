@@ -1,11 +1,11 @@
 {
-  "overallPercent": 66,
+  "overallPercent": 66.7,
   "totalWeeks": 44,
   "totals": {
-    "done": 117,
+    "done": 118,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 35
+    "todo": 34
   },
   "currentPhase": 0,
   "phases": [
@@ -680,15 +680,15 @@
       "title": "Plans, entitlements, manual payments & exam papers store",
       "weeks": 6,
       "counts": {
-        "done": 18,
+        "done": 19,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 1
+        "todo": 0
       },
       "total": 19,
-      "percent": 94.7,
+      "percent": 100,
       "exited": false,
-      "state": "In progress",
+      "state": "Awaiting exit review",
       "items": [
         {
           "id": "P7.1",
@@ -783,7 +783,7 @@
         {
           "id": "P7.20",
           "title": "Frontend: public store (`/exams`, product pages, cart, checkout), buyer library (`/account/purchases`), marking-scheme request flow and status; Staff Console store and request queue.",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },

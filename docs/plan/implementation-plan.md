@@ -358,7 +358,7 @@ How it is enforced:
 - [x] P7.17 Store operations: Staff Console → Store (products, bundles, pricing, featured, sales, downloads, marking-scheme queue); refunds for store orders through Part A refunds; abuse controls (download anomalies, shared-link detection, rate limits).
 - P7.18 Institutional buyers: **moved to Phase 12**. O-15 was settled on its default (institutional pricing deferred until confirmed).
 - [x] P7.19 Store reports: sales by paper, subject, grade, county and period; conversion from preview to purchase; marking-scheme request volumes and turnaround.
-- [ ] P7.20 Frontend: public store (`/exams`, product pages, cart, checkout), buyer library (`/account/purchases`), marking-scheme request flow and status; Staff Console store and request queue.
+- [x] P7.20 Frontend: public store (`/exams`, product pages, cart, checkout), buyer library (`/account/purchases`), marking-scheme request flow and status; Staff Console store and request queue.
 
 **Exit criteria (Milestones M4 and M4b):**
 - E2E: guardian buys a plan for a learner → submits M-PESA code → finance admin is notified and confirms → learner immediately accesses premium content.
