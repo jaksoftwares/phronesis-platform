@@ -1,11 +1,11 @@
 {
-  "overallPercent": 66.7,
+  "overallPercent": 67.8,
   "totalWeeks": 44,
   "totals": {
-    "done": 118,
+    "done": 119,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 34
+    "todo": 33
   },
   "currentPhase": 0,
   "phases": [
@@ -792,20 +792,20 @@
       "title": "Virtual classes, booking & attendance",
       "weeks": 4,
       "counts": {
-        "done": 0,
+        "done": 1,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 8
+        "todo": 7
       },
       "total": 8,
-      "percent": 0,
+      "percent": 12.5,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P8.1",
           "title": "Class offerings (1:1 and group), capacity, duration, subject/topic, teacher assignment, materials (linked resources), status.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P8.2",

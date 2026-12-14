@@ -77,6 +77,8 @@ public static class DependencyInjection
         services.AddScoped<Application.Commerce.IStoreReportData, Commerce.EfStoreReportData>();
         services.AddScoped<Application.Commerce.IMarkingSchemeRequestRepository, Commerce.EfMarkingSchemeRequestRepository>();
         services.AddScoped<Application.Commerce.IStorePapers, Commerce.EfStorePapers>();
+        services.AddScoped<Application.Classes.IClassOfferingRepository, Classes.EfClassOfferingRepository>();
+        services.AddScoped<Application.Classes.IClassMaterials, Classes.EfClassMaterials>();
         services.AddScoped<Application.Commerce.IOrderRepository, Commerce.EfOrderRepository>();
         services.AddScoped<Application.Commerce.IOrderReader, Commerce.EfOrderReader>();
         services.AddSingleton<Application.Commerce.IInvoicePdf, Commerce.PdfSharpInvoices>();

@@ -106,6 +106,15 @@ public static class Permissions
     {
         [Description("See the learners you are assigned to, and their progress in the subjects you are assigned for.")]
         public const string Learners = "teaching.learners";
+
+        [Description("Offer one-to-one classes in the grades and subjects you are approved to teach, keep them up to date, publish and archive them. Open once you are an active teacher.")]
+        public const string Classes = "teaching.classes";
+    }
+
+    public static class Classes
+    {
+        [Description("Set up classes: create one-to-one and group classes, assign approved teachers, publish, unpublish and archive any class.")]
+        public const string Manage = "classes.manage";
     }
 
     public static class Assessments
@@ -203,7 +212,7 @@ public static class Permissions
 
     /// <summary>A person's own learner, guardian or teacher details: only those roles hold them, not staff.</summary>
     public static IReadOnlyList<string> MemberSelfService { get; } =
-        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute, Learning.Attempt, Learning.Workspace, Guardian.Progress, Teaching.Learners];
+        [Learner.Profile, Learner.Guardians, Guardian.Profile, Guardian.Links, Teacher.Application, Content.Contribute, Learning.Attempt, Learning.Workspace, Guardian.Progress, Teaching.Learners, Teaching.Classes];
 
     /// <summary>Every permission, ordered by code.</summary>
     public static IReadOnlyList<PermissionDefinition> Catalogue => Definitions.Value;

@@ -39,6 +39,7 @@ public static class Roles
         RoleKind.Staff,
         MaxHolders: null,
         [
+            Authorization.Permissions.Classes.Manage,
             Authorization.Permissions.Learners.AssignTeachers,
             Authorization.Permissions.Learners.ViewProgress,
             Authorization.Permissions.Roles.Assign,
@@ -96,7 +97,7 @@ public static class Roles
         "Teacher Arena. Teaching and publishing open only after verification and onboarding.",
         RoleKind.Member,
         MaxHolders: null,
-        [Authorization.Permissions.Content.Contribute, Authorization.Permissions.Teacher.Application, Authorization.Permissions.Teaching.Learners]);
+        [Authorization.Permissions.Content.Contribute, Authorization.Permissions.Teacher.Application, Authorization.Permissions.Teaching.Learners, Authorization.Permissions.Teaching.Classes]);
 
     public static readonly RoleDefinition Learner = new(
         "learner",

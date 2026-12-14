@@ -371,7 +371,7 @@ How it is enforced:
 
 **Gate:** O-05. Specification: [Google Meet manual links](decisions-and-business-rules.md#5-google-meet-manual-links--functional-specification).
 
-- [ ] P8.1 Class offerings (1:1 and group), capacity, duration, subject/topic, teacher assignment, materials (linked resources), status.
+- [x] P8.1 Class offerings (1:1 and group), capacity, duration, subject/topic, teacher assignment, materials (linked resources), status.
 - [ ] P8.2 Teacher availability: weekly rules, exceptions, blocked periods, Africa/Nairobi time handling; conflict detection.
 - [ ] P8.3 Booking state machine (Requested → Confirmed → Scheduled → Completed / Cancelled / No-show) with **entitlement or credit check at confirmation**, transactional capacity control (row lock / constraint) so the last seat can't be double-booked, and conflict checks against availability **and** pending bookings.
 - [ ] P8.4 Rescheduling and cancellation rules (O-05) with credit effects.

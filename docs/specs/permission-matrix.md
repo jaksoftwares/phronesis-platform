@@ -29,6 +29,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | | |
 | `assessments.grade` | Grade written answers (D-032): see each answer with its question and grading guide, without the learner's name, and give marks and feedback. | ✓ | | | ✓ | | | | | | | |
+| `classes.manage` | Set up classes: create one-to-one and group classes, assign approved teachers, publish, unpublish and archive any class. | ✓ | ✓ | | | | | | | | | |
 | `content.contribute` | Write learning resources and questions as a teacher: create drafts, describe and classify them. Open once your onboarding is complete (teacher agreement accepted, onboarding fee paid); Phronesis reviews everything before it is published. | | | | | | | | ✓ | | | |
 | `content.manage` | Manage learning resources and the question bank: create them for Phronesis, see and edit every draft, set licences, publish or schedule approved resources and withdraw resources. Every change is audited. | ✓ | | | | ✓ | | | | | | |
 | `content.review` | Review learning resources sent for review: take one, work through the checklist, discuss it with the author, request changes, approve or reject. Nobody reviews their own resource. | ✓ | | | ✓ | | | | | | | |
@@ -60,6 +61,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `teacher.application` | Fill in your application to teach, and follow it through review. | | | | | | | | ✓ | | | |
 | `teachers.manage` | Suspend a teacher, reinstate them, or revoke their approval for good, always with a reason the teacher is told. | ✓ | ✓ | | | | | ✓ | | | | |
 | `teachers.review` | Review applications to teach: open applicants' documents (every view is logged), request changes, interview and decide. | ✓ | | | ✓ | | | | | | | |
+| `teaching.classes` | Offer one-to-one classes in the grades and subjects you are approved to teach, keep them up to date, publish and archive them. Open once you are an active teacher. | | | | | | | | ✓ | | | |
 | `teaching.learners` | See the learners you are assigned to, and their progress in the subjects you are assigned for. | | | | | | | | ✓ | | | |
 | `users.suspend` | Suspend an account, with a reason, and reactivate it. | ✓ | ✓ | | | | | | | | | |
 | `users.view` | Find people and see their account status, roles and sign-in details. | ✓ | ✓ | | | | ✓ | ✓ | | | | |

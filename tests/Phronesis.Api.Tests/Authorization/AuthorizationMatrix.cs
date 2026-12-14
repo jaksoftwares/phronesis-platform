@@ -69,6 +69,8 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] OrderViewers = [Roles.SuperAdmin, Roles.FinanceAdmin];
     private static readonly RoleDefinition[] PaymentCheckers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
+    private static readonly RoleDefinition[] ClassManagers = [Roles.SuperAdmin, Roles.Admin];
+
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
     public static readonly IReadOnlyList<EndpointExpectation> Rows =
@@ -300,6 +302,24 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/admin/store/downloads", "/api/v1/admin/store/downloads", StoreManagers),
         Staff("GET", "/api/v1/admin/store/report", "/api/v1/admin/store/report?from=2026-01-01&to=2026-01-31", StoreManagers),
         Staff("GET", "/api/v1/admin/store/report/sales.csv", "/api/v1/admin/store/report/sales.csv?from=2026-01-01&to=2026-01-31", StoreManagers),
+        Staff("GET", "/api/v1/admin/classes/", "/api/v1/admin/classes", ClassManagers),
+        Staff("POST", "/api/v1/admin/classes/", "/api/v1/admin/classes", ClassManagers, body: new { kind = "Group", title = "", grade = 0, subjectCode = "", capacity = 0, durationMinutes = 0 }),
+        Staff("GET", "/api/v1/admin/classes/materials", "/api/v1/admin/classes/materials", ClassManagers),
+        Staff("GET", "/api/v1/admin/classes/{id:guid}", $"/api/v1/admin/classes/{Nobody}", ClassManagers),
+        Staff("PUT", "/api/v1/admin/classes/{id:guid}", $"/api/v1/admin/classes/{Nobody}", ClassManagers, body: new { kind = "Group", title = "", grade = 0, subjectCode = "", capacity = 0, durationMinutes = 0 }),
+        Staff("POST", "/api/v1/admin/classes/{id:guid}/publish", $"/api/v1/admin/classes/{Nobody}/publish", ClassManagers),
+        Staff("POST", "/api/v1/admin/classes/{id:guid}/unpublish", $"/api/v1/admin/classes/{Nobody}/unpublish", ClassManagers),
+        Staff("POST", "/api/v1/admin/classes/{id:guid}/archive", $"/api/v1/admin/classes/{Nobody}/archive", ClassManagers),
+        Staff("GET", "/api/v1/teacher/classes/", "/api/v1/teacher/classes", [Roles.Teacher]),
+        Staff("POST", "/api/v1/teacher/classes/", "/api/v1/teacher/classes", [Roles.Teacher], body: new { title = "", grade = 0, subjectCode = "", durationMinutes = 0 }),
+        Staff("GET", "/api/v1/teacher/classes/materials", "/api/v1/teacher/classes/materials", [Roles.Teacher]),
+        Staff("GET", "/api/v1/teacher/classes/{id:guid}", $"/api/v1/teacher/classes/{Nobody}", [Roles.Teacher]),
+        Staff("PUT", "/api/v1/teacher/classes/{id:guid}", $"/api/v1/teacher/classes/{Nobody}", [Roles.Teacher], body: new { title = "", grade = 0, subjectCode = "", durationMinutes = 0 }),
+        Staff("POST", "/api/v1/teacher/classes/{id:guid}/publish", $"/api/v1/teacher/classes/{Nobody}/publish", [Roles.Teacher]),
+        Staff("POST", "/api/v1/teacher/classes/{id:guid}/unpublish", $"/api/v1/teacher/classes/{Nobody}/unpublish", [Roles.Teacher]),
+        Staff("POST", "/api/v1/teacher/classes/{id:guid}/archive", $"/api/v1/teacher/classes/{Nobody}/archive", [Roles.Teacher]),
+        SignedIn("GET", "/api/v1/classes/", "/api/v1/classes"),
+        SignedIn("GET", "/api/v1/classes/{id:guid}", $"/api/v1/classes/{Nobody}"),
         SignedIn("GET", "/api/v1/me/entitlements"),
         SignedIn("POST", "/api/v1/me/orders/", "/api/v1/me/orders", body: new { planId = Guid.Empty }),
         SignedIn("GET", "/api/v1/me/orders/", "/api/v1/me/orders"),

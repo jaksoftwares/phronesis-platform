@@ -43,6 +43,8 @@ public static class DependencyInjection
             services.AddScoped<Assessments.AttemptMaterials>();
             services.AddScoped<Learning.ProgressAccess>();
             services.AddScoped<Learning.AssignmentViews>();
+            services.AddScoped<Classes.ClassCatalogue>();
+            services.AddScoped<Classes.ClassAccess>();
             services.AddScoped<Commerce.EntitlementLedger>();
             services.AddScoped<Commerce.OnboardingFees>();
             services.AddScoped<Commerce.PaymentSettlement>();
