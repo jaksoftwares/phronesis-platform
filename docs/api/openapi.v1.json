@@ -2136,6 +2136,27 @@
         }
       }
     },
+    "/api/v1/teacher/earnings": {
+      "get": {
+        "tags": [
+          "Teacher Arena: bookings"
+        ],
+        "summary": "Your earnings: what is owed, what waits for rates, every line and payout",
+        "operationId": "GetMyEarnings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/classes/{id}/sessions/{sessionId}/meet-link": {
       "put": {
         "tags": [
@@ -15336,6 +15357,194 @@
         }
       }
     },
+    "/api/v1/admin/earnings/rates": {
+      "get": {
+        "tags": [
+          "Staff Console: teacher earnings"
+        ],
+        "summary": "The current rate card and every earlier one",
+        "operationId": "GetEarningsRates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsRatesHistory"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Staff Console: teacher earnings"
+        ],
+        "summary": "Set what teachers earn from now on; sessions waiting for a first card are priced with it",
+        "operationId": "SetEarningsRates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetEarningsRatesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsRatesHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/earnings/teachers": {
+      "get": {
+        "tags": [
+          "Staff Console: teacher earnings"
+        ],
+        "summary": "Every teacher with earnings, most owed first",
+        "operationId": "ListTeacherBalances",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeacherBalanceView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/earnings/teachers/{teacherUserId}": {
+      "get": {
+        "tags": [
+          "Staff Console: teacher earnings"
+        ],
+        "summary": "One teacher's earnings lines and payouts",
+        "operationId": "GetTeacherEarnings",
+        "parameters": [
+          {
+            "name": "teacherUserId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/earnings/teachers/{teacherUserId}/payouts": {
+      "post": {
+        "tags": [
+          "Staff Console: teacher earnings"
+        ],
+        "summary": "Record a payment made outside the platform; it settles every owed line up to a date, for exactly their total",
+        "operationId": "RecordTeacherPayout",
+        "parameters": [
+          {
+            "name": "teacherUserId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordTeacherPayoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teacher/sessions": {
       "get": {
         "tags": [
@@ -21537,6 +21746,257 @@
           }
         }
       },
+      "EarningKind": {
+        "enum": [
+          "Session",
+          "Adjustment"
+        ]
+      },
+      "EarningLineView": {
+        "required": [
+          "id",
+          "sessionId",
+          "offeringId",
+          "title",
+          "kind",
+          "classKind",
+          "sessionStartsAt",
+          "minutes",
+          "learners",
+          "gross",
+          "fee",
+          "net",
+          "status",
+          "payoutId",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offeringId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EarningKind"
+          },
+          "classKind": {
+            "$ref": "#/components/schemas/ClassKind"
+          },
+          "sessionStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "learners": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "gross": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "fee": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "net": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EarningStatus"
+          },
+          "payoutId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "EarningStatus": {
+        "enum": [
+          "Pending",
+          "Earned",
+          "Paid",
+          "Void"
+        ]
+      },
+      "EarningsRatesHistory": {
+        "required": [
+          "current",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EarningsRatesView"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarningsRatesView"
+            }
+          }
+        }
+      },
+      "EarningsRatesView": {
+        "required": [
+          "id",
+          "oneToOnePerHour",
+          "groupPerHour",
+          "groupPerLearnerHour",
+          "platformFeePercent",
+          "effectiveFrom",
+          "setBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "oneToOnePerHour": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "groupPerHour": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "groupPerLearnerHour": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "platformFeePercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "setBy": {
+            "$ref": "#/components/schemas/ClassPerson"
+          }
+        }
+      },
+      "EarningsSummary": {
+        "required": [
+          "teacher",
+          "owed",
+          "pending",
+          "paidTotal",
+          "lines",
+          "payouts"
+        ],
+        "type": "object",
+        "properties": {
+          "teacher": {
+            "$ref": "#/components/schemas/ClassPerson"
+          },
+          "owed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "pending": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "paidTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarningLineView"
+            }
+          },
+          "payouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayoutView"
+            }
+          }
+        }
+      },
       "EmailChangeConfirmed": {
         "required": [
           "email"
@@ -24954,6 +25414,70 @@
           }
         }
       },
+      "PayoutView": {
+        "required": [
+          "id",
+          "teacher",
+          "amount",
+          "reference",
+          "paidOn",
+          "through",
+          "lines",
+          "note",
+          "recordedBy",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/ClassPerson"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "through": {
+            "type": "string",
+            "format": "date"
+          },
+          "lines": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordedBy": {
+            "$ref": "#/components/schemas/ClassPerson"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PendingAgreement": {
         "required": [
           "kind",
@@ -26019,6 +26543,34 @@
           },
           "endAccess": {
             "type": "boolean"
+          }
+        }
+      },
+      "RecordTeacherPayoutRequest": {
+        "required": [
+          "through",
+          "reference",
+          "paidOn",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "through": {
+            "type": "string",
+            "format": "date"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27651,6 +28203,49 @@
             "items": {
               "$ref": "#/components/schemas/TimeWindow"
             }
+          }
+        }
+      },
+      "SetEarningsRatesRequest": {
+        "required": [
+          "oneToOnePerHour",
+          "groupPerHour",
+          "groupPerLearnerHour",
+          "platformFeePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "oneToOnePerHour": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "groupPerHour": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "groupPerLearnerHour": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "platformFeePercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -29851,6 +30446,61 @@
           }
         }
       },
+      "TeacherBalanceView": {
+        "required": [
+          "teacher",
+          "owed",
+          "owedLines",
+          "pending",
+          "paidTotal",
+          "lastPaidOn"
+        ],
+        "type": "object",
+        "properties": {
+          "teacher": {
+            "$ref": "#/components/schemas/ClassPerson"
+          },
+          "owed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "owedLines": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pending": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "paidTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "lastPaidOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "TeacherCompetence": {
         "required": [
           "grade",
@@ -31188,6 +31838,9 @@
       "name": "Classes"
     },
     {
+      "name": "Teacher Arena: bookings"
+    },
+    {
       "name": "Teacher Arena: my resources"
     },
     {
@@ -31245,9 +31898,6 @@
       "name": "Staff Console: subscriptions"
     },
     {
-      "name": "Teacher Arena: bookings"
-    },
-    {
       "name": "Staff Console: safeguarding"
     },
     {
@@ -31255,6 +31905,9 @@
     },
     {
       "name": "Teacher Arena: my classes"
+    },
+    {
+      "name": "Staff Console: teacher earnings"
     },
     {
       "name": "Teacher Arena: my assessments"

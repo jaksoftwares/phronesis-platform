@@ -1,11 +1,11 @@
 {
-  "overallPercent": 73.5,
+  "overallPercent": 74.6,
   "totalWeeks": 44,
   "totals": {
-    "done": 124,
+    "done": 125,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 28
+    "todo": 27
   },
   "currentPhase": 0,
   "phases": [
@@ -792,13 +792,13 @@
       "title": "Virtual classes, booking & attendance",
       "weeks": 4,
       "counts": {
-        "done": 6,
+        "done": 7,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 2
+        "todo": 1
       },
       "total": 8,
-      "percent": 75,
+      "percent": 87.5,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -835,7 +835,7 @@
         {
           "id": "P8.7",
           "title": "Teacher earnings ledger entries per completed session (payouts manual per O-03).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P8.8",

@@ -24,6 +24,9 @@ public enum ClassPageFor
 
     /// <summary>The class incident in the Staff Console (safeguarding).</summary>
     StaffIncident,
+
+    /// <summary>The teacher's earnings in the Teacher Arena.</summary>
+    TeacherEarnings,
 }
 
 /// <param name="After">A paragraph after the message (what happens next).</param>
@@ -48,7 +51,7 @@ internal sealed class TellPeopleAboutClasses(
     : IDomainEventHandler<ClassBookingRequested>, IDomainEventHandler<ClassBookingConfirmed>, IDomainEventHandler<ClassBookingCancelled>,
       IDomainEventHandler<ClassBookingMoved>, IDomainEventHandler<ClassSessionMoved>, IDomainEventHandler<ClassSessionCancelled>,
       IDomainEventHandler<ClassMeetLinkSet>, IDomainEventHandler<ClassReminderDue>, IDomainEventHandler<ClassAttendanceMarked>,
-      IDomainEventHandler<ClassIncidentRaised>, IDomainEventHandler<ClassIncidentResolved>
+      IDomainEventHandler<ClassIncidentRaised>, IDomainEventHandler<ClassIncidentResolved>, IDomainEventHandler<TeacherPayoutRecorded>
 {
     private const string Staff = "Phronesis staff";
 
@@ -523,6 +526,17 @@ internal sealed class TellPeopleAboutClasses(
                 incident.SessionId), cancellationToken);
         }
     }
+
+    public async Task Handle(TeacherPayoutRecorded domainEvent, CancellationToken cancellationToken) =>
+        await ToAsync(domainEvent.TeacherUserId, new ClassNotice(
+            $"Payout recorded: KES {domainEvent.Amount.ToString("#,##0.00", CultureInfo.InvariantCulture)}",
+            $"Phronesis finance has recorded a payment to you of KES {domainEvent.Amount.ToString("#,##0.00", CultureInfo.InvariantCulture)} for your classes.",
+            "The classes it covers are marked as paid in your earnings, with the payment reference.",
+            null,
+            null,
+            "Open your earnings",
+            ClassPageFor.TeacherEarnings,
+            domainEvent.PayoutId), cancellationToken);
 
     // ---------------------------------------------------------------- helpers
 

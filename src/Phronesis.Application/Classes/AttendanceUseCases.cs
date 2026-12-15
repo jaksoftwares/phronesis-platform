@@ -240,7 +240,7 @@ internal sealed class GetTaughtSessionHandler(IClassSessionRepository sessions, 
 public sealed record MarkClassAttendance(Guid SessionId, IReadOnlyList<AttendanceMark> Marks) : ICommand<TaughtSessionDetail>;
 
 internal sealed class MarkClassAttendanceHandler(
-    IClassSessionRepository sessions, IClassBookingRepository bookings, EntitlementLedger ledger, ClassRecords records,
+    IClassSessionRepository sessions, IClassBookingRepository bookings, EntitlementLedger ledger, ClassEarnings earnings, ClassRecords records,
     ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<MarkClassAttendance, TaughtSessionDetail>
 {
     public async Task<Result<TaughtSessionDetail>> Handle(MarkClassAttendance command, CancellationToken cancellationToken)
@@ -277,6 +277,7 @@ internal sealed class MarkClassAttendanceHandler(
             }
         }
 
+        await earnings.SettleAsync(session, inSession.Values, cancellationToken);
         audit.Record("classes.attendance_mark", nameof(ClassSession), session.Id.ToString(), after: marks);
         return await records.TaughtAsync(session, inSession.Values, cancellationToken);
     }
@@ -475,8 +476,8 @@ internal sealed class GetClassIncidentHandler(IClassIncidentRepository incidents
 public sealed record ResolveClassIncident(Guid Id, bool Upheld, string? Note) : ICommand<ClassIncidentDetail>;
 
 internal sealed class ResolveClassIncidentHandler(
-    IClassIncidentRepository incidents, IClassBookingRepository bookings, EntitlementLedger ledger, ClassRecords records,
-    ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<ResolveClassIncident, ClassIncidentDetail>
+    IClassIncidentRepository incidents, IClassBookingRepository bookings, IClassSessionRepository sessions, EntitlementLedger ledger, ClassEarnings earnings,
+    ClassRecords records, ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<ResolveClassIncident, ClassIncidentDetail>
 {
     public async Task<Result<ClassIncidentDetail>> Handle(ResolveClassIncident command, CancellationToken cancellationToken)
     {
@@ -503,6 +504,12 @@ internal sealed class ResolveClassIncidentHandler(
                     await ledger.ReturnAsync(booking.LearnerUserId, EntitlementCatalogue.SessionCredits, booking.CreditTag, cancellationToken);
                     returned++;
                 }
+            }
+
+            // The teacher earns nothing for a class they didn't hold (D-035).
+            if (await sessions.FindAsync(incident.SessionId, cancellationToken) is { } session)
+            {
+                await earnings.SettleAsync(session, inSession, cancellationToken);
             }
         }
 

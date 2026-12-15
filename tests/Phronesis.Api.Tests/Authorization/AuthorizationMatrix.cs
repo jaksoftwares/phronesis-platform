@@ -71,6 +71,7 @@ public static class AuthorizationMatrix
 
     private static readonly RoleDefinition[] ClassManagers = [Roles.SuperAdmin, Roles.Admin];
     private static readonly RoleDefinition[] IncidentHandlers = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
+    private static readonly RoleDefinition[] EarningsManagers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -353,6 +354,12 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/admin/class-incidents/", "/api/v1/admin/class-incidents", IncidentHandlers),
         Staff("GET", "/api/v1/admin/class-incidents/{id:guid}", $"/api/v1/admin/class-incidents/{Nobody}", IncidentHandlers),
         Staff("POST", "/api/v1/admin/class-incidents/{id:guid}/resolve", $"/api/v1/admin/class-incidents/{Nobody}/resolve", IncidentHandlers, body: new { upheld = false, note = "x" }),
+        Staff("GET", "/api/v1/teacher/earnings", "/api/v1/teacher/earnings", [Roles.Teacher]),
+        Staff("GET", "/api/v1/admin/earnings/rates", "/api/v1/admin/earnings/rates", EarningsManagers),
+        Staff("PUT", "/api/v1/admin/earnings/rates", "/api/v1/admin/earnings/rates", EarningsManagers, body: new { oneToOnePerHour = -1, groupPerHour = 0, groupPerLearnerHour = 0, platformFeePercent = 0 }),
+        Staff("GET", "/api/v1/admin/earnings/teachers", "/api/v1/admin/earnings/teachers", EarningsManagers),
+        Staff("GET", "/api/v1/admin/earnings/teachers/{teacherUserId:guid}", $"/api/v1/admin/earnings/teachers/{Nobody}", EarningsManagers),
+        Staff("POST", "/api/v1/admin/earnings/teachers/{teacherUserId:guid}/payouts", $"/api/v1/admin/earnings/teachers/{Nobody}/payouts", EarningsManagers, body: new { through = "2026-12-01", reference = "", paidOn = "2026-12-01" }),
         SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/cancel", $"/api/v1/me/class-bookings/{Nobody}/cancel", body: new { }),
         SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/reschedule", $"/api/v1/me/class-bookings/{Nobody}/reschedule", body: new { }),
         SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/join", $"/api/v1/me/class-bookings/{Nobody}/join"),

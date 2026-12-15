@@ -69,6 +69,12 @@ public static class Permissions
         public const string Confirm = "payments.confirm";
     }
 
+    public static class Earnings
+    {
+        [Description("Set what teachers earn for classes and the platform fee; see every teacher's earnings; record payouts made outside the platform. Never your own.")]
+        public const string Manage = "earnings.manage";
+    }
+
     public static class Plans
     {
         [Description("Set up the plans people buy: price, length and what each grants; put them on sale and withdraw them.")]
