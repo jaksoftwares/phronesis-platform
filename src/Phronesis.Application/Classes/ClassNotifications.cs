@@ -30,6 +30,15 @@ public enum ClassPageFor
 
     /// <summary>The teacher's earnings in the Teacher Arena.</summary>
     TeacherEarnings,
+
+    /// <summary>A class's questions, as its teacher sees them (P9.4); the page id is the class.</summary>
+    TeacherQuestions,
+
+    /// <summary>A class's questions, as a learner in it sees them.</summary>
+    LearnerQuestions,
+
+    /// <summary>A class's questions, as a guardian who booked a place sees them.</summary>
+    GuardianQuestions,
 }
 
 /// <param name="After">A paragraph after the message (what happens next).</param>
@@ -45,6 +54,9 @@ public sealed record ClassNotice(string Subject, string Message, string? After, 
         ClassPageFor.Teacher => $"/teach/classes/bookings/{PageId}",
         ClassPageFor.StaffIncident => $"/staff/classes/incidents/{PageId}",
         ClassPageFor.TeacherEarnings => "/teach/earnings",
+        ClassPageFor.TeacherQuestions => $"/teach/classes/{PageId}/questions",
+        ClassPageFor.LearnerQuestions => $"/learn/classes/{PageId}/questions",
+        ClassPageFor.GuardianQuestions => $"/family/classes/{PageId}/questions",
         _ => $"/teach/classes/sessions/{PageId}",
     };
 }

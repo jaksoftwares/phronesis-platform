@@ -42,6 +42,8 @@ twice. A failed email is retried by the outbox without a second inbox entry.
 | `classes.incident_raised`      | Safeguarding handlers (topic **Safeguarding**)                     | Staff incident                |
 | `classes.incident_resolved`    | Whoever raised it (learner, guardian or teacher)                   | Booking / teacher session     |
 | `classes.payout_recorded`      | Teacher (topic Teaching)                                           | Teacher earnings              |
+| `classes.question_asked`       | The class's teachers (P9.4); not for questions staff have hidden   | Teacher class questions       |
+| `classes.question_answered`    | Whoever asked (learner or guardian), unless they answered it       | Learner / family class questions |
 
 ### Payments (topic: Payments, locked)
 

@@ -87,6 +87,8 @@ public static class DependencyInjection
         services.AddScoped<Application.Classes.IClassBookingRepository, Classes.EfClassBookingRepository>();
         services.AddScoped<Application.Classes.IClassJoinRepository, Classes.EfClassJoinRepository>();
         services.AddScoped<Application.Classes.IClassIncidentRepository, Classes.EfClassIncidentRepository>();
+        services.AddScoped<Application.Classes.IClassQuestionRepository, Classes.EfClassQuestionRepository>();
+        services.AddScoped<Application.Classes.IClassMembership, Classes.EfClassMembership>();
         services.AddScoped<Application.Classes.ISafeguardingContacts, Classes.EfSafeguardingContacts>();
         services.AddScoped<Application.Classes.IEarningsRepository, Classes.EfEarningsRepository>();
         services.AddScoped<Application.Notifications.INotificationRepository, Notifications.EfNotificationRepository>();

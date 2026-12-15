@@ -1,11 +1,11 @@
 {
-  "overallPercent": 79.9,
+  "overallPercent": 81.2,
   "totalWeeks": 44,
   "totals": {
-    "done": 129,
+    "done": 130,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 23
+    "todo": 22
   },
   "currentPhase": 0,
   "phases": [
@@ -849,13 +849,13 @@
       "title": "Communication, support & collaboration",
       "weeks": 3,
       "counts": {
-        "done": 3,
+        "done": 4,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 2
+        "todo": 1
       },
       "total": 5,
-      "percent": 60,
+      "percent": 80,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -877,7 +877,7 @@
         {
           "id": "P9.4",
           "title": "Teacher collaboration: contribution workspace on shared drafts, comments, attribution and contribution history; class-scoped Q&A visible to staff (no free-form learner DMs at launch).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P9.5",

@@ -121,6 +121,9 @@ public static class Permissions
     {
         [Description("Set up classes: create one-to-one and group classes, assign approved teachers, publish, unpublish and archive any class.")]
         public const string Manage = "classes.manage";
+
+        [Description("See every class's questions and answers (O-08), answer them, and hide posts that shouldn't be there or show them again.")]
+        public const string Questions = "classes.questions";
     }
 
     public static class Safeguarding
