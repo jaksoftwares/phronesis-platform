@@ -77,6 +77,22 @@ public sealed class ResourceCollaborationTests
     }
 
     [Fact]
+    public void Nobody_both_writes_and_reviews_a_resource()
+    {
+        var resource = Draft();
+        var (helper, reviewer) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        resource.AddCoAuthor(helper, Lead, Now);
+        resource.Classify([7], ["mathematics"], [], [], []).IsSuccess.ShouldBeTrue();
+        resource.AttachFile(new ResourceFile("resources/2026/12/a.pdf", "cells.pdf", 1024, new string('a', 64), 4), Now).IsSuccess.ShouldBeTrue();
+        resource.Submit(Lead, null, Now).IsSuccess.ShouldBeTrue();
+
+        resource.StartReview(helper, Now).Error.ShouldBe(ResourceErrors.OwnResource);
+
+        resource.StartReview(reviewer, Now).IsSuccess.ShouldBeTrue();
+        resource.AddCoAuthor(reviewer, Lead, Now).Error!.Code.ShouldBe("content.reviewing");
+    }
+
+    [Fact]
     public void A_contribution_keeps_the_action_within_its_column()
     {
         var contribution = ResourceContribution.Record(Guid.CreateVersion7(), Lead, new string('x', 100), 2, Now);

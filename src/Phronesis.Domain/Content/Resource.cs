@@ -1098,10 +1098,10 @@ public sealed partial class Resource : AggregateRoot
         return Result.Success();
     }
 
-    /// <summary>A reviewer takes the submitted version. Nobody reviews their own resource.</summary>
+    /// <summary>A reviewer takes the submitted version. Nobody reviews a resource they wrote or co-wrote.</summary>
     public Result StartReview(Guid reviewer, DateTimeOffset at)
     {
-        if (reviewer == AuthorUserId)
+        if (IsWorkedOnBy(reviewer))
         {
             return Result.Failure(ResourceErrors.OwnResource);
         }

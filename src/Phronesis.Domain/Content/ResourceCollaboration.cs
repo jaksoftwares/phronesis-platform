@@ -89,6 +89,11 @@ public sealed partial class Resource
             return Result.Failure(Error.Conflict("content.already_co_author", "That teacher is already a co-author."));
         }
 
+        if (Status == ResourceStatus.InReview && Working.ReviewerUserId == userId)
+        {
+            return Result.Failure(Error.Conflict("content.reviewing", "That teacher is reviewing this version, so they can't be its co-author."));
+        }
+
         if (_coAuthors.Count >= MaxCoAuthors)
         {
             return Result.Failure(Error.Conflict("content.co_author_limit", $"A resource can have at most {MaxCoAuthors} co-authors."));
