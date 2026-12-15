@@ -18,6 +18,7 @@ internal sealed class RazorClassEmails(IEmailRenderer renderer, IEmailSender sen
             ClassPageFor.Learner => $"/learn/classes/bookings/{notice.PageId}",
             ClassPageFor.Guardian => $"/family/classes/bookings/{notice.PageId}",
             ClassPageFor.Teacher => $"/teach/classes/bookings/{notice.PageId}",
+            ClassPageFor.StaffIncident => $"/staff/classes/incidents/{notice.PageId}",
             _ => $"/teach/classes/sessions/{notice.PageId}",
         };
         await sender.SendAsync(await renderer.RenderAsync<ClassNoticeTemplate>(to, notice.Subject, new Dictionary<string, object?>

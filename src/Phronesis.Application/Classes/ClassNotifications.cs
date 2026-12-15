@@ -21,6 +21,9 @@ public enum ClassPageFor
 
     /// <summary>The teacher's session page (where the Meet link is added).</summary>
     TeacherSession,
+
+    /// <summary>The class incident in the Staff Console (safeguarding).</summary>
+    StaffIncident,
 }
 
 /// <param name="After">A paragraph after the message (what happens next).</param>
@@ -40,10 +43,12 @@ public interface IClassEmails
 /// booked for them, so is the guardian. The Meet link itself is never emailed: people join from the class page.
 /// </summary>
 internal sealed class TellPeopleAboutClasses(
-    IClassBookingRepository bookings, IClassSessionRepository sessions, IClassOfferingRepository offerings, IIdentityRepository identity, IClassEmails emails)
+    IClassBookingRepository bookings, IClassSessionRepository sessions, IClassOfferingRepository offerings, IClassIncidentRepository incidents,
+    ISafeguardingContacts safeguarding, IIdentityRepository identity, IClassEmails emails)
     : IDomainEventHandler<ClassBookingRequested>, IDomainEventHandler<ClassBookingConfirmed>, IDomainEventHandler<ClassBookingCancelled>,
       IDomainEventHandler<ClassBookingMoved>, IDomainEventHandler<ClassSessionMoved>, IDomainEventHandler<ClassSessionCancelled>,
-      IDomainEventHandler<ClassMeetLinkSet>, IDomainEventHandler<ClassReminderDue>
+      IDomainEventHandler<ClassMeetLinkSet>, IDomainEventHandler<ClassReminderDue>, IDomainEventHandler<ClassAttendanceMarked>,
+      IDomainEventHandler<ClassIncidentRaised>, IDomainEventHandler<ClassIncidentResolved>
 {
     private const string Staff = "Phronesis staff";
 
@@ -125,6 +130,15 @@ internal sealed class TellPeopleAboutClasses(
                     null,
                     null,
                     "Find another time",
+                    page,
+                    booking.Id),
+                _ when booking.TeacherNoShow => new ClassNotice(
+                    $"Class not held: {title}",
+                    $"{r.Whose} class, {title}, on {when} is recorded as not held by the teacher.",
+                    credit,
+                    null,
+                    null,
+                    "Find another class",
                     page,
                     booking.Id),
                 BookingParty.Teacher when !domainEvent.WasConfirmed => new ClassNotice(
@@ -384,6 +398,130 @@ internal sealed class TellPeopleAboutClasses(
                 "Open the session",
                 ClassPageFor.TeacherSession,
                 session.Id), cancellationToken);
+    }
+
+    public async Task Handle(ClassAttendanceMarked domainEvent, CancellationToken cancellationToken)
+    {
+        if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { Attendance: not null } booking)
+        {
+            return;
+        }
+
+        var title = await TitleAsync(booking.OfferingId, cancellationToken);
+        var when = When(booking.StartsAt);
+        var reportUntil = When(booking.EndsAt + ClassIncident.ReportWithin);
+        await ToLearnerSideAsync(booking, (r, page) => domainEvent.Attendance switch
+        {
+            Attendance.Absent => new ClassNotice(
+                $"Marked absent: {title}",
+                $"{r.Whose} class, {title}, on {when} was marked as missed.",
+                $"Under the class rules the session credit is used. If the teacher didn't hold the class, report it from the class page by {reportUntil}.",
+                null,
+                null,
+                "Open the class",
+                page,
+                booking.Id),
+            Attendance.Excused => new ClassNotice(
+                $"Absence excused: {title}",
+                $"The teacher excused {r.WhoseMid} absence from {title} on {when}.",
+                domainEvent.CreditReturned ? "The session credit has been returned." : null,
+                null,
+                null,
+                "Open the class",
+                page,
+                booking.Id),
+            _ => new ClassNotice(
+                $"How was it? {title}",
+                $"{r.Whose} class, {title}, on {when} is marked as attended.",
+                $"You can rate it until {When(booking.EndsAt + ClassBooking.FeedbackWindow)}. Ratings go to the teacher and Phronesis, and are never published. The teacher's notes, if any, are on the class page.",
+                null,
+                null,
+                "Rate the class",
+                page,
+                booking.Id),
+        }, cancellationToken);
+    }
+
+    public async Task Handle(ClassIncidentRaised domainEvent, CancellationToken cancellationToken)
+    {
+        if (await incidents.FindAsync(domainEvent.IncidentId, cancellationToken) is not { } incident)
+        {
+            return;
+        }
+
+        var title = await TitleAsync(incident.OfferingId, cancellationToken);
+        var teacher = await NameAsync(incident.TeacherUserId, cancellationToken);
+        var raiser = await NameAsync(incident.RaisedByUserId, cancellationToken);
+        var starts = (await sessions.FindAsync(incident.SessionId, cancellationToken))?.StartsAt;
+        var on = starts is { } at ? $" on {When(at)}" : string.Empty;
+        var who = incident.RaisedBy == BookingParty.Teacher ? $"{raiser}, the teacher," : $"{raiser}, for the learner,";
+        var notice = incident.Kind == ClassIncidentKind.TeacherNoShow
+            ? new ClassNotice(
+                $"Missed class reported: {title}",
+                $"{who} reports that {teacher} didn't hold {title}{on}.",
+                "Check who joined, then uphold the report (the learners' credits come back) or dismiss it.",
+                "They wrote:",
+                incident.Description,
+                "Open the incident",
+                ClassPageFor.StaffIncident,
+                incident.Id)
+            : new ClassNotice(
+                $"Class concern raised: {title}",
+                $"{who} raised a concern about {title} with {teacher}{on}.",
+                "Look into it and record what you find.",
+                "They wrote:",
+                incident.Description,
+                "Open the incident",
+                ClassPageFor.StaffIncident,
+                incident.Id);
+        foreach (var (_, email) in await safeguarding.IncidentHandlersAsync(cancellationToken))
+        {
+            await emails.SendAsync(email, notice, cancellationToken);
+        }
+    }
+
+    public async Task Handle(ClassIncidentResolved domainEvent, CancellationToken cancellationToken)
+    {
+        if (await incidents.FindAsync(domainEvent.IncidentId, cancellationToken) is not { ResolutionNote: { } note } incident)
+        {
+            return;
+        }
+
+        var title = await TitleAsync(incident.OfferingId, cancellationToken);
+        var what = incident.Kind == ClassIncidentKind.TeacherNoShow ? "missed class" : "concern";
+        var outcome = domainEvent.Upheld
+            ? incident.Kind == ClassIncidentKind.TeacherNoShow
+                ? "We upheld it: the class is recorded as not held, and any session credits used for it have been returned."
+                : "We looked into it and upheld it."
+            : "We looked into it and closed it without further action.";
+        var (page, pageId) = incident.BookingId is { } booking ? (ClassPageFor.Learner, booking) : (ClassPageFor.TeacherSession, incident.SessionId);
+        if (incident.BookingId is { } id && await bookings.FindAsync(id, cancellationToken) is { } b && b.LearnerUserId != incident.RaisedByUserId)
+        {
+            page = ClassPageFor.Guardian;
+        }
+
+        await ToAsync(incident.RaisedByUserId, new ClassNotice(
+            $"Your {what} report: {title}",
+            $"Thank you for reporting the {what} about {title}. {outcome}",
+            null,
+            "Our note:",
+            note,
+            "Open the class",
+            page,
+            pageId), cancellationToken);
+
+        if (domainEvent.Upheld && incident.Kind == ClassIncidentKind.TeacherNoShow)
+        {
+            await ToAsync(incident.TeacherUserId, new ClassNotice(
+                $"Missed class recorded: {title}",
+                $"A report that you didn't hold {title} was upheld after review. The class is recorded as not held and the learners' credits have been returned.",
+                "If you think this is wrong, contact Phronesis support.",
+                "The reviewer's note:",
+                note,
+                "Open the session",
+                ClassPageFor.TeacherSession,
+                incident.SessionId), cancellationToken);
+        }
     }
 
     // ---------------------------------------------------------------- helpers

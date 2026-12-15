@@ -180,6 +180,7 @@ internal sealed class ClassSessionConfiguration : IEntityTypeConfiguration<Class
         builder.Property(s => s.Kind).HasConversion<string>().HasMaxLength(20);
         builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(s => s.MeetLink).HasMaxLength(MeetLinks.MaxLength);
+        builder.Property(s => s.Notes).HasMaxLength(ClassSession.MaxNotesLength);
         builder.Ignore(s => s.SeatsLeft);
         builder.HasIndex(s => new { s.OfferingId, s.StartsAt });
         builder.HasIndex(s => new { s.TeacherUserId, s.StartsAt });
@@ -198,6 +199,8 @@ internal sealed class ClassBookingConfiguration : IEntityTypeConfiguration<Class
         builder.Property(b => b.Note).HasMaxLength(ClassBooking.MaxNoteLength);
         builder.Property(b => b.CancelReason).HasMaxLength(ClassBooking.MaxReasonLength);
         builder.Property(b => b.CreditReference).HasMaxLength(Entitlement.MaxReferenceLength);
+        builder.Property(b => b.Attendance).HasConversion<string>().HasMaxLength(20);
+        builder.Property(b => b.FeedbackComment).HasMaxLength(ClassBooking.MaxFeedbackLength);
         builder.Ignore(b => b.IsActive);
         builder.Ignore(b => b.CreditTag);
 
@@ -280,6 +283,9 @@ internal sealed class EfClassBookingRepository(PhronesisDbContext db) : IClassBo
 
     public async Task<IReadOnlyList<ClassBooking>> ForSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
         await db.Set<ClassBooking>().AsNoTracking().Where(b => b.SessionId == sessionId).OrderBy(b => b.RequestedAt).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ClassBooking>> InSessionAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        await db.Set<ClassBooking>().Where(b => b.SessionId == sessionId).OrderBy(b => b.RequestedAt).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<ClassBooking>> LapsedAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken) =>
         await db.Set<ClassBooking>()

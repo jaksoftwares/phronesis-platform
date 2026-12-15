@@ -99,6 +99,11 @@ public sealed class ClassSession : AggregateRoot
     /// <summary>The latest reminder sent for the current start time.</summary>
     public ClassReminder LastReminder { get; private set; }
 
+    /// <summary>The teacher's notes on the session (what was covered, what to practise), shared with the learners booked in.</summary>
+    public string? Notes { get; private set; }
+
+    public DateTimeOffset? NotesUpdatedAt { get; private set; }
+
     /// <summary>A sitting of a published class with a teacher, at <paramref name="startsAt"/> for the class's length.</summary>
     public static Result<ClassSession> For(ClassOffering offering, DateTimeOffset startsAt, Guid createdBy, DateTimeOffset now)
     {
@@ -193,6 +198,32 @@ public sealed class ClassSession : AggregateRoot
         return Result.Success();
     }
 
+    public const int MaxNotesLength = 2000;
+
+    /// <summary>The teacher writes up the session, from its start; empty text clears the notes.</summary>
+    public Result SetNotes(string? notes, DateTimeOffset at)
+    {
+        if (Status != ClassSessionStatus.Open)
+        {
+            return Result.Failure(Error.Conflict("classes.session_cancelled", "This session was cancelled."));
+        }
+
+        if (at < StartsAt)
+        {
+            return Result.Failure(Error.Conflict("classes.class_not_started", "Notes can be written once the session has started."));
+        }
+
+        var text = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        if (text is { Length: > MaxNotesLength })
+        {
+            return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["notes"] = [$"Keep the notes to {MaxNotesLength} characters."] }));
+        }
+
+        Notes = text;
+        NotesUpdatedAt = at;
+        return Result.Success();
+    }
+
     /// <summary>The reminder now due, if one is: the latest whose time has come and that wasn't sent yet.</summary>
     public ClassReminder DueReminder(DateTimeOffset now)
     {
@@ -267,11 +298,25 @@ public enum BookingStatus
     /// <summary>Confirmed and the session's Meet link is in (P8.5): the learner can join.</summary>
     Scheduled,
 
+    /// <summary>Attended (present or late).</summary>
     Completed,
 
     Cancelled,
 
+    /// <summary>The learner didn't attend: the credit is used (O-05).</summary>
     NoShow,
+
+    /// <summary>The learner missed it and the teacher excused them: the credit came back.</summary>
+    Excused,
+}
+
+/// <summary>What the teacher marked for a learner after the class (spec §5).</summary>
+public enum Attendance
+{
+    Present,
+    Late,
+    Absent,
+    Excused,
 }
 
 /// <summary>Who ended a booking.</summary>
@@ -304,6 +349,22 @@ public sealed class ClassBooking : AggregateRoot
 
     /// <summary>Cancelling or moving at least this long before the class keeps the credit (O-05).</summary>
     public static readonly TimeSpan FreeCancellationNotice = TimeSpan.FromHours(24);
+
+    /// <summary>How long after the class the teacher may mark attendance.</summary>
+    public static readonly TimeSpan AttendanceWindow = TimeSpan.FromDays(7);
+
+    /// <summary>How long after the class the learner may give feedback.</summary>
+    public static readonly TimeSpan FeedbackWindow = TimeSpan.FromDays(14);
+
+    /// <summary>How early learners may join.</summary>
+    public static readonly TimeSpan JoinEarly = TimeSpan.FromMinutes(15);
+
+    public const int MinRating = 1;
+    public const int MaxRating = 5;
+    public const int MaxFeedbackLength = 1000;
+
+    /// <summary>The reason kept when staff uphold a teacher no-show.</summary>
+    public const string TeacherNoShowReason = "The teacher didn't hold the class.";
 
     /// <summary>How long a teacher has to confirm a request (or until the class starts, if sooner).</summary>
     public static readonly TimeSpan ConfirmWithin = TimeSpan.FromHours(48);
@@ -359,6 +420,20 @@ public sealed class ClassBooking : AggregateRoot
 
     /// <summary>How many times the learner's side has moved it.</summary>
     public int Reschedules { get; private set; }
+
+    public Attendance? Attendance { get; private set; }
+
+    public DateTimeOffset? AttendanceMarkedAt { get; private set; }
+
+    /// <summary>The learner's rating of the class, 1 to 5. Seen by the teacher and staff, never published.</summary>
+    public int? FeedbackRating { get; private set; }
+
+    public string? FeedbackComment { get; private set; }
+
+    public DateTimeOffset? FeedbackAt { get; private set; }
+
+    /// <summary>Staff upheld a report that the teacher didn't hold the class: the credit came back (O-05).</summary>
+    public bool TeacherNoShow { get; private set; }
 
     /// <summary>Holds a place or time: requested, confirmed or scheduled.</summary>
     public bool IsActive => Status is BookingStatus.Requested or BookingStatus.Confirmed or BookingStatus.Scheduled;
@@ -534,6 +609,104 @@ public sealed class ClassBooking : AggregateRoot
         return Result.Success();
     }
 
+    /// <summary>
+    /// The teacher marks the learner after the class starts, once, up to <see cref="AttendanceWindow"/> after it ends.
+    /// Present or late completes it; absent is a no-show and the credit stays used (O-05); excused gives the credit
+    /// back. Returns whether the credit is to be given back.
+    /// </summary>
+    public Result<bool> MarkAttendance(Attendance attendance, DateTimeOffset at)
+    {
+        if (Status is not (BookingStatus.Confirmed or BookingStatus.Scheduled))
+        {
+            return Result.Failure<bool>(Error.Conflict("classes.attendance_not_open", Attendance is null
+                ? "Only a confirmed booking can be marked."
+                : "Attendance is already marked. Ask support if it needs changing."));
+        }
+
+        if (at < StartsAt)
+        {
+            return Result.Failure<bool>(Error.Conflict("classes.class_not_started", "Attendance is marked once the class has started."));
+        }
+
+        if (at > EndsAt + AttendanceWindow)
+        {
+            return Result.Failure<bool>(Error.Conflict("classes.attendance_closed", "Attendance can be marked up to 7 days after the class. Ask support instead."));
+        }
+
+        Attendance = attendance;
+        AttendanceMarkedAt = at;
+        Status = attendance switch
+        {
+            Classes.Attendance.Absent => BookingStatus.NoShow,
+            Classes.Attendance.Excused => BookingStatus.Excused,
+            _ => BookingStatus.Completed,
+        };
+        CreditReturned = attendance == Classes.Attendance.Excused && CreditReference is not null;
+        Raise(new ClassAttendanceMarked(Id, SessionId, TeacherUserId, LearnerUserId, BookedByUserId, attendance, CreditReturned, at));
+        return CreditReturned;
+    }
+
+    /// <summary>The learner's side rates a class they attended, once, up to <see cref="FeedbackWindow"/> after it.</summary>
+    public Result GiveFeedback(int rating, string? comment, DateTimeOffset at)
+    {
+        if (Status != BookingStatus.Completed)
+        {
+            return Result.Failure(Error.Conflict("classes.feedback_not_open", "Feedback can be given on a class the learner attended."));
+        }
+
+        if (FeedbackAt is not null)
+        {
+            return Result.Failure(Error.Conflict("classes.feedback_given", "Feedback was already given for this class."));
+        }
+
+        if (at > EndsAt + FeedbackWindow)
+        {
+            return Result.Failure(Error.Conflict("classes.feedback_closed", "Feedback can be given up to 14 days after the class."));
+        }
+
+        var text = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim();
+        var errors = new Dictionary<string, string[]>();
+        if (rating is < MinRating or > MaxRating)
+        {
+            errors["rating"] = [$"Choose a rating from {MinRating} to {MaxRating}."];
+        }
+
+        if (text is { Length: > MaxFeedbackLength })
+        {
+            errors["comment"] = [$"Keep the comment to {MaxFeedbackLength} characters."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return Result.Failure(new ValidationError(errors));
+        }
+
+        FeedbackRating = rating;
+        FeedbackComment = text;
+        FeedbackAt = at;
+        Raise(new ClassFeedbackGiven(Id, SessionId, TeacherUserId, rating, at));
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Staff upheld a report that the teacher didn't hold the class (O-05): the booking ends whatever was marked, and
+    /// its credit comes back. Returns whether the credit is to be given back (false if it already was, or none was used).
+    /// </summary>
+    public bool EndForTeacherNoShow(DateTimeOffset at)
+    {
+        if (Status is BookingStatus.Requested or BookingStatus.Cancelled or BookingStatus.Excused)
+        {
+            return false;
+        }
+
+        var returnCredit = CreditReference is not null && !CreditReturned;
+        TeacherNoShow = true;
+        CreditReturned = CreditReference is not null;
+        LateCancellation = false;
+        End(BookingParty.Teacher, TeacherNoShowReason, at, wasConfirmed: true);
+        return returnCredit;
+    }
+
     /// <summary>Takes the times (and session) of the session it now belongs to, e.g. when staff move a group session.</summary>
     public void Follow(ClassSession session)
     {
@@ -543,15 +716,15 @@ public sealed class ClassBooking : AggregateRoot
         EndsAt = session.EndsAt;
     }
 
-    private void End(BookingParty by, string reason, DateTimeOffset at)
+    private void End(BookingParty by, string reason, DateTimeOffset at, bool? wasConfirmed = null)
     {
-        var wasConfirmed = Status is BookingStatus.Confirmed or BookingStatus.Scheduled;
+        var held = wasConfirmed ?? (Status is BookingStatus.Confirmed or BookingStatus.Scheduled);
         Status = BookingStatus.Cancelled;
         CancelledAt = at;
         CancelledBy = by;
         CancelReason = reason;
         ExpiresAt = null;
-        Raise(new ClassBookingCancelled(Id, SessionId, TeacherUserId, LearnerUserId, BookedByUserId, by, reason, wasConfirmed, at));
+        Raise(new ClassBookingCancelled(Id, SessionId, TeacherUserId, LearnerUserId, BookedByUserId, by, reason, held, at));
     }
 }
 
@@ -579,3 +752,10 @@ public sealed record ClassMeetLinkSet(Guid SessionId, Guid By, bool First, DateT
 
 /// <param name="LinkMissing">The session has no Meet link yet.</param>
 public sealed record ClassReminderDue(Guid SessionId, ClassReminder Stage, bool LinkMissing, DateTimeOffset At) : DomainEvent(At);
+
+/// <param name="CreditReturned">Excused: the credit came back.</param>
+public sealed record ClassAttendanceMarked(
+    Guid BookingId, Guid SessionId, Guid TeacherUserId, Guid LearnerUserId, Guid BookedByUserId, Attendance Attendance, bool CreditReturned, DateTimeOffset At)
+    : DomainEvent(At);
+
+public sealed record ClassFeedbackGiven(Guid BookingId, Guid SessionId, Guid TeacherUserId, int Rating, DateTimeOffset At) : DomainEvent(At);

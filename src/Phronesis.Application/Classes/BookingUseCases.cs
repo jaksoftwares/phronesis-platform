@@ -56,6 +56,9 @@ public interface IClassBookingRepository
     /// <summary>Every booking in the session, earliest made first.</summary>
     Task<IReadOnlyList<ClassBooking>> ForSessionAsync(Guid sessionId, CancellationToken cancellationToken);
 
+    /// <summary>Every booking in the session, tracked to change them.</summary>
+    Task<IReadOnlyList<ClassBooking>> InSessionAsync(Guid sessionId, CancellationToken cancellationToken);
+
     /// <summary>Requests whose time to confirm has passed.</summary>
     Task<IReadOnlyList<ClassBooking>> LapsedAsync(DateTimeOffset at, int limit, CancellationToken cancellationToken);
 }
@@ -88,11 +91,16 @@ public sealed record ClassSessionView(
 /// <param name="LateCancellation">The learner cancelled inside 24 hours, so the credit was used.</param>
 /// <param name="Reschedules">How many times the learner's side has moved it (2 at most).</param>
 /// <param name="MeetLink">The session's Meet link, once the booking is scheduled; never for requests or ended bookings.</param>
+/// <param name="JoinOpensAt">When joining opens (15 minutes before the start).</param>
+/// <param name="FeedbackRating">The learner's rating (1 to 5), seen by the learner's side, the teacher and staff.</param>
+/// <param name="TeacherNoShow">Staff upheld a report that the teacher didn't hold the class; the credit came back.</param>
+/// <param name="SessionNotes">The teacher's notes on the session, once the class is over for this learner.</param>
 public sealed record ClassBookingView(
     Guid Id, Guid SessionId, Guid OfferingId, string Title, ClassKind Kind, ClassPerson Teacher, ClassPerson Learner, ClassPerson BookedBy,
     DateTimeOffset StartsAt, DateTimeOffset EndsAt, BookingStatus Status, string? Note, DateTimeOffset RequestedAt, DateTimeOffset? ExpiresAt,
     DateTimeOffset? ConfirmedAt, bool UsedCredit, DateTimeOffset FreeCancellationUntil, DateTimeOffset? CancelledAt, BookingParty? CancelledBy, string? CancelReason,
-    bool CreditReturned, bool LateCancellation, int Reschedules, string? MeetLink);
+    bool CreditReturned, bool LateCancellation, int Reschedules, string? MeetLink, DateTimeOffset JoinOpensAt, Attendance? Attendance,
+    DateTimeOffset? AttendanceMarkedAt, int? FeedbackRating, string? FeedbackComment, DateTimeOffset? FeedbackAt, bool TeacherNoShow, string? SessionNotes);
 
 public static class BookingErrors
 {
@@ -133,18 +141,21 @@ internal sealed class BookingViews(IClassOfferingRepository offerings, IClassSes
 
         var titles = (await offerings.FindManyAsync(bookings.Select(b => b.OfferingId).Distinct(), cancellationToken)).ToDictionary(o => o.Id, o => o.Title);
         var names = await directory.NamesAsync(bookings.SelectMany(b => new[] { b.TeacherUserId, b.LearnerUserId, b.BookedByUserId }).Distinct(), cancellationToken);
-        var scheduled = bookings.Where(b => b.Status == BookingStatus.Scheduled).Select(b => b.SessionId).Distinct().ToList();
-        var links = scheduled.Count == 0
-            ? []
-            : (await sessions.FindManyAsync(scheduled, cancellationToken)).ToDictionary(s => s.Id, s => s.MeetLink);
+        var wanted = bookings.Where(b => b.Status == BookingStatus.Scheduled || IsOver(b)).Select(b => b.SessionId).Distinct().ToList();
+        var found = wanted.Count == 0 ? [] : (await sessions.FindManyAsync(wanted, cancellationToken)).ToDictionary(s => s.Id);
         ClassPerson Person(Guid id) => new(id, names.TryGetValue(id, out var n) ? n.Name : "Unknown");
         return bookings.Select(b => new ClassBookingView(
             b.Id, b.SessionId, b.OfferingId, titles.GetValueOrDefault(b.OfferingId, "Class"), b.Kind, Person(b.TeacherUserId), Person(b.LearnerUserId),
             Person(b.BookedByUserId), NairobiTime.Local(b.StartsAt), NairobiTime.Local(b.EndsAt), b.Status, b.Note, b.RequestedAt, b.ExpiresAt, b.ConfirmedAt,
             b.CreditReference is not null, NairobiTime.Local(b.StartsAt - ClassBooking.FreeCancellationNotice), b.CancelledAt, b.CancelledBy, b.CancelReason,
             b.CreditReturned, b.LateCancellation, b.Reschedules,
-            b.Status == BookingStatus.Scheduled ? links.GetValueOrDefault(b.SessionId) : null)).ToList();
+            b.Status == BookingStatus.Scheduled ? found.GetValueOrDefault(b.SessionId)?.MeetLink : null,
+            NairobiTime.Local(b.StartsAt - ClassBooking.JoinEarly), b.Attendance, b.AttendanceMarkedAt, b.FeedbackRating, b.FeedbackComment, b.FeedbackAt,
+            b.TeacherNoShow, IsOver(b) ? found.GetValueOrDefault(b.SessionId)?.Notes : null)).ToList();
     }
+
+    /// <summary>The learner's class is over and marked: the session notes are theirs to read.</summary>
+    private static bool IsOver(ClassBooking b) => b.Status is BookingStatus.Completed or BookingStatus.NoShow or BookingStatus.Excused;
 
     public async Task<ClassBookingView> OfAsync(ClassBooking booking, CancellationToken cancellationToken) => (await OfAsync([booking], cancellationToken))[0];
 }

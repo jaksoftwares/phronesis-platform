@@ -9,7 +9,11 @@ namespace Phronesis.Application.Classes;
 /// <param name="StartsAt">Nairobi time.</param>
 public sealed record TaughtSessionView(
     Guid Id, Guid OfferingId, string Title, ClassKind Kind, DateTimeOffset StartsAt, DateTimeOffset EndsAt, int Capacity, int SeatsTaken,
-    string? MeetLink, DateTimeOffset? MeetLinkSetAt);
+    string? MeetLink, DateTimeOffset? MeetLinkSetAt)
+{
+    public static TaughtSessionView Of(ClassSession s, string title) => new(
+        s.Id, s.OfferingId, title, s.Kind, NairobiTime.Local(s.StartsAt), NairobiTime.Local(s.EndsAt), s.Capacity, s.SeatsTaken, s.MeetLink, s.MeetLinkSetAt);
+}
 
 // ---------------------------------------------------------------- the Meet link
 
@@ -83,9 +87,7 @@ internal sealed class ListTaughtSessionsHandler(IClassSessionRepository sessions
             .OrderBy(s => s.StartsAt)
             .ToList();
         var titles = (await offerings.FindManyAsync(found.Select(s => s.OfferingId).Distinct(), cancellationToken)).ToDictionary(o => o.Id, o => o.Title);
-        return Result.Success<IReadOnlyList<TaughtSessionView>>(found.Select(s => new TaughtSessionView(
-            s.Id, s.OfferingId, titles.GetValueOrDefault(s.OfferingId, "Class"), s.Kind, NairobiTime.Local(s.StartsAt), NairobiTime.Local(s.EndsAt),
-            s.Capacity, s.SeatsTaken, s.MeetLink, s.MeetLinkSetAt)).ToList());
+        return Result.Success<IReadOnlyList<TaughtSessionView>>(found.Select(s => TaughtSessionView.Of(s, titles.GetValueOrDefault(s.OfferingId, "Class"))).ToList());
     }
 }
 

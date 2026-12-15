@@ -70,6 +70,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] PaymentCheckers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
     private static readonly RoleDefinition[] ClassManagers = [Roles.SuperAdmin, Roles.Admin];
+    private static readonly RoleDefinition[] IncidentHandlers = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
@@ -344,8 +345,20 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/teacher/sessions/", "/api/v1/teacher/sessions", [Roles.Teacher]),
         Staff("PUT", "/api/v1/teacher/sessions/{id:guid}/meet-link", $"/api/v1/teacher/sessions/{Nobody}/meet-link", [Roles.Teacher], body: new { meetLink = "https://meet.google.com/abc-defg-hij" }),
         Staff("PUT", "/api/v1/admin/classes/{id:guid}/sessions/{sessionId:guid}/meet-link", $"/api/v1/admin/classes/{Nobody}/sessions/{Nobody}/meet-link", ClassManagers, body: new { meetLink = "https://meet.google.com/abc-defg-hij" }),
+        Staff("GET", "/api/v1/teacher/sessions/{id:guid}/", $"/api/v1/teacher/sessions/{Nobody}", [Roles.Teacher]),
+        Staff("POST", "/api/v1/teacher/sessions/{id:guid}/join", $"/api/v1/teacher/sessions/{Nobody}/join", [Roles.Teacher]),
+        Staff("POST", "/api/v1/teacher/sessions/{id:guid}/attendance", $"/api/v1/teacher/sessions/{Nobody}/attendance", [Roles.Teacher], body: new { marks = new[] { new { bookingId = Nobody, attendance = "Present" } } }),
+        Staff("PUT", "/api/v1/teacher/sessions/{id:guid}/notes", $"/api/v1/teacher/sessions/{Nobody}/notes", [Roles.Teacher], body: new { notes = "x" }),
+        Staff("POST", "/api/v1/teacher/sessions/{id:guid}/concerns", $"/api/v1/teacher/sessions/{Nobody}/concerns", [Roles.Teacher], body: new { description = "x" }),
+        Staff("GET", "/api/v1/admin/class-incidents/", "/api/v1/admin/class-incidents", IncidentHandlers),
+        Staff("GET", "/api/v1/admin/class-incidents/{id:guid}", $"/api/v1/admin/class-incidents/{Nobody}", IncidentHandlers),
+        Staff("POST", "/api/v1/admin/class-incidents/{id:guid}/resolve", $"/api/v1/admin/class-incidents/{Nobody}/resolve", IncidentHandlers, body: new { upheld = false, note = "x" }),
         SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/cancel", $"/api/v1/me/class-bookings/{Nobody}/cancel", body: new { }),
         SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/reschedule", $"/api/v1/me/class-bookings/{Nobody}/reschedule", body: new { }),
+        SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/join", $"/api/v1/me/class-bookings/{Nobody}/join"),
+        SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/feedback", $"/api/v1/me/class-bookings/{Nobody}/feedback", body: new { rating = 5 }),
+        SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/report-no-show", $"/api/v1/me/class-bookings/{Nobody}/report-no-show", body: new { description = "x" }),
+        SignedIn("POST", "/api/v1/me/class-bookings/{id:guid}/concerns", $"/api/v1/me/class-bookings/{Nobody}/concerns", body: new { description = "x" }),
         Staff("POST", "/api/v1/teacher/bookings/{id:guid}/cancel", $"/api/v1/teacher/bookings/{Nobody}/cancel", [Roles.Teacher], body: new { reason = "x" }),
         Staff("POST", "/api/v1/teacher/bookings/{id:guid}/reschedule", $"/api/v1/teacher/bookings/{Nobody}/reschedule", [Roles.Teacher], body: new { }),
         SignedIn("GET", "/api/v1/me/entitlements"),

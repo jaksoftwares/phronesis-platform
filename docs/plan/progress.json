@@ -1,11 +1,11 @@
 {
-  "overallPercent": 72.4,
+  "overallPercent": 73.5,
   "totalWeeks": 44,
   "totals": {
-    "done": 123,
+    "done": 124,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 29
+    "todo": 28
   },
   "currentPhase": 0,
   "phases": [
@@ -792,13 +792,13 @@
       "title": "Virtual classes, booking & attendance",
       "weeks": 4,
       "counts": {
-        "done": 5,
+        "done": 6,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 3
+        "todo": 2
       },
       "total": 8,
-      "percent": 62.5,
+      "percent": 75,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -830,7 +830,7 @@
         {
           "id": "P8.6",
           "title": "Join through the platform (join events), attendance marking by teacher, session notes, learner feedback/ratings (if approved), no-show handling, incident flag to safeguarding.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P8.7",

@@ -12466,6 +12466,711 @@
         }
       }
     },
+    "/api/v1/me/class-bookings/{id}/join": {
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "summary": "Join a scheduled class, from 15 minutes before it until it ends: the join is recorded and the Meet link returned",
+        "operationId": "JoinClass",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassJoinView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/class-bookings/{id}/feedback": {
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "summary": "Rate a class the learner attended, once, within 14 days; seen by the teacher and staff, never published",
+        "operationId": "GiveClassFeedback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveClassFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassBookingView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/class-bookings/{id}/report-no-show": {
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "summary": "Report that the teacher didn't hold the class (15 minutes after the start until 48 hours after the end); staff review it",
+        "operationId": "ReportTeacherNoShow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassIncidentView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/class-bookings/{id}/concerns": {
+      "post": {
+        "tags": [
+          "Classes"
+        ],
+        "summary": "Raise a concern about a class with the safeguarding team",
+        "operationId": "RaiseClassConcern",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassIncidentView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/sessions/{id}": {
+      "get": {
+        "tags": [
+          "Teacher Arena: bookings"
+        ],
+        "summary": "One of your sessions with everyone booked in and who joined",
+        "operationId": "GetTaughtSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaughtSessionDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/sessions/{id}/join": {
+      "post": {
+        "tags": [
+          "Teacher Arena: bookings"
+        ],
+        "summary": "Open your session, from 30 minutes before it until it ends: the join is recorded and the Meet link returned",
+        "operationId": "JoinTaughtSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassJoinView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/sessions/{id}/attendance": {
+      "post": {
+        "tags": [
+          "Teacher Arena: bookings"
+        ],
+        "summary": "Mark learners present, late, absent (credit used) or excused (credit returned), once, up to 7 days after the class",
+        "operationId": "MarkClassAttendance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkClassAttendanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaughtSessionDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/sessions/{id}/notes": {
+      "put": {
+        "tags": [
+          "Teacher Arena: bookings"
+        ],
+        "summary": "Write up the session for the learners booked in, once it has started",
+        "operationId": "SetSessionNotes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSessionNotesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaughtSessionDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/sessions/{id}/concerns": {
+      "post": {
+        "tags": [
+          "Teacher Arena: bookings"
+        ],
+        "summary": "Raise a concern about one of your sessions with the safeguarding team",
+        "operationId": "RaiseTaughtSessionConcern",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassIncidentView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/class-incidents": {
+      "get": {
+        "tags": [
+          "Staff Console: safeguarding"
+        ],
+        "summary": "Class incidents: open ones oldest first, others newest first",
+        "operationId": "ListClassIncidents",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ClassIncidentStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassIncidentView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/class-incidents/{id}": {
+      "get": {
+        "tags": [
+          "Staff Console: safeguarding"
+        ],
+        "summary": "An incident with the session's bookings and who joined",
+        "operationId": "GetClassIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassIncidentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/class-incidents/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Staff Console: safeguarding"
+        ],
+        "summary": "Uphold or dismiss an incident with a note; upholding a missed class returns the learners' credits",
+        "operationId": "ResolveClassIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveClassIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassIncidentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teacher/availability": {
       "get": {
         "tags": [
@@ -18769,6 +19474,31 @@
           }
         }
       },
+      "Attendance": {
+        "enum": [
+          "Present",
+          "Late",
+          "Absent",
+          "Excused",
+          null
+        ]
+      },
+      "AttendanceMark": {
+        "required": [
+          "bookingId",
+          "attendance"
+        ],
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/Attendance"
+          }
+        }
+      },
       "AvailabilityView": {
         "required": [
           "timeZone",
@@ -18926,7 +19656,8 @@
           "Scheduled",
           "Completed",
           "Cancelled",
-          "NoShow"
+          "NoShow",
+          "Excused"
         ]
       },
       "BuyerDetailsView": {
@@ -19253,7 +19984,15 @@
           "creditReturned",
           "lateCancellation",
           "reschedules",
-          "meetLink"
+          "meetLink",
+          "joinOpensAt",
+          "attendance",
+          "attendanceMarkedAt",
+          "feedbackRating",
+          "feedbackComment",
+          "feedbackAt",
+          "teacherNoShow",
+          "sessionNotes"
         ],
         "type": "object",
         "properties": {
@@ -19368,6 +20107,212 @@
               "null",
               "string"
             ]
+          },
+          "joinOpensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attendance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Attendance"
+              }
+            ]
+          },
+          "attendanceMarkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "feedbackRating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "feedbackComment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "feedbackAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "teacherNoShow": {
+            "type": "boolean"
+          },
+          "sessionNotes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ClassIncidentDetail": {
+        "required": [
+          "incident",
+          "bookings",
+          "joins"
+        ],
+        "type": "object",
+        "properties": {
+          "incident": {
+            "$ref": "#/components/schemas/ClassIncidentView"
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassBookingView"
+            }
+          },
+          "joins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionJoinView"
+            }
+          }
+        }
+      },
+      "ClassIncidentKind": {
+        "enum": [
+          "TeacherNoShow",
+          "Concern"
+        ]
+      },
+      "ClassIncidentRequest": {
+        "required": [
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "ClassIncidentStatus": {
+        "enum": [
+          "Open",
+          "Upheld",
+          "Dismissed"
+        ]
+      },
+      "ClassIncidentView": {
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "sessionId",
+          "offeringId",
+          "title",
+          "sessionStartsAt",
+          "teacher",
+          "bookingId",
+          "raisedByPerson",
+          "raisedBy",
+          "description",
+          "raisedAt",
+          "resolvedBy",
+          "resolvedAt",
+          "resolutionNote"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClassIncidentKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ClassIncidentStatus"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offeringId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sessionStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "teacher": {
+            "$ref": "#/components/schemas/ClassPerson"
+          },
+          "bookingId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "raisedByPerson": {
+            "$ref": "#/components/schemas/ClassPerson"
+          },
+          "raisedBy": {
+            "$ref": "#/components/schemas/BookingParty"
+          },
+          "description": {
+            "type": "string"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClassPerson"
+              }
+            ]
+          },
+          "resolvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "resolutionNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ClassJoinView": {
+        "required": [
+          "meetLink"
+        ],
+        "type": "object",
+        "properties": {
+          "meetLink": {
+            "type": "string"
           }
         }
       },
@@ -21148,6 +22093,29 @@
           }
         }
       },
+      "GiveClassFeedbackRequest": {
+        "required": [
+          "rating",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "rating": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "GradeAnswerRequest": {
         "required": [
           "score",
@@ -22648,6 +23616,20 @@
           },
           "visibility": {
             "$ref": "#/components/schemas/GuardianVisibility"
+          }
+        }
+      },
+      "MarkClassAttendanceRequest": {
+        "required": [
+          "marks"
+        ],
+        "type": "object",
+        "properties": {
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceMark"
+            }
           }
         }
       },
@@ -25340,6 +26322,21 @@
           }
         }
       },
+      "ResolveClassIncidentRequest": {
+        "required": [
+          "upheld",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "upheld": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
       "ResourceAccessSettings": {
         "required": [
           "level",
@@ -26599,6 +27596,26 @@
           }
         }
       },
+      "SessionJoinView": {
+        "required": [
+          "person",
+          "party",
+          "joinedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/ClassPerson"
+          },
+          "party": {
+            "$ref": "#/components/schemas/BookingParty"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SetAccessRequest": {
         "required": [
           "access",
@@ -26702,6 +27719,20 @@
         "properties": {
           "meetLink": {
             "type": "string"
+          }
+        }
+      },
+      "SetSessionNotesRequest": {
+        "required": [
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -28416,6 +29447,38 @@
         "properties": {
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "TaughtSessionDetail": {
+        "required": [
+          "session",
+          "notes",
+          "bookings",
+          "joins"
+        ],
+        "type": "object",
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/TaughtSessionView"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bookings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassBookingView"
+            }
+          },
+          "joins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionJoinView"
+            }
           }
         }
       },
@@ -30182,10 +31245,13 @@
       "name": "Staff Console: subscriptions"
     },
     {
-      "name": "Teacher Arena: availability"
+      "name": "Teacher Arena: bookings"
     },
     {
-      "name": "Teacher Arena: bookings"
+      "name": "Staff Console: safeguarding"
+    },
+    {
+      "name": "Teacher Arena: availability"
     },
     {
       "name": "Teacher Arena: my classes"

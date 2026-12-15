@@ -117,6 +117,12 @@ public static class Permissions
         public const string Manage = "classes.manage";
     }
 
+    public static class Safeguarding
+    {
+        [Description("See concerns and incidents raised from classes, including reported teacher no-shows, with who joined; uphold or dismiss them (upholding a no-show returns the learners' credits).")]
+        public const string Incidents = "safeguarding.incidents";
+    }
+
     public static class Assessments
     {
         [Description("Grade written answers (D-032): see each answer with its question and grading guide, without the learner's name, and give marks and feedback.")]
