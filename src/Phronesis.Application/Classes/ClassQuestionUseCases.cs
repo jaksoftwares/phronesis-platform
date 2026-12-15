@@ -68,9 +68,10 @@ internal sealed class ClassQa(IClassMembership membership, ICurrentUser user)
 
     public bool IsStaff => user.HasPermission(Permissions.Classes.Questions);
 
-    /// <summary>The viewer's role in the class: their own place first, else staff; null if they have no place in it.</summary>
+    /// <summary>The viewer's role in the class: their own place first, else staff; null if they have no place in it or there is no such class.</summary>
     public async Task<ClassQaRole?> RoleAsync(Guid offeringId, CancellationToken ct) =>
-        await membership.RoleAsync(offeringId, Me, ct) ?? (IsStaff ? ClassQaRole.Staff : null);
+        await membership.RoleAsync(offeringId, Me, ct)
+        ?? (IsStaff && await membership.TitleAsync(offeringId, ct) is not null ? ClassQaRole.Staff : null);
 
     public async Task<IReadOnlyList<ClassQuestionView>> ViewsAsync(IReadOnlyList<ClassQuestion> questions, bool forStaff, CancellationToken ct)
     {
