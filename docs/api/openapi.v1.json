@@ -14086,7 +14086,7 @@
         "tags": [
           "Teacher Arena: bookings"
         ],
-        "summary": "Bookings for your classes, soonest first, optionally by status",
+        "summary": "Your 200 latest bookings by class time, latest first, optionally by status",
         "operationId": "ListTeacherBookings",
         "parameters": [
           {
@@ -15550,7 +15550,7 @@
         "tags": [
           "Teacher Arena: bookings"
         ],
-        "summary": "Your sessions from now, soonest first: group sessions and confirmed one-to-one classes, with their Meet links",
+        "summary": "Your sessions from the last 7 days on, soonest first: group sessions and booked one-to-one classes, with their Meet links",
         "operationId": "ListTaughtSessions",
         "responses": {
           "200": {

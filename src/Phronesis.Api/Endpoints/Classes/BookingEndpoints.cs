@@ -171,7 +171,7 @@ internal sealed class BookingEndpoints : IEndpointModule
         teaching.MapGet("/", async (BookingStatus? status, IQueryHandler<ListTeacherBookings, IReadOnlyList<ClassBookingView>> handler, CancellationToken ct) =>
                 (await handler.Handle(new ListTeacherBookings(status), ct)).ToOk())
             .WithName("ListTeacherBookings")
-            .WithSummary("Bookings for your classes, soonest first, optionally by status")
+            .WithSummary("Your 200 latest bookings by class time, latest first, optionally by status")
             .Produces<IReadOnlyList<ClassBookingView>>();
 
         teaching.MapPost("/{id:guid}/confirm", async (Guid id, ICommandHandler<ConfirmClassBooking, ClassBookingView> handler, CancellationToken ct) =>

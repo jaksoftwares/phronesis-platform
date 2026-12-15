@@ -88,6 +88,20 @@ public sealed class AttendanceTests(IdentityFactory factory) : IClassFixture<Ide
         b.Teacher.PostAsJsonAsync($"/api/v1/teacher/sessions/{b.Session}/attendance", new { marks = new[] { new { bookingId = b.Booking, attendance } } }, Ct);
 
     [Fact]
+    public async Task A_teacher_still_sees_last_weeks_sessions_to_mark_but_not_older_ones()
+    {
+        var recent = await ScheduledAsync(TimeSpan.FromDays(-3));
+        var old = await ScheduledAsync(TimeSpan.FromDays(-9));
+
+        var recentList = (await Ok(await recent.Teacher.GetAsync("/api/v1/teacher/sessions", Ct))).EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).ToList();
+        recentList.ShouldContain(recent.Session);
+        var oldList = (await Ok(await old.Teacher.GetAsync("/api/v1/teacher/sessions", Ct))).EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).ToList();
+        oldList.ShouldNotContain(old.Session);
+
+        (await MarkAsync(recent, "Present")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Learners_and_teachers_join_through_the_platform_in_the_window_and_each_join_is_recorded()
     {
         var early = await ScheduledAsync(TimeSpan.FromHours(2));

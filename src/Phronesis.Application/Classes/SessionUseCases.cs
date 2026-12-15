@@ -68,7 +68,7 @@ internal sealed class SetSessionMeetLinkHandler(
 // ---------------------------------------------------------------- teachers
 
 /// <summary>
-/// The teacher's sessions from now (including one under way), soonest first: group sessions, and one-to-one sessions
+/// The teacher's sessions from a week ago (attendance can still be marked) onwards, soonest first: group sessions, and one-to-one sessions
 /// once confirmed. This is where they add Meet links.
 /// </summary>
 public sealed record ListTaughtSessions : IQuery<IReadOnlyList<TaughtSessionView>>;
@@ -82,7 +82,8 @@ internal sealed class ListTaughtSessionsHandler(IClassSessionRepository sessions
     public async Task<Result<IReadOnlyList<TaughtSessionView>>> Handle(ListTaughtSessions query, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        var found = (await sessions.TeacherSessionsAsync(user.RequiredUserId, now, now + Ahead, cancellationToken))
+        // Sessions from the last week stay listed while their attendance can still be marked.
+        var found = (await sessions.TeacherSessionsAsync(user.RequiredUserId, now - ClassBooking.AttendanceWindow, now + Ahead, cancellationToken))
             .Where(s => s.Kind == ClassKind.Group || s.SeatsTaken > 0)
             .OrderBy(s => s.StartsAt)
             .ToList();

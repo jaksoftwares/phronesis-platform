@@ -28,7 +28,7 @@ internal sealed class SessionEndpoints : IEndpointModule
         teaching.MapGet("/", async (IQueryHandler<ListTaughtSessions, IReadOnlyList<TaughtSessionView>> handler, CancellationToken ct) =>
                 (await handler.Handle(new ListTaughtSessions(), ct)).ToOk())
             .WithName("ListTaughtSessions")
-            .WithSummary("Your sessions from now, soonest first: group sessions and confirmed one-to-one classes, with their Meet links")
+            .WithSummary("Your sessions from the last 7 days on, soonest first: group sessions and booked one-to-one classes, with their Meet links")
             .Produces<IReadOnlyList<TaughtSessionView>>();
 
         teaching.MapPut("/{id:guid}/meet-link", async (Guid id, SetSessionMeetLinkRequest body, ICommandHandler<SetSessionMeetLink, ClassSessionView> handler, CancellationToken ct) =>
