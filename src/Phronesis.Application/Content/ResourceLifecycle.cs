@@ -57,6 +57,11 @@ internal sealed class StartResourceVersionHandler(ResourceEditing editing, ICloc
         }
 
         var resource = found.Value;
+        if (!editing.Access.Leads(resource))
+        {
+            return ResourceErrors.NotLead;
+        }
+
         var started = resource.StartNewVersion(editing.Access.UserId, clock.UtcNow);
         return started.IsFailure
             ? started.Error
@@ -64,7 +69,7 @@ internal sealed class StartResourceVersionHandler(ResourceEditing editing, ICloc
     }
 }
 
-/// <summary>A message in the review conversation, from the author, content staff or a reviewer.</summary>
+/// <summary>A message in the review conversation, from the author, a co-author, content staff or a reviewer.</summary>
 [Audited("content.comment")]
 public sealed record CommentOnResource(Guid Id, string Body, Guid? ReplyTo) : ICommand<ResourceDetail>;
 
@@ -75,7 +80,7 @@ internal sealed class CommentOnResourceHandler(ResourceEditing editing, IClock c
         var access = editing.Access;
         var resource = await editing.Repository.FindAsync(command.Id, ct);
         var reviewer = access.IsReviewer && resource?.Versions.Any(v => v.SubmittedAt is not null) == true;
-        if (resource is null || !(access.IsStaff || reviewer || resource.AuthorUserId == access.UserId))
+        if (resource is null || !(access.IsStaff || reviewer || resource.IsWorkedOnBy(access.UserId)))
         {
             return ContentErrors.NotFound;
         }

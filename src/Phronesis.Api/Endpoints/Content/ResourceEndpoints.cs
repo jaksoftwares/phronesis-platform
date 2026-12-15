@@ -40,6 +40,9 @@ public sealed record MarkingSchemeRequest(Guid? MarkingSchemeId);
 /// <param name="ReplyTo">The comment this answers, if any.</param>
 public sealed record CommentRequest(string Body, Guid? ReplyTo);
 
+/// <param name="Email">The email the teacher signs in with.</param>
+public sealed record AddCoAuthorRequest(string Email);
+
 /// <param name="PublishAt">When to publish; leave it out to publish now.</param>
 public sealed record PublishResourceRequest(DateTimeOffset? PublishAt);
 
@@ -442,6 +445,30 @@ internal sealed class ResourceEndpoints : IEndpointModule
             .WithSummary("Add to the review conversation")
             .Produces<ResourceDetail>()
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:guid}/co-authors", async (Guid id, AddCoAuthorRequest body, ICommandHandler<AddResourceCoAuthor, ResourceDetail> handler, CancellationToken ct) =>
+                (await handler.Handle(new AddResourceCoAuthor(id, body.Email), ct)).ToOk())
+            .WithName($"Add{prefix}ResourceCoAuthor")
+            .WithSummary("Invite an active teacher, by the email they sign in with, to co-author the resource (lead author only)")
+            .Produces<ResourceDetail>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapDelete("/{id:guid}/co-authors/{userId:guid}", async (Guid id, Guid userId, ICommandHandler<RemoveResourceCoAuthor, Unit> handler, CancellationToken ct) =>
+                (await handler.Handle(new RemoveResourceCoAuthor(id, userId), ct)).ToNoContent())
+            .WithName($"Remove{prefix}ResourceCoAuthor")
+            .WithSummary("Remove a co-author (lead author), or leave as a co-author; their contributions stay attributed")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/{id:guid}/contributions", async (Guid id, IQueryHandler<ListResourceContributions, IReadOnlyList<ResourceContributionView>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListResourceContributions(id), ct)).ToOk())
+            .WithName($"List{prefix}ResourceContributions")
+            .WithSummary("Who on the resource's team changed what, newest first")
+            .Produces<IReadOnlyList<ResourceContributionView>>()
             .ProducesProblem(StatusCodes.Status404NotFound);
     }
 }

@@ -165,6 +165,7 @@ public sealed record LibraryResource(
     string Title,
     string? Description,
     ResourceAuthor Author,
+    IReadOnlyList<ResourceAuthor> CoAuthors,
     ResourceClassification Classification,
     int Version,
     DateTimeOffset PublishedAt,
@@ -180,7 +181,7 @@ public sealed record LibraryAssessment(
 
 /// <summary>The live version of a published resource, as stored.</summary>
 public sealed record PublishedResource(
-    Guid Id, string Reference, ResourceType Type, string Title, string? Description, ResourceAuthor Author, ResourceClassification Classification,
+    Guid Id, string Reference, ResourceType Type, string Title, string? Description, ResourceAuthor Author, IReadOnlyList<ResourceAuthor> CoAuthors, ResourceClassification Classification,
     int Version, DateTimeOffset PublishedAt, AccessLevel Access, int? PreviewPages, int? PreviewSeconds, ExamDetails? Exam, bool HasMarkingScheme);
 // PreviewSeconds: the live version's ready preview clip length, for premium videos.
 
@@ -215,7 +216,7 @@ internal sealed class GetLibraryResourceHandler(IResourceReader reader, Resource
         }
 
         return new LibraryResource(
-            published.Id, published.Reference, published.Type, published.Title, published.Description, published.Author,
+            published.Id, published.Reference, published.Type, published.Title, published.Description, published.Author, published.CoAuthors,
             published.Classification, published.Version, published.PublishedAt, published.Exam, published.HasMarkingScheme, decision, assessment);
     }
 }

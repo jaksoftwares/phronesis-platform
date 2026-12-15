@@ -172,7 +172,7 @@ internal sealed class IssueResourceFileLinkHandler(IResourceRepository repositor
     {
         var resource = await repository.FindAsync(command.Id, ct);
         var reviewer = access.IsReviewer && resource?.Versions.Any(v => v.SubmittedAt is not null) == true;
-        if (resource is null || !(access.IsStaff || reviewer || resource.AuthorUserId == access.UserId))
+        if (resource is null || !(access.IsStaff || reviewer || resource.IsWorkedOnBy(access.UserId)))
         {
             return ContentErrors.NotFound;
         }

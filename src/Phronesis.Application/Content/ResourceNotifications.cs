@@ -17,13 +17,29 @@ public interface IContentEmails
 }
 
 /// <summary>
-/// After commit (P5.6): tells a resource's author when a reviewer decides on it and when it goes live. Learners
+/// After commit (P5.6): tells a resource's author and co-authors when a reviewer decides on it and when it goes live. Learners
 /// hear about new resources through announcements and notifications (Phase 9); the library reads live data, so
 /// there is nothing else to bring up to date when a resource is published.
 /// </summary>
 internal sealed class TellAuthorAboutResource(IResourceRepository resources, IIdentityRepository identity, IAccessGrantsReader grants, IContentEmails emails, INotifier notifier)
-    : IDomainEventHandler<ResourceReviewDecided>, IDomainEventHandler<ResourcePublished>
+    : IDomainEventHandler<ResourceReviewDecided>, IDomainEventHandler<ResourcePublished>, IDomainEventHandler<ResourceCoAuthorAdded>
 {
+    public async Task Handle(ResourceCoAuthorAdded domainEvent, CancellationToken cancellationToken)
+    {
+        var resource = await resources.FindAsync(domainEvent.ResourceId, cancellationToken);
+        var inviter = await identity.FindUserAsync(domainEvent.AddedBy, cancellationToken);
+        if (resource is null || !resource.IsCoAuthor(domainEvent.UserId))
+        {
+            return;
+        }
+
+        var who = inviter?.DisplayName ?? "The lead author";
+        await SendToAsync(
+            domainEvent, "content.co_author_added", domainEvent.UserId, resource, $"You're a co-author of {resource.Title}",
+            $"{who} added you as a co-author of “{resource.Title}” ({resource.Reference}). You can edit its draft and join the review conversation; the lead author sends it for review.",
+            null, cancellationToken);
+    }
+
     public async Task Handle(ResourceReviewDecided domainEvent, CancellationToken cancellationToken)
     {
         var resource = await resources.FindAsync(domainEvent.ResourceId, cancellationToken);
@@ -62,8 +78,7 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
     {
         var resource = await resources.FindAsync(domainEvent.ResourceId, cancellationToken);
 
-        // Authors who publish their own resource don't need telling.
-        if (resource is null || domainEvent.PublishedBy == resource.AuthorUserId)
+        if (resource is null)
         {
             return;
         }
@@ -71,12 +86,22 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
         var message = domainEvent.Version > 1
             ? $"Version {domainEvent.Version} of “{resource.Title}” ({resource.Reference}) is now live in the Phronesis library, replacing the earlier version."
             : $"“{resource.Title}” ({resource.Reference}) is now live in the Phronesis library. Thank you for your work.";
-        await SendAsync(domainEvent, "content.published", resource, $"Published: {resource.Title}", message, null, cancellationToken);
+        // Whoever published it doesn't need telling.
+        await SendAsync(domainEvent, "content.published", resource, $"Published: {resource.Title}", message, null, cancellationToken, skip: domainEvent.PublishedBy);
     }
 
-    private async Task SendAsync(IDomainEvent cause, string eventName, Resource resource, string subject, string message, string? note, CancellationToken cancellationToken)
+    /// <summary>Tells the lead author and every co-author.</summary>
+    private async Task SendAsync(IDomainEvent cause, string eventName, Resource resource, string subject, string message, string? note, CancellationToken cancellationToken, Guid? skip = null)
     {
-        var author = await identity.FindUserAsync(resource.AuthorUserId, cancellationToken);
+        foreach (var userId in resource.CoAuthors.Select(c => c.UserId).Prepend(resource.AuthorUserId).Where(u => u != skip))
+        {
+            await SendToAsync(cause, eventName, userId, resource, subject, message, note, cancellationToken);
+        }
+    }
+
+    private async Task SendToAsync(IDomainEvent cause, string eventName, Guid userId, Resource resource, string subject, string message, string? note, CancellationToken cancellationToken)
+    {
+        var author = await identity.FindUserAsync(userId, cancellationToken);
         if (author is null)
         {
             return;

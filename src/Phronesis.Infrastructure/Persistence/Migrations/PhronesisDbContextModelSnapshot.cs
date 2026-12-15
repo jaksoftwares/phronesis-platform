@@ -3053,6 +3053,41 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("resources", "content");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Content.ResourceCoAuthor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at");
+
+                    b.Property<Guid>("AddedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_by");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resource_co_authors");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_resource_co_authors_user_id");
+
+                    b.HasIndex("ResourceId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_resource_co_authors_resource_id_user_id");
+
+                    b.ToTable("resource_co_authors", "content");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Content.ResourceComment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3098,6 +3133,43 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_resource_comments_resource_id_created_at");
 
                     b.ToTable("resource_comments", "content");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Content.ResourceContribution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("action");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resource_contributions");
+
+                    b.HasIndex("ResourceId", "At")
+                        .HasDatabaseName("ix_resource_contributions_resource_id_at");
+
+                    b.ToTable("resource_contributions", "content");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Content.ResourceFileAccess", b =>
@@ -5521,6 +5593,16 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_resources_resources_marking_scheme_id");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Content.ResourceCoAuthor", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Content.Resource", null)
+                        .WithMany("CoAuthors")
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_resource_co_authors_resource_resource_id");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Content.ResourceComment", b =>
                 {
                     b.HasOne("Phronesis.Domain.Content.Resource", null)
@@ -5529,6 +5611,16 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_resource_comments_resource_resource_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Content.ResourceContribution", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Content.Resource", null)
+                        .WithMany()
+                        .HasForeignKey("ResourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_resource_contributions_resources_resource_id");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Content.ResourceVersion", b =>
@@ -5971,6 +6063,8 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Phronesis.Domain.Content.Resource", b =>
                 {
+                    b.Navigation("CoAuthors");
+
                     b.Navigation("Comments");
 
                     b.Navigation("Versions");

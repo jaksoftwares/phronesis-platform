@@ -108,7 +108,7 @@ internal sealed class RefreshResourceVideosHandler(ResourceEditing editing, IVid
     public async Task<Result<ResourceDetail>> Handle(RefreshResourceVideos command, CancellationToken ct)
     {
         var resource = await editing.Repository.FindAsync(command.Id, ct);
-        if (resource is null || !(editing.Access.IsStaff || resource.AuthorUserId == editing.Access.UserId))
+        if (resource is null || !(editing.Access.IsStaff || resource.IsWorkedOnBy(editing.Access.UserId)))
         {
             return ContentErrors.NotFound;
         }

@@ -1367,7 +1367,9 @@ public static class ResourceErrors
 {
     public static readonly Error NotEditable = Error.Conflict("content.not_editable", "Only a draft, or a version sent back for changes, can be changed.");
 
-    public static readonly Error NotAuthor = Error.Conflict("content.not_author", "Only the resource's author can send it for review.");
+    public static readonly Error NotAuthor = Error.Conflict("content.not_author", "Only the resource's lead author can send it for review.");
+
+    public static readonly Error NotLead = Error.Conflict("content.not_lead", "Only the resource's lead author can do that.");
 
     public static readonly Error OwnResource = Error.Conflict("content.own_resource", "You can't review your own resource. Another reviewer must take it.");
 

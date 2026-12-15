@@ -275,7 +275,7 @@ internal sealed class GetResourceAssessmentHandler(IResourceRepository resources
     {
         var resource = await resources.FindAsync(query.ResourceId, cancellationToken);
         var reviewer = access.IsReviewer && resource?.Versions.Any(v => v.SubmittedAt is not null) == true;
-        if (resource?.AssessmentId is not { } assessmentId || !(access.IsStaff || reviewer || resource.AuthorUserId == access.UserId))
+        if (resource?.AssessmentId is not { } assessmentId || !(access.IsStaff || reviewer || resource.IsWorkedOnBy(access.UserId)))
         {
             return AssessmentErrors.NotFound;
         }

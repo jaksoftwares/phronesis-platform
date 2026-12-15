@@ -15,6 +15,9 @@ public interface IResourceRepository
     /// <summary>Records someone opening a resource's file.</summary>
     void Add(ResourceFileAccess access);
 
+    /// <summary>Records a change made by someone working on the resource.</summary>
+    void Add(ResourceContribution contribution);
+
     Task<Resource?> FindAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>Resources with a video still uploading or processing at the video service.</summary>
@@ -52,6 +55,9 @@ public interface IResourceReader
     Task<PublishedResource?> GetPublishedAsync(Guid id, CancellationToken cancellationToken);
 
     Task<PagedResult<ResourceSummary>> ListAsync(ResourceFilter filter, PageRequest page, CancellationToken cancellationToken);
+
+    /// <summary>The resource's contribution history, newest first.</summary>
+    Task<IReadOnlyList<ResourceContributionView>> ContributionsAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>Versions waiting for a reviewer (oldest first) and versions in review; or only the given reviewer's.</summary>
     Task<PagedResult<ReviewQueueItem>> ReviewQueueAsync(Guid? reviewerUserId, PageRequest page, CancellationToken cancellationToken);
@@ -125,15 +131,19 @@ public sealed record ResourceDetail(
     int? PublishedVersion,
     IReadOnlyList<ResourceVersionView> Versions,
     IReadOnlyList<ResourceCommentView> Comments,
+    IReadOnlyList<ResourceCoAuthorView> CoAuthors,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     Guid? AssessmentId = null);
+
+/// <summary>A teacher working on the resource alongside its lead author.</summary>
+public sealed record ResourceCoAuthorView(Guid Id, string Name, DateTimeOffset AddedAt);
 
 public sealed record ResourceSummary(
     Guid Id, string Reference, ResourceType Type, string Title, ResourceStatus Status, ResourceAuthor Author,
     IReadOnlyList<int> Grades, IReadOnlyList<string> SubjectCodes, DateTimeOffset UpdatedAt);
 
-/// <param name="AuthorUserId">Only this author's resources (a teacher's own list).</param>
+/// <param name="AuthorUserId">Only resources this teacher leads or co-authors (a teacher's own list).</param>
 /// <param name="Search">Words in the title or the reference.</param>
 public sealed record ResourceFilter(Guid? AuthorUserId, ResourceStatus? Status, ResourceType? Type, int? Grade, string? SubjectCode, string? Search);
 
@@ -178,7 +188,7 @@ internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teache
     public async Task<Result<Resource>> EditableAsync(IResourceRepository repository, Guid id, CancellationToken ct)
     {
         var resource = await repository.FindAsync(id, ct);
-        if (resource is null || (!IsStaff && resource.AuthorUserId != user.RequiredUserId))
+        if (resource is null || (!IsStaff && !resource.IsWorkedOnBy(user.RequiredUserId)))
         {
             return ContentErrors.NotFound;
         }
@@ -195,7 +205,11 @@ internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teache
         return resource;
     }
 
-    public bool CanSee(ResourceDetail detail) => IsStaff || detail.Author.Id == user.RequiredUserId;
+    public bool CanSee(ResourceDetail detail) =>
+        IsStaff || detail.Author.Id == user.RequiredUserId || detail.CoAuthors.Any(c => c.Id == user.RequiredUserId);
+
+    /// <summary>Steps only the lead author (or content staff) takes: sending for review, new versions, withdrawing, inviting co-authors.</summary>
+    public bool Leads(Resource resource) => IsStaff || resource.AuthorUserId == user.RequiredUserId;
 
     /// <summary>Reviewers see resources that have been sent for review at least once; never someone's unsent draft.</summary>
     public bool CanReview(ResourceDetail detail) => IsReviewer && detail.Versions.Any(v => v.SubmittedAt is not null);

@@ -6,8 +6,8 @@ using Phronesis.Domain.Content;
 
 namespace Phronesis.Application.Content;
 
-/// <summary>Shared steps: record the audit entry and answer with the saved resource.</summary>
-internal sealed class ResourceEditing(IResourceRepository repository, IResourceReader reader, ContentAccess access, IAuditTrail audit, IUnitOfWork unitOfWork)
+/// <summary>Shared steps: record the audit entry and the contribution, and answer with the saved resource.</summary>
+internal sealed class ResourceEditing(IResourceRepository repository, IResourceReader reader, ContentAccess access, IAuditTrail audit, IUnitOfWork unitOfWork, IClock clock)
 {
     public IResourceRepository Repository => repository;
 
@@ -16,6 +16,12 @@ internal sealed class ResourceEditing(IResourceRepository repository, IResourceR
     public async Task<Result<ResourceDetail>> SavedAsync(string action, Resource resource, object? before, object? after, CancellationToken ct)
     {
         audit.Record(action, "Resource", resource.Id.ToString(), before, after);
+        if (resource.IsWorkedOnBy(access.UserId))
+        {
+            // Attribution: who on the resource's team changed what, kept after co-authors leave.
+            repository.Add(ResourceContribution.Record(resource.Id, access.UserId, action, resource.Working.Number, clock.UtcNow));
+        }
+
         await unitOfWork.FlushAsync(ct);
         return await reader.GetAsync(resource.Id, ct) is { } detail ? detail : ContentErrors.NotFound;
     }
@@ -168,6 +174,11 @@ internal sealed class ArchiveResourceHandler(ResourceEditing editing, IClock clo
         }
 
         var resource = found.Value;
+        if (!editing.Access.Leads(resource))
+        {
+            return ResourceErrors.NotLead;
+        }
+
         if (!editing.Access.IsStaff && resource.PublishedVersion is not null)
         {
             return ResourceErrors.WrongState("is published; ask a content manager to withdraw it");

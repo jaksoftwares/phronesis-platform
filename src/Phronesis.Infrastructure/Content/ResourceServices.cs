@@ -19,8 +19,10 @@ internal sealed class EfResourceRepository(PhronesisDbContext db) : IResourceRep
 
     public void Add(ResourceFileAccess access) => db.Add(access);
 
+    public void Add(ResourceContribution contribution) => db.Add(contribution);
+
     public Task<Resource?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Set<Resource>().Include(r => r.Versions).Include(r => r.Comments).AsSplitQuery().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        db.Set<Resource>().Include(r => r.Versions).Include(r => r.Comments).Include(r => r.CoAuthors).AsSplitQuery().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<Resource>> WithVideosInProgressAsync(CancellationToken cancellationToken)
     {
@@ -80,7 +82,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
 {
     public async Task<ResourceDetail?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
-        var resource = await db.Set<Resource>().AsNoTracking().Include(r => r.Versions).Include(r => r.Comments).AsSplitQuery()
+        var resource = await db.Set<Resource>().AsNoTracking().Include(r => r.Versions).Include(r => r.Comments).Include(r => r.CoAuthors).AsSplitQuery()
             .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
         if (resource is null)
         {
@@ -88,7 +90,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
         }
 
         var people = resource.Versions.Where(v => v.ReviewerUserId is not null).Select(v => v.ReviewerUserId!.Value)
-            .Concat(resource.Comments.Select(c => c.AuthorUserId)).Append(resource.AuthorUserId).Distinct().ToList();
+            .Concat(resource.Comments.Select(c => c.AuthorUserId)).Concat(resource.CoAuthors.Select(c => c.UserId)).Append(resource.AuthorUserId).Distinct().ToList();
         var names = await AuthorNamesAsync(people, cancellationToken);
         ResourcePerson Person(Guid userId) => new(userId, names.GetValueOrDefault(userId, string.Empty));
         var classification = await ClassificationAsync(resource.Grades, resource.SubjectCodes, resource.TopicIds, resource.ObjectiveIds, resource.Tags, cancellationToken);
@@ -121,6 +123,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
                 v.AssessmentVersion)).ToList(),
             resource.Comments.OrderBy(c => c.CreatedAt).Select(c => new ResourceCommentView(
                 c.Id, c.VersionNumber, Person(c.AuthorUserId), c.Kind, c.Body, c.ReplyToId, c.CreatedAt)).ToList(),
+            resource.CoAuthors.OrderBy(c => c.AddedAt).Select(c => new ResourceCoAuthorView(c.UserId, names.GetValueOrDefault(c.UserId, string.Empty), c.AddedAt)).ToList(),
             resource.CreatedAt,
             resource.UpdatedAt,
             resource.AssessmentId);
@@ -128,7 +131,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
 
     public async Task<PublishedResource?> GetPublishedAsync(Guid id, CancellationToken cancellationToken)
     {
-        var resource = await db.Set<Resource>().AsNoTracking().Include(r => r.Versions)
+        var resource = await db.Set<Resource>().AsNoTracking().Include(r => r.Versions).Include(r => r.CoAuthors).AsSplitQuery()
             .SingleOrDefaultAsync(r => r.Id == id && r.PublishedVersion != null && r.Status != ResourceStatus.Archived, cancellationToken);
         if (resource is null)
         {
@@ -136,11 +139,12 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
         }
 
         var live = resource.Versions.Single(v => v.Number == resource.PublishedVersion);
-        var names = await AuthorNamesAsync([resource.AuthorUserId], cancellationToken);
+        var names = await AuthorNamesAsync([resource.AuthorUserId, .. resource.CoAuthors.Select(c => c.UserId)], cancellationToken);
         var classification = await ClassificationAsync(live.Grades, live.SubjectCodes, live.TopicIds, live.ObjectiveIds, live.Tags, cancellationToken);
         return new PublishedResource(
             resource.Id, resource.Reference, live.Type ?? resource.Type, live.Title ?? resource.Title, live.Description,
             new ResourceAuthor(resource.AuthorUserId, names.GetValueOrDefault(resource.AuthorUserId, string.Empty)),
+            resource.CoAuthors.OrderBy(c => c.AddedAt).Select(c => new ResourceAuthor(c.UserId, names.GetValueOrDefault(c.UserId, string.Empty))).ToList(),
             classification, live.Number, live.PublishedAt!.Value, resource.Access, resource.PreviewPages, live.PreviewClipSeconds,
             resource.Exam, resource.MarkingSchemeId is not null);
     }
@@ -155,7 +159,7 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
         var query = db.Set<Resource>().AsNoTracking();
         if (filter.AuthorUserId is { } author)
         {
-            query = query.Where(r => r.AuthorUserId == author);
+            query = query.Where(r => r.AuthorUserId == author || r.CoAuthors.Any(c => c.UserId == author));
         }
 
         if (filter.Status is { } status)
@@ -237,6 +241,14 @@ internal sealed class EfResourceReader(PhronesisDbContext db, ICurriculumCatalog
         return int.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
     }
 
+    public async Task<IReadOnlyList<ResourceContributionView>> ContributionsAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var rows = await db.Set<ResourceContribution>().AsNoTracking().Where(c => c.ResourceId == id)
+            .OrderByDescending(c => c.At).ThenByDescending(c => c.Id).Take(500).ToListAsync(cancellationToken);
+        var names = await AuthorNamesAsync(rows.Select(r => r.UserId).Distinct().ToList(), cancellationToken);
+        return rows.Select(r => new ResourceContributionView(new ResourcePerson(r.UserId, names.GetValueOrDefault(r.UserId, string.Empty)), r.Action, r.Version, r.At)).ToList();
+    }
+
     private static string EscapeLike(string text) => text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }
 
@@ -280,6 +292,31 @@ internal sealed class ResourceConfiguration : IEntityTypeConfiguration<Resource>
         builder.Navigation(r => r.Versions).HasField("_versions").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(r => r.Comments).WithOne().HasForeignKey(c => c.ResourceId).OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(r => r.Comments).HasField("_comments").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(r => r.CoAuthors).WithOne().HasForeignKey(c => c.ResourceId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(r => r.CoAuthors).HasField("_coAuthors").UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+internal sealed class ResourceCoAuthorConfiguration : IEntityTypeConfiguration<ResourceCoAuthor>
+{
+    public void Configure(EntityTypeBuilder<ResourceCoAuthor> builder)
+    {
+        builder.ToTable("resource_co_authors", Schemas.Content);
+        builder.HasKey(c => c.Id);
+        builder.HasIndex(c => new { c.ResourceId, c.UserId }).IsUnique();
+        builder.HasIndex(c => c.UserId);
+    }
+}
+
+internal sealed class ResourceContributionConfiguration : IEntityTypeConfiguration<ResourceContribution>
+{
+    public void Configure(EntityTypeBuilder<ResourceContribution> builder)
+    {
+        builder.ToTable("resource_contributions", Schemas.Content);
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Action).HasMaxLength(ResourceContribution.MaxActionLength);
+        builder.HasIndex(c => new { c.ResourceId, c.At });
+        builder.HasOne<Resource>().WithMany().HasForeignKey(c => c.ResourceId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

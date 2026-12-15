@@ -8509,6 +8509,177 @@
         }
       }
     },
+    "/api/v1/me/resources/{id}/co-authors": {
+      "post": {
+        "tags": [
+          "Teacher Arena: my resources"
+        ],
+        "summary": "Invite an active teacher, by the email they sign in with, to co-author the resource (lead author only)",
+        "operationId": "AddMyResourceCoAuthor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCoAuthorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/resources/{id}/co-authors/{userId}": {
+      "delete": {
+        "tags": [
+          "Teacher Arena: my resources"
+        ],
+        "summary": "Remove a co-author (lead author), or leave as a co-author; their contributions stay attributed",
+        "operationId": "RemoveMyResourceCoAuthor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/resources/{id}/contributions": {
+      "get": {
+        "tags": [
+          "Teacher Arena: my resources"
+        ],
+        "summary": "Who on the resource's team changed what, newest first",
+        "operationId": "ListMyResourceContributions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResourceContributionView"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/resources": {
       "get": {
         "tags": [
@@ -9387,6 +9558,177 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/resources/{id}/co-authors": {
+      "post": {
+        "tags": [
+          "Staff Console: resources"
+        ],
+        "summary": "Invite an active teacher, by the email they sign in with, to co-author the resource (lead author only)",
+        "operationId": "AddResourceCoAuthor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCoAuthorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/resources/{id}/co-authors/{userId}": {
+      "delete": {
+        "tags": [
+          "Staff Console: resources"
+        ],
+        "summary": "Remove a co-author (lead author), or leave as a co-author; their contributions stay attributed",
+        "operationId": "RemoveResourceCoAuthor",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/resources/{id}/contributions": {
+      "get": {
+        "tags": [
+          "Staff Console: resources"
+        ],
+        "summary": "Who on the resource's team changed what, newest first",
+        "operationId": "ListResourceContributions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResourceContributionView"
+                  }
                 }
               }
             }
@@ -20354,6 +20696,17 @@
           }
         }
       },
+      "AddCoAuthorRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        }
+      },
       "AddToCartRequest": {
         "required": [
           "productIds"
@@ -25726,6 +26079,7 @@
           "title",
           "description",
           "author",
+          "coAuthors",
           "classification",
           "version",
           "publishedAt",
@@ -25756,6 +26110,12 @@
           },
           "author": {
             "$ref": "#/components/schemas/ResourceAuthor"
+          },
+          "coAuthors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceAuthor"
+            }
           },
           "classification": {
             "$ref": "#/components/schemas/ResourceClassification"
@@ -29343,6 +29703,27 @@
           }
         }
       },
+      "ResourceCoAuthorView": {
+        "required": [
+          "id",
+          "name",
+          "addedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ResourceCommentView": {
         "required": [
           "id",
@@ -29389,6 +29770,35 @@
           }
         }
       },
+      "ResourceContributionView": {
+        "required": [
+          "person",
+          "action",
+          "version",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/ResourcePerson"
+          },
+          "action": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ResourceDetail": {
         "required": [
           "id",
@@ -29408,6 +29818,7 @@
           "publishedVersion",
           "versions",
           "comments",
+          "coAuthors",
           "createdAt",
           "updatedAt"
         ],
@@ -29503,6 +29914,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ResourceCommentView"
+            }
+          },
+          "coAuthors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceCoAuthorView"
             }
           },
           "createdAt": {

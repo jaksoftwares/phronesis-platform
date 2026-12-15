@@ -98,10 +98,11 @@ The interview's Google Meet link is sent only by email, never in the inbox.
 
 | Event                              | Recipients                                   | Opens                          |
 | ---------------------------------- | -------------------------------------------- | ------------------------------ |
-| `content.review_changesrequested`  | Author                                       | Their resource (Arena or Staff) |
-| `content.review_rejected`          | Author                                       | Their resource                 |
-| `content.review_approved`          | Author                                       | Their resource                 |
-| `content.published`                | Author, when someone else published it       | Their resource                 |
+| `content.review_changesrequested`  | Lead author and co-authors                   | Their resource (Arena or Staff) |
+| `content.review_rejected`          | Lead author and co-authors                   | Their resource                 |
+| `content.review_approved`          | Lead author and co-authors                   | Their resource                 |
+| `content.published`                | Lead author and co-authors, except whoever published it | Their resource      |
+| `content.co_author_added`          | The teacher added as co-author (P9.4)        | The resource                   |
 
 ### Announcements (topic: Announcements)
 
