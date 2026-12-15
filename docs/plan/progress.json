@@ -1,11 +1,11 @@
 {
-  "overallPercent": 81.2,
+  "overallPercent": 82.6,
   "totalWeeks": 44,
   "totals": {
-    "done": 130,
+    "done": 131,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 22
+    "todo": 21
   },
   "currentPhase": 0,
   "phases": [
@@ -849,15 +849,15 @@
       "title": "Communication, support & collaboration",
       "weeks": 3,
       "counts": {
-        "done": 4,
+        "done": 5,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 1
+        "todo": 0
       },
       "total": 5,
-      "percent": 80,
+      "percent": 100,
       "exited": false,
-      "state": "In progress",
+      "state": "Awaiting exit review",
       "items": [
         {
           "id": "P9.1",
@@ -882,7 +882,7 @@
         {
           "id": "P9.5",
           "title": "Frontend: notification bell and centre, preferences; Support (all users) and Staff Console → Support queue; collaboration views in Teacher Arena.",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },
