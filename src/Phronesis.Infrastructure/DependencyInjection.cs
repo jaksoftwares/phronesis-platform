@@ -92,6 +92,9 @@ public static class DependencyInjection
         services.AddScoped<Application.Notifications.INotificationRepository, Notifications.EfNotificationRepository>();
         services.AddScoped<Application.Notifications.INotifier, Notifications.Notifier>();
         services.AddScoped<Notifications.DigestSender>();
+        services.AddScoped<Application.Notifications.IAnnouncementRepository, Notifications.EfAnnouncementRepository>();
+        services.AddScoped<Application.Notifications.IAnnouncementAudience, Notifications.EfAnnouncementAudience>();
+        services.AddScoped<Application.Notifications.IAnnouncementEmails, Notifications.RazorAnnouncementEmails>();
         services.AddSingleton<Application.Notifications.ISmsSender, Notifications.DisabledSmsSender>();
         services.AddScoped<Application.Commerce.IOrderRepository, Commerce.EfOrderRepository>();
         services.AddScoped<Application.Commerce.IOrderReader, Commerce.EfOrderReader>();

@@ -1,0 +1,19 @@
+@* An announcement from Phronesis to the people in its audience (P9.2). *@
+<EmailLayout Title="@Title" Preview="@Preview">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <div style="margin:0 0 16px;white-space:pre-line;">@Body</div>
+    <EmailButton Href="@Link">Open in Phronesis</EmailButton>
+    <p style="@EmailLayout.Paragraph">You can choose how announcements reach you by email in your notification settings.</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string? Name { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Body { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+
+    private string Preview => Body.Length <= 120 ? Body : Body[..119] + "…";
+}

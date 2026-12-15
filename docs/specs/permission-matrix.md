@@ -28,6 +28,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | | |
+| `announcements.manage` | Write announcements for learners, guardians, teachers or staff, narrowed by grade or class; publish them now or schedule them, withdraw them, and see how many have read each one. | ✓ | ✓ | | | | | | | | | |
 | `assessments.grade` | Grade written answers (D-032): see each answer with its question and grading guide, without the learner's name, and give marks and feedback. | ✓ | | | ✓ | | | | | | | |
 | `classes.manage` | Set up classes: create one-to-one and group classes, assign approved teachers, publish, unpublish and archive any class. | ✓ | ✓ | | | | | | | | | |
 | `content.contribute` | Write learning resources and questions as a teacher: create drafts, describe and classify them. Open once your onboarding is complete (teacher agreement accepted, onboarding fee paid); Phronesis reviews everything before it is published. | | | | | | | | ✓ | | | |

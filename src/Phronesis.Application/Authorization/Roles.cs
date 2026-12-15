@@ -39,6 +39,7 @@ public static class Roles
         RoleKind.Staff,
         MaxHolders: null,
         [
+            Authorization.Permissions.Announcements.Manage,
             Authorization.Permissions.Classes.Manage,
             Authorization.Permissions.Learners.AssignTeachers,
             Authorization.Permissions.Learners.ViewProgress,

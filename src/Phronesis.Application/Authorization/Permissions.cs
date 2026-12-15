@@ -168,6 +168,12 @@ public static class Permissions
         public const string Manage = "curriculum.manage";
     }
 
+    public static class Announcements
+    {
+        [Description("Write announcements for learners, guardians, teachers or staff, narrowed by grade or class; publish them now or schedule them, withdraw them, and see how many have read each one.")]
+        public const string Manage = "announcements.manage";
+    }
+
     public static class Content
     {
         [Description("Write learning resources and questions as a teacher: create drafts, describe and classify them. Open once your onboarding is complete (teacher agreement accepted, onboarding fee paid); Phronesis reviews everything before it is published.")]

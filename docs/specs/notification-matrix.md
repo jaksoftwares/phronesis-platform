@@ -103,6 +103,18 @@ The interview's Google Meet link is sent only by email, never in the inbox.
 | `content.review_approved`          | Author                                       | Their resource                 |
 | `content.published`                | Author, when someone else published it       | Their resource                 |
 
+### Announcements (topic: Announcements)
+
+| Event                     | Recipients                                                                 | Opens              |
+| ------------------------- | -------------------------------------------------------------------------- | ------------------ |
+| `announcements.published` | Its audience when it is published (scheduled ones when their time comes)   | The announcement   |
+
+The audience is worked out once, at publishing, and recorded so reading can be tracked: people who join later don't
+receive it. Groups are learners, guardians, teachers and staff (anyone with a staff role); grades narrow learners (their
+grade), guardians (an actively linked learner's grade) and teachers (grades they are approved to teach); a class narrows
+to learners with a confirmed or scheduled place in it, the guardians who booked those places and its teacher. Only active
+accounts receive it. Opening the announcement also marks its notice read.
+
 ## Email only (not in the inbox)
 
 These go to an email address rather than to a signed-in person, or carry a secret link, so they are never inbox

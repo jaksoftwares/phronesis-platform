@@ -60,6 +60,9 @@ public interface INotificationRepository
     /// <summary>Marks every unread notification read in one statement.</summary>
     Task MarkAllReadAsync(Guid userId, DateTimeOffset at, CancellationToken cancellationToken);
 
+    /// <summary>Marks the person's unread notifications that open <paramref name="path"/> read, in one statement.</summary>
+    Task MarkReadAtPathAsync(Guid userId, string path, DateTimeOffset at, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<NotificationPreference>> PreferencesAsync(Guid userId, CancellationToken cancellationToken);
 
     void Add(NotificationPreference preference);

@@ -1,11 +1,11 @@
 {
-  "overallPercent": 77.1,
+  "overallPercent": 78.5,
   "totalWeeks": 44,
   "totals": {
-    "done": 127,
+    "done": 128,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 25
+    "todo": 24
   },
   "currentPhase": 0,
   "phases": [
@@ -849,13 +849,13 @@
       "title": "Communication, support & collaboration",
       "weeks": 3,
       "counts": {
-        "done": 1,
+        "done": 2,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 4
+        "todo": 3
       },
       "total": 5,
-      "percent": 20,
+      "percent": 40,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -867,7 +867,7 @@
         {
           "id": "P9.2",
           "title": "Announcements: targeted by role, grade, class; scheduled; read tracking.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P9.3",

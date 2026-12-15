@@ -70,6 +70,10 @@ internal sealed class EfNotificationRepository(PhronesisDbContext db) : INotific
         db.Set<Notification>().Where(n => n.UserId == userId && n.ReadAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, at), cancellationToken);
 
+    public Task MarkReadAtPathAsync(Guid userId, string path, DateTimeOffset at, CancellationToken cancellationToken) =>
+        db.Set<Notification>().Where(n => n.UserId == userId && n.ReadAt == null && n.Path == path)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, at), cancellationToken);
+
     public async Task<IReadOnlyList<NotificationPreference>> PreferencesAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.Set<NotificationPreference>().Where(p => p.UserId == userId).ToListAsync(cancellationToken);
 
