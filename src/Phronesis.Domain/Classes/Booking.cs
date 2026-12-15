@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Phronesis.Domain.Common;
 
 namespace Phronesis.Domain.Classes;
@@ -6,6 +7,57 @@ public enum ClassSessionStatus
 {
     Open,
     Cancelled,
+}
+
+/// <summary>The reminders sent before a session, in order (P8.5). A session remembers the latest one sent.</summary>
+public enum ClassReminder
+{
+    None = 0,
+
+    /// <summary>24 hours before.</summary>
+    DayBefore = 1,
+
+    /// <summary>2 hours before.</summary>
+    TwoHours = 2,
+
+    /// <summary>15 minutes before.</summary>
+    FifteenMinutes = 3,
+}
+
+/// <summary>Google Meet links entered by hand (P8.5): only <c>https://meet.google.com/abc-defg-hij</c>, kept in that form.</summary>
+public static partial class MeetLinks
+{
+    public const int MaxLength = 64;
+
+    public static Result<string> Parse(string? link)
+    {
+        var text = link?.Trim() ?? string.Empty;
+        if (!text.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !text.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            text = "https://" + text;
+        }
+
+        if (text.Length <= MaxLength * 2
+            && Uri.TryCreate(text, UriKind.Absolute, out var uri)
+            && uri.Host.Equals("meet.google.com", StringComparison.OrdinalIgnoreCase)
+            && uri.IsDefaultPort
+            && string.IsNullOrEmpty(uri.UserInfo))
+        {
+            var code = uri.AbsolutePath.Trim('/').ToLowerInvariant();
+            if (Code().IsMatch(code))
+            {
+                return $"https://meet.google.com/{code}";
+            }
+        }
+
+        return Result.Failure<string>(new ValidationError(new Dictionary<string, string[]>
+        {
+            ["meetLink"] = ["Paste the Google Meet link, like https://meet.google.com/abc-defg-hij."],
+        }));
+    }
+
+    [GeneratedRegex("^[a-z]{3}-[a-z]{4}-[a-z]{3}$", RegexOptions.CultureInvariant)]
+    private static partial Regex Code();
 }
 
 /// <summary>
@@ -38,6 +90,14 @@ public sealed class ClassSession : AggregateRoot
     public ClassSessionStatus Status { get; private set; }
 
     public Guid CreatedByUserId { get; private set; }
+
+    /// <summary>Where the class meets, once the teacher (or staff) add it. Shown only to people booked in.</summary>
+    public string? MeetLink { get; private set; }
+
+    public DateTimeOffset? MeetLinkSetAt { get; private set; }
+
+    /// <summary>The latest reminder sent for the current start time.</summary>
+    public ClassReminder LastReminder { get; private set; }
 
     /// <summary>A sitting of a published class with a teacher, at <paramref name="startsAt"/> for the class's length.</summary>
     public static Result<ClassSession> For(ClassOffering offering, DateTimeOffset startsAt, Guid createdBy, DateTimeOffset now)
@@ -95,6 +155,78 @@ public sealed class ClassSession : AggregateRoot
     /// <summary>Stops the session: its time no longer counts against the teacher.</summary>
     public void Cancel() => Status = ClassSessionStatus.Cancelled;
 
+    /// <summary>Staff call the session off, saying why (the bookings in it are cancelled one by one).</summary>
+    public void Withdraw(string reason, DateTimeOffset at)
+    {
+        Cancel();
+        Raise(new ClassSessionCancelled(Id, OfferingId, TeacherUserId, Kind, StartsAt, reason, at));
+    }
+
+    /// <summary>Adds or replaces the Meet link, up to the end of the session. Bookings in it then become scheduled.</summary>
+    public Result SetMeetLink(string? link, Guid by, DateTimeOffset at)
+    {
+        if (Status != ClassSessionStatus.Open)
+        {
+            return Result.Failure(Error.Conflict("classes.session_cancelled", "This session was cancelled."));
+        }
+
+        if (EndsAt <= at)
+        {
+            return Result.Failure(Error.Conflict("classes.session_ended", "This session has ended."));
+        }
+
+        var parsed = MeetLinks.Parse(link);
+        if (parsed.IsFailure)
+        {
+            return Result.Failure(parsed.Error!);
+        }
+
+        if (parsed.Value == MeetLink)
+        {
+            return Result.Success();
+        }
+
+        var first = MeetLink is null;
+        MeetLink = parsed.Value;
+        MeetLinkSetAt = at;
+        Raise(new ClassMeetLinkSet(Id, by, first, at));
+        return Result.Success();
+    }
+
+    /// <summary>The reminder now due, if one is: the latest whose time has come and that wasn't sent yet.</summary>
+    public ClassReminder DueReminder(DateTimeOffset now)
+    {
+        if (Status != ClassSessionStatus.Open || StartsAt <= now)
+        {
+            return ClassReminder.None;
+        }
+
+        var left = StartsAt - now;
+        var due = left <= TimeSpan.FromMinutes(15) ? ClassReminder.FifteenMinutes
+            : left <= TimeSpan.FromHours(2) ? ClassReminder.TwoHours
+            : left <= TimeSpan.FromHours(24) ? ClassReminder.DayBefore
+            : ClassReminder.None;
+        return due > LastReminder ? due : ClassReminder.None;
+    }
+
+    /// <summary>
+    /// Records that <paramref name="stage"/> is sent (earlier ones it overtook are skipped), and raises the reminder
+    /// when anyone holds a place.
+    /// </summary>
+    public void Remind(ClassReminder stage, bool anyoneBooked, DateTimeOffset at)
+    {
+        if (stage <= LastReminder)
+        {
+            return;
+        }
+
+        LastReminder = stage;
+        if (anyoneBooked)
+        {
+            Raise(new ClassReminderDue(Id, stage, MeetLink is null, at));
+        }
+    }
+
     /// <summary>Moves the session to a new start, keeping its length. The caller has checked the teacher's time.</summary>
     public Result MoveTo(DateTimeOffset startsAt, DateTimeOffset now)
     {
@@ -114,9 +246,11 @@ public sealed class ClassSession : AggregateRoot
             return Result.Failure(new ValidationError(new Dictionary<string, string[]> { ["startsAt"] = ["Choose a time ahead, on a quarter hour."] }));
         }
 
-        var length = EndsAt - StartsAt;
+        var (from, length) = (StartsAt, EndsAt - StartsAt);
         StartsAt = startsAt.ToUniversalTime();
         EndsAt = StartsAt + length;
+        LastReminder = ClassReminder.None;
+        Raise(new ClassSessionMoved(Id, OfferingId, TeacherUserId, Kind, from, StartsAt, now));
         return Result.Success();
     }
 }
@@ -130,7 +264,7 @@ public enum BookingStatus
     /// <summary>The place is held and the credit used (or group access checked).</summary>
     Confirmed,
 
-    /// <summary>Confirmed and the session's Meet link is in (P8.5).</summary>
+    /// <summary>Confirmed and the session's Meet link is in (P8.5): the learner can join.</summary>
     Scheduled,
 
     Completed,
@@ -158,6 +292,12 @@ public sealed class ClassBooking : AggregateRoot
 {
     public const int MaxNoteLength = 500;
     public const int MaxReasonLength = 500;
+
+    /// <summary>The reason kept when a learner withdraws a request without giving one.</summary>
+    public const string WithdrawnReason = "Request withdrawn.";
+
+    /// <summary>The reason kept when a learner cancels a confirmed class without giving one.</summary>
+    public const string CancelledByLearnerReason = "Cancelled by the learner.";
 
     /// <summary>How many times learners may move one booking.</summary>
     public const int MaxLearnerReschedules = 2;
@@ -277,6 +417,18 @@ public sealed class ClassBooking : AggregateRoot
         return Result.Success();
     }
 
+    /// <summary>A confirmed booking whose session now has its Meet link. Returns whether it changed.</summary>
+    public bool Schedule()
+    {
+        if (Status != BookingStatus.Confirmed)
+        {
+            return false;
+        }
+
+        Status = BookingStatus.Scheduled;
+        return true;
+    }
+
     /// <summary>The teacher turns a request down, saying why.</summary>
     public Result Decline(string reason, DateTimeOffset at)
     {
@@ -337,7 +489,7 @@ public sealed class ClassBooking : AggregateRoot
         var late = held && by == BookingParty.Learner && StartsAt - at < FreeCancellationNotice;
         LateCancellation = late;
         CreditReturned = held && CreditReference is not null && !late;
-        End(by, text ?? (Status == BookingStatus.Requested ? "Request withdrawn." : "Cancelled by the learner."), at);
+        End(by, text ?? (Status == BookingStatus.Requested ? WithdrawnReason : CancelledByLearnerReason), at);
         return CreditReturned;
     }
 
@@ -377,7 +529,7 @@ public sealed class ClassBooking : AggregateRoot
 
         var from = StartsAt;
         Follow(session);
-        Status = BookingStatus.Confirmed;
+        Status = session.MeetLink is null ? BookingStatus.Confirmed : BookingStatus.Scheduled;
         Raise(new ClassBookingMoved(Id, SessionId, TeacherUserId, LearnerUserId, BookedByUserId, by, from, StartsAt, at));
         return Result.Success();
     }
@@ -415,3 +567,15 @@ public sealed record ClassBookingMoved(
 public sealed record ClassBookingCancelled(
     Guid BookingId, Guid SessionId, Guid TeacherUserId, Guid LearnerUserId, Guid BookedByUserId, BookingParty By, string Reason, bool WasConfirmed, DateTimeOffset At)
     : DomainEvent(At);
+
+public sealed record ClassSessionMoved(Guid SessionId, Guid OfferingId, Guid TeacherUserId, ClassKind Kind, DateTimeOffset From, DateTimeOffset To, DateTimeOffset At)
+    : DomainEvent(At);
+
+public sealed record ClassSessionCancelled(Guid SessionId, Guid OfferingId, Guid TeacherUserId, ClassKind Kind, DateTimeOffset StartsAt, string Reason, DateTimeOffset At)
+    : DomainEvent(At);
+
+/// <param name="First">The link was added rather than changed.</param>
+public sealed record ClassMeetLinkSet(Guid SessionId, Guid By, bool First, DateTimeOffset At) : DomainEvent(At);
+
+/// <param name="LinkMissing">The session has no Meet link yet.</param>
+public sealed record ClassReminderDue(Guid SessionId, ClassReminder Stage, bool LinkMissing, DateTimeOffset At) : DomainEvent(At);

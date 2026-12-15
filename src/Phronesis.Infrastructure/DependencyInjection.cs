@@ -130,6 +130,7 @@ public static class DependencyInjection
         services.AddScoped<Application.People.ITeacherReviewDirectory, People.EfTeacherReviewDirectory>();
         services.AddScoped<Application.People.ITeacherEmails, People.RazorTeacherEmails>();
         services.AddScoped<Application.Content.IContentEmails, Content.RazorContentEmails>();
+        services.AddScoped<Application.Classes.IClassEmails, Classes.RazorClassEmails>();
         services.AddScoped<Application.People.IAdmissionNumbers, People.SequenceAdmissionNumbers>();
         services.AddScoped<Application.People.IGuardianLinkRepository, People.EfGuardianLinkRepository>();
         services.AddScoped<Application.People.IGuardianLinkDirectory, People.EfGuardianLinkDirectory>();

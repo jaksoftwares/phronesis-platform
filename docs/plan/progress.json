@@ -1,11 +1,11 @@
 {
-  "overallPercent": 71.2,
+  "overallPercent": 72.4,
   "totalWeeks": 44,
   "totals": {
-    "done": 122,
+    "done": 123,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 30
+    "todo": 29
   },
   "currentPhase": 0,
   "phases": [
@@ -792,13 +792,13 @@
       "title": "Virtual classes, booking & attendance",
       "weeks": 4,
       "counts": {
-        "done": 4,
+        "done": 5,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 4
+        "todo": 3
       },
       "total": 8,
-      "percent": 50,
+      "percent": 62.5,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -825,7 +825,7 @@
         {
           "id": "P8.5",
           "title": "Sessions: manual Meet link entry and validation; link visible only to entitled participants; reminders (24 h, 2 h, 15 min) and \"link missing\" reminders.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P8.6",

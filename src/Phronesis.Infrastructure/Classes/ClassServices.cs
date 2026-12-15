@@ -179,6 +179,7 @@ internal sealed class ClassSessionConfiguration : IEntityTypeConfiguration<Class
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Kind).HasConversion<string>().HasMaxLength(20);
         builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(s => s.MeetLink).HasMaxLength(MeetLinks.MaxLength);
         builder.Ignore(s => s.SeatsLeft);
         builder.HasIndex(s => new { s.OfferingId, s.StartsAt });
         builder.HasIndex(s => new { s.TeacherUserId, s.StartsAt });
@@ -215,6 +216,26 @@ internal sealed class EfClassSessionRepository(PhronesisDbContext db) : IClassSe
 
     public Task<ClassSession?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         db.Set<ClassSession>().SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<ClassSession>> FindManyAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var wanted = ids.ToList();
+        return await db.Set<ClassSession>().AsNoTracking().Where(s => wanted.Contains(s.Id)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ClassSession>> DueForReminderAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken)
+    {
+        // last_reminder holds ClassReminder: 1 a day before, 2 two hours before, 3 fifteen minutes before.
+        var (day, twoHours, quarter) = (now.AddHours(24), now.AddHours(2), now.AddMinutes(15));
+        return await db.Set<ClassSession>().FromSql($"""
+            SELECT * FROM classes.class_sessions
+            WHERE status = 'Open' AND starts_at > {now} AND starts_at <= {day}
+              AND (last_reminder < 1 OR (starts_at <= {twoHours} AND last_reminder < 2) OR (starts_at <= {quarter} AND last_reminder < 3))
+            ORDER BY starts_at
+            LIMIT {limit}
+            FOR UPDATE SKIP LOCKED
+            """).ToListAsync(cancellationToken);
+    }
 
     public async Task<ClassSession?> LockAsync(Guid id, CancellationToken cancellationToken) =>
         await db.Set<ClassSession>().FromSql($"SELECT * FROM classes.class_sessions WHERE id = {id} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
@@ -267,7 +288,7 @@ internal sealed class EfClassBookingRepository(PhronesisDbContext db) : IClassBo
 }
 
 /// <summary>Every minute, ends class requests the teacher didn't confirm in time, freeing their times.</summary>
-internal sealed partial class ClassRequestLapser(IServiceScopeFactory scopes, ILogger<ClassRequestLapser> logger) : BackgroundService
+internal sealed partial class ClassTimekeeper(IServiceScopeFactory scopes, ILogger<ClassTimekeeper> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
@@ -278,19 +299,16 @@ internal sealed partial class ClassRequestLapser(IServiceScopeFactory scopes, IL
             using var timer = new PeriodicTimer(Interval);
             do
             {
-                try
+                var lapsed = await RunAsync(new LapseClassRequests(), "lapsing class requests", stoppingToken);
+                if (lapsed > 0)
                 {
-                    await using var scope = scopes.CreateAsyncScope();
-                    var result = await scope.ServiceProvider.GetRequiredService<ICommandHandler<LapseClassRequests, int>>()
-                        .Handle(new LapseClassRequests(), stoppingToken);
-                    if (result is { IsSuccess: true, Value: > 0 })
-                    {
-                        LogLapsed(result.Value);
-                    }
+                    LogLapsed(lapsed);
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+
+                var reminded = await RunAsync(new SendClassReminders(), "sending class reminders", stoppingToken);
+                if (reminded > 0)
                 {
-                    LogFailed(ex);
+                    LogReminded(reminded);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));
@@ -301,9 +319,29 @@ internal sealed partial class ClassRequestLapser(IServiceScopeFactory scopes, IL
         }
     }
 
+    /// <summary>Runs one command in its own scope (and transaction); a failure is logged and tried again next tick.</summary>
+    private async Task<int> RunAsync<TCommand>(TCommand command, string what, CancellationToken stoppingToken)
+        where TCommand : ICommand<int>
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var result = await scope.ServiceProvider.GetRequiredService<ICommandHandler<TCommand, int>>().Handle(command, stoppingToken);
+            return result.IsSuccess ? result.Value : 0;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogFailed(ex, what);
+            return 0;
+        }
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Lapsed {Count} unconfirmed class requests")]
     private partial void LogLapsed(int count);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Lapsing class requests failed")]
-    private partial void LogFailed(Exception ex);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sent reminders for {Count} class sessions")]
+    private partial void LogReminded(int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Failed {What}")]
+    private partial void LogFailed(Exception ex, string what);
 }

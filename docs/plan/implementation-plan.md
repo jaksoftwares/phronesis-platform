@@ -375,7 +375,7 @@ How it is enforced:
 - [x] P8.2 Teacher availability: weekly rules, exceptions, blocked periods, Africa/Nairobi time handling; conflict detection.
 - [x] P8.3 Booking state machine (Requested → Confirmed → Scheduled → Completed / Cancelled / No-show) with **entitlement or credit check at confirmation**, transactional capacity control (row lock / constraint) so the last seat can't be double-booked, and conflict checks against availability **and** pending bookings.
 - [x] P8.4 Rescheduling and cancellation rules (O-05) with credit effects.
-- [ ] P8.5 Sessions: manual Meet link entry and validation; link visible only to entitled participants; reminders (24 h, 2 h, 15 min) and "link missing" reminders.
+- [x] P8.5 Sessions: manual Meet link entry and validation; link visible only to entitled participants; reminders (24 h, 2 h, 15 min) and "link missing" reminders.
 - [ ] P8.6 Join through the platform (join events), attendance marking by teacher, session notes, learner feedback/ratings (if approved), no-show handling, incident flag to safeguarding.
 - [ ] P8.7 Teacher earnings ledger entries per completed session (payouts manual per O-03).
 - [ ] P8.8 Frontend: class discovery and booking (learner/guardian), my schedule (calendar + list), session page with join button; Teacher Arena availability editor, class management, attendance and notes; Staff Console → Classes (schedule, assignments, interventions).

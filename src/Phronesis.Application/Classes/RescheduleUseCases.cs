@@ -137,9 +137,9 @@ internal sealed class CancelClassSessionHandler(
             ended++;
         }
 
-        session.Cancel();
+        session.Withdraw(reason, now);
         audit.Record("classes.session_cancel", nameof(ClassSession), session.Id.ToString(), after: new { Reason = reason, BookingsEnded = ended });
-        return ClassSessionView.Of(session);
+        return ClassSessionView.Of(session, withLink: true);
     }
 }
 
@@ -365,7 +365,7 @@ internal sealed class MoveClassSessionHandler(
         }
 
         audit.Record("classes.session_move", nameof(ClassSession), session.Id.ToString(), new { StartsAt = from }, new { session.StartsAt });
-        return ClassSessionView.Of(session);
+        return ClassSessionView.Of(session, withLink: true);
     }
 }
 

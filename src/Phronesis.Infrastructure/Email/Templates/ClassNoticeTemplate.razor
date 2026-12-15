@@ -1,0 +1,33 @@
+@* A class moved on: requested, confirmed, declined, cancelled, moved, link ready, reminders. *@
+<EmailLayout Title="@Title" Preview="@Message">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">@Message</p>
+    @if (!string.IsNullOrEmpty(Note))
+    {
+        <p style="@EmailLayout.Paragraph">@NoteIntro</p>
+        <blockquote style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #B3122E;background:#F7F3EE;white-space:pre-line;">@Note</blockquote>
+    }
+    @if (!string.IsNullOrEmpty(After))
+    {
+        <p style="@EmailLayout.Paragraph">@After</p>
+    }
+    <EmailButton Href="@Link">@Button</EmailButton>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string? Name { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Message { get; set; } = string.Empty;
+
+    [Parameter] public string? After { get; set; }
+
+    [Parameter] public string? NoteIntro { get; set; }
+
+    [Parameter] public string? Note { get; set; }
+
+    [Parameter, EditorRequired] public string Button { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Link { get; set; } = string.Empty;
+}

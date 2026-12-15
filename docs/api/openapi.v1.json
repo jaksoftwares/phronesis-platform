@@ -2136,6 +2136,87 @@
         }
       }
     },
+    "/api/v1/admin/classes/{id}/sessions/{sessionId}/meet-link": {
+      "put": {
+        "tags": [
+          "Staff Console: classes"
+        ],
+        "summary": "Add or change a session's Google Meet link; the teacher and the learners booked in are told",
+        "operationId": "SetClassSessionMeetLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSessionMeetLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassSessionView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/resources/{id}/assessment": {
       "get": {
         "tags": [
@@ -14550,6 +14631,102 @@
         }
       }
     },
+    "/api/v1/teacher/sessions": {
+      "get": {
+        "tags": [
+          "Teacher Arena: bookings"
+        ],
+        "summary": "Your sessions from now, soonest first: group sessions and confirmed one-to-one classes, with their Meet links",
+        "operationId": "ListTaughtSessions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaughtSessionView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teacher/sessions/{id}/meet-link": {
+      "put": {
+        "tags": [
+          "Teacher Arena: bookings"
+        ],
+        "summary": "Add or change the Google Meet link for one of your sessions; the learners booked in are told it's ready",
+        "operationId": "SetTaughtSessionMeetLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSessionMeetLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassSessionView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/assessments": {
       "post": {
         "tags": [
@@ -19075,7 +19252,8 @@
           "cancelReason",
           "creditReturned",
           "lateCancellation",
-          "reschedules"
+          "reschedules",
+          "meetLink"
         ],
         "type": "object",
         "properties": {
@@ -19184,6 +19362,12 @@
               "string"
             ],
             "format": "int32"
+          },
+          "meetLink": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -19446,7 +19630,8 @@
           "endsAt",
           "capacity",
           "seatsLeft",
-          "status"
+          "status",
+          "meetLink"
         ],
         "type": "object",
         "properties": {
@@ -19487,6 +19672,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/ClassSessionStatus"
+          },
+          "meetLink": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26503,6 +26694,17 @@
           }
         }
       },
+      "SetSessionMeetLinkRequest": {
+        "required": [
+          "meetLink"
+        ],
+        "type": "object",
+        "properties": {
+          "meetLink": {
+            "type": "string"
+          }
+        }
+      },
       "SetWeeklyAvailabilityRequest": {
         "required": [
           "weekly",
@@ -28214,6 +28416,74 @@
         "properties": {
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "TaughtSessionView": {
+        "required": [
+          "id",
+          "offeringId",
+          "title",
+          "kind",
+          "startsAt",
+          "endsAt",
+          "capacity",
+          "seatsTaken",
+          "meetLink",
+          "meetLinkSetAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offeringId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClassKind"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "capacity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "seatsTaken": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "meetLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meetLinkSetAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

@@ -17,6 +17,14 @@ public interface IClassSessionRepository
 
     Task<ClassSession?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<ClassSession>> FindManyAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Open sessions starting within 24 hours whose next reminder is due, soonest first, locked; sessions another
+    /// sender holds are skipped.
+    /// </summary>
+    Task<IReadOnlyList<ClassSession>> DueForReminderAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
+
     /// <summary>The session, with its row locked until the transaction ends, so two people can't take the last seat at once.</summary>
     Task<ClassSession?> LockAsync(Guid id, CancellationToken cancellationToken);
 
@@ -63,11 +71,13 @@ public interface ITeacherAvailabilityLock
 public sealed record ClassPerson(Guid UserId, string Name);
 
 /// <param name="StartsAt">Nairobi time.</param>
+/// <param name="MeetLink">Only for staff; learners see it on their booking once they hold a place.</param>
 public sealed record ClassSessionView(
-    Guid Id, Guid OfferingId, ClassKind Kind, DateTimeOffset StartsAt, DateTimeOffset EndsAt, int Capacity, int SeatsLeft, ClassSessionStatus Status)
+    Guid Id, Guid OfferingId, ClassKind Kind, DateTimeOffset StartsAt, DateTimeOffset EndsAt, int Capacity, int SeatsLeft, ClassSessionStatus Status,
+    string? MeetLink)
 {
-    public static ClassSessionView Of(ClassSession s) =>
-        new(s.Id, s.OfferingId, s.Kind, NairobiTime.Local(s.StartsAt), NairobiTime.Local(s.EndsAt), s.Capacity, s.SeatsLeft, s.Status);
+    public static ClassSessionView Of(ClassSession s, bool withLink = false) =>
+        new(s.Id, s.OfferingId, s.Kind, NairobiTime.Local(s.StartsAt), NairobiTime.Local(s.EndsAt), s.Capacity, s.SeatsLeft, s.Status, withLink ? s.MeetLink : null);
 }
 
 /// <param name="StartsAt">Nairobi time.</param>
@@ -77,11 +87,12 @@ public sealed record ClassSessionView(
 /// <param name="CreditReturned">Whether ending it gave the session credit back.</param>
 /// <param name="LateCancellation">The learner cancelled inside 24 hours, so the credit was used.</param>
 /// <param name="Reschedules">How many times the learner's side has moved it (2 at most).</param>
+/// <param name="MeetLink">The session's Meet link, once the booking is scheduled; never for requests or ended bookings.</param>
 public sealed record ClassBookingView(
     Guid Id, Guid SessionId, Guid OfferingId, string Title, ClassKind Kind, ClassPerson Teacher, ClassPerson Learner, ClassPerson BookedBy,
     DateTimeOffset StartsAt, DateTimeOffset EndsAt, BookingStatus Status, string? Note, DateTimeOffset RequestedAt, DateTimeOffset? ExpiresAt,
     DateTimeOffset? ConfirmedAt, bool UsedCredit, DateTimeOffset FreeCancellationUntil, DateTimeOffset? CancelledAt, BookingParty? CancelledBy, string? CancelReason,
-    bool CreditReturned, bool LateCancellation, int Reschedules);
+    bool CreditReturned, bool LateCancellation, int Reschedules, string? MeetLink);
 
 public static class BookingErrors
 {
@@ -111,7 +122,7 @@ public static class BookingErrors
 // ---------------------------------------------------------------- shared rules
 
 /// <summary>Builds booking views, with class titles and people's names.</summary>
-internal sealed class BookingViews(IClassOfferingRepository offerings, ITeacherReviewDirectory directory)
+internal sealed class BookingViews(IClassOfferingRepository offerings, IClassSessionRepository sessions, ITeacherReviewDirectory directory)
 {
     public async Task<IReadOnlyList<ClassBookingView>> OfAsync(IReadOnlyList<ClassBooking> bookings, CancellationToken cancellationToken)
     {
@@ -122,12 +133,17 @@ internal sealed class BookingViews(IClassOfferingRepository offerings, ITeacherR
 
         var titles = (await offerings.FindManyAsync(bookings.Select(b => b.OfferingId).Distinct(), cancellationToken)).ToDictionary(o => o.Id, o => o.Title);
         var names = await directory.NamesAsync(bookings.SelectMany(b => new[] { b.TeacherUserId, b.LearnerUserId, b.BookedByUserId }).Distinct(), cancellationToken);
+        var scheduled = bookings.Where(b => b.Status == BookingStatus.Scheduled).Select(b => b.SessionId).Distinct().ToList();
+        var links = scheduled.Count == 0
+            ? []
+            : (await sessions.FindManyAsync(scheduled, cancellationToken)).ToDictionary(s => s.Id, s => s.MeetLink);
         ClassPerson Person(Guid id) => new(id, names.TryGetValue(id, out var n) ? n.Name : "Unknown");
         return bookings.Select(b => new ClassBookingView(
             b.Id, b.SessionId, b.OfferingId, titles.GetValueOrDefault(b.OfferingId, "Class"), b.Kind, Person(b.TeacherUserId), Person(b.LearnerUserId),
             Person(b.BookedByUserId), NairobiTime.Local(b.StartsAt), NairobiTime.Local(b.EndsAt), b.Status, b.Note, b.RequestedAt, b.ExpiresAt, b.ConfirmedAt,
             b.CreditReference is not null, NairobiTime.Local(b.StartsAt - ClassBooking.FreeCancellationNotice), b.CancelledAt, b.CancelledBy, b.CancelReason,
-            b.CreditReturned, b.LateCancellation, b.Reschedules)).ToList();
+            b.CreditReturned, b.LateCancellation, b.Reschedules,
+            b.Status == BookingStatus.Scheduled ? links.GetValueOrDefault(b.SessionId) : null)).ToList();
     }
 
     public async Task<ClassBookingView> OfAsync(ClassBooking booking, CancellationToken cancellationToken) => (await OfAsync([booking], cancellationToken))[0];
@@ -194,7 +210,7 @@ internal sealed class ScheduleClassSessionHandler(
 
         sessions.Add(session);
         audit.Record("classes.session_schedule", nameof(ClassSession), session.Id.ToString(), after: new { session.OfferingId, session.StartsAt, session.TeacherUserId });
-        return ClassSessionView.Of(session);
+        return ClassSessionView.Of(session, withLink: true);
     }
 }
 
@@ -216,7 +232,7 @@ internal sealed class ListClassSessionsHandler(IClassOfferingRepository offering
         }
 
         var found = await sessions.ForOfferingAsync(offering.Id, now, query.ForStaff, cancellationToken);
-        return Result.Success<IReadOnlyList<ClassSessionView>>(found.Select(ClassSessionView.Of).ToList());
+        return Result.Success<IReadOnlyList<ClassSessionView>>(found.Select(s => ClassSessionView.Of(s, query.ForStaff)).ToList());
     }
 }
 
@@ -392,7 +408,18 @@ internal sealed class BookClassHandler(
         }
 
         var confirmed = requested.Value.Confirm(usedCredit: false, now);
-        return confirmed.IsFailure ? confirmed.Error! : requested;
+        if (confirmed.IsFailure)
+        {
+            return confirmed.Error!;
+        }
+
+        // Joining a session whose link is already in: ready to join straight away.
+        if (session.MeetLink is not null)
+        {
+            requested.Value.Schedule();
+        }
+
+        return requested;
     }
 }
 
@@ -465,6 +492,11 @@ internal sealed class ConfirmClassBookingHandler(
         if (confirmed.IsFailure)
         {
             return confirmed.Error!;
+        }
+
+        if (session.MeetLink is not null)
+        {
+            booking.Schedule();
         }
 
         audit.Record("classes.booking_confirm", nameof(ClassBooking), booking.Id.ToString(), after: new { booking.LearnerUserId, booking.StartsAt, booking.CreditReference });

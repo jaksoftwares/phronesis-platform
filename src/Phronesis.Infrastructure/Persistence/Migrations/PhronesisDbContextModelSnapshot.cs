@@ -1238,6 +1238,19 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("kind");
 
+                    b.Property<int>("LastReminder")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_reminder");
+
+                    b.Property<string>("MeetLink")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("meet_link");
+
+                    b.Property<DateTimeOffset?>("MeetLinkSetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("meet_link_set_at");
+
                     b.Property<Guid>("OfferingId")
                         .HasColumnType("uuid")
                         .HasColumnName("offering_id");
