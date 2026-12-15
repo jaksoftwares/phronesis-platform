@@ -1,7 +1,9 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Notifications;
 using Phronesis.Application.Authorization;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
+using Phronesis.Domain.Notifications;
 
 namespace Phronesis.Application.Commerce;
 
@@ -28,6 +30,12 @@ public interface IPaymentSubmissionRepository
 public interface IFinanceContacts
 {
     Task<IReadOnlyList<(Guid UserId, EmailAddress Email)>> PaymentCheckersAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Short text for commerce notices.</summary>
+public static class CommerceText
+{
+    public static string Kes(decimal amount) => "KES " + amount.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 public interface ICommerceEmails
@@ -194,7 +202,7 @@ internal sealed class OpenPaymentProofHandler(IPaymentSubmissionRepository payme
 
 /// <summary>After commit: every reported payment is emailed to the people who check payments (P7.4), never to the reporter.</summary>
 internal sealed class TellFinanceAboutPayment(
-    IPaymentSubmissionRepository payments, IOrderReader orders, IFinanceContacts finance, ICommerceEmails emails)
+    IPaymentSubmissionRepository payments, IOrderReader orders, IFinanceContacts finance, ICommerceEmails emails, INotifier notifier)
     : IDomainEventHandler<PaymentSubmitted>
 {
     public async Task Handle(PaymentSubmitted domainEvent, CancellationToken cancellationToken)
@@ -209,7 +217,12 @@ internal sealed class TellFinanceAboutPayment(
         {
             if (userId != submission.SubmittedBy)
             {
-                await emails.SendPaymentToCheckAsync(email, order.Order.Reference, submission.Amount, order.Payer.Name, submission.Code, order.Order.Id, cancellationToken);
+                await notifier.TellAsync(
+                    domainEvent, "payments.payment_submitted", userId, NotificationTopic.Payments,
+                    $"Payment to check: {order.Order.Reference}, {CommerceText.Kes(submission.Amount)}",
+                    $"{order.Payer.Name} reports paying {CommerceText.Kes(submission.Amount)} on M-PESA with code {submission.Code}.", $"/staff/orders/{order.Order.Id}",
+                    ct => emails.SendPaymentToCheckAsync(email, order.Order.Reference, submission.Amount, order.Payer.Name, submission.Code, order.Order.Id, ct),
+                    cancellationToken);
             }
         }
     }

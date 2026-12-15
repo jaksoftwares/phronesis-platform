@@ -1,7 +1,9 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Notifications;
 using Phronesis.Application.Identity;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
+using Phronesis.Domain.Notifications;
 
 namespace Phronesis.Application.Commerce;
 
@@ -168,23 +170,23 @@ internal sealed class SweepSubscriptionsHandler(ISubscriptionRepository subscrip
 
 /// <summary>After commit: tells the holder, and the payer when someone else paid, about their subscription.</summary>
 internal sealed class TellAboutSubscription(
-    ISubscriptionRepository subscriptions, IOrderRepository orders, IIdentityRepository identity, ICommerceEmails emails)
+    ISubscriptionRepository subscriptions, IOrderRepository orders, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier)
     : IDomainEventHandler<SubscriptionEnding>, IDomainEventHandler<SubscriptionEnded>, IDomainEventHandler<SubscriptionChanged>
 {
     public Task Handle(SubscriptionEnding domainEvent, CancellationToken cancellationToken) =>
-        TellAsync(domainEvent.SubscriptionId, s => (
+        TellAsync(domainEvent, "subscriptions.ending", domainEvent.SubscriptionId, s => (
             $"{s.PlanName} ends soon",
             $"{{0}} {s.PlanName} plan ends on {When(s.EndsAt)}. Renew it before then to keep access without a break; a renewal starts when the current plan ends.",
             null, "Renew"), cancellationToken);
 
     public Task Handle(SubscriptionEnded domainEvent, CancellationToken cancellationToken) =>
-        TellAsync(domainEvent.SubscriptionId, s => (
+        TellAsync(domainEvent, "subscriptions.ended", domainEvent.SubscriptionId, s => (
             $"{s.PlanName} has ended",
             $"{{0}} {s.PlanName} plan ended on {When(s.EndsAt)}, so premium access has stopped. You can buy a new plan at any time.",
             null, "See plans"), cancellationToken);
 
     public Task Handle(SubscriptionChanged domainEvent, CancellationToken cancellationToken) =>
-        TellAsync(domainEvent.SubscriptionId, s => domainEvent.Status switch
+        TellAsync(domainEvent, "subscriptions." + domainEvent.Status.ToString().ToLowerInvariant(), domainEvent.SubscriptionId, s => domainEvent.Status switch
         {
             SubscriptionStatus.Suspended => (
                 $"{s.PlanName} is suspended",
@@ -206,7 +208,7 @@ internal sealed class TellAboutSubscription(
 
     /// <param name="compose">Subject, message (with {0} for whose plan: "Your" or "Brian's"), note quoted from staff, button text.</param>
     private async Task TellAsync(
-        Guid id, Func<Subscription, (string Subject, string Message, string? Note, string Button)> compose, CancellationToken cancellationToken)
+        IDomainEvent cause, string eventName, Guid id, Func<Subscription, (string Subject, string Message, string? Note, string Button)> compose, CancellationToken cancellationToken)
     {
         if (await subscriptions.FindAsync(id, cancellationToken) is not { } s || await identity.FindUserAsync(s.UserId, cancellationToken) is not { } holder)
         {
@@ -215,16 +217,18 @@ internal sealed class TellAboutSubscription(
 
         var (subject, message, note, button) = compose(s);
         var path = button == "See subscriptions" ? "/account/subscriptions" : "/plans";
-        await emails.SendSubscriptionNoticeAsync(
-            new EmailAddress(holder.Email, holder.DisplayName), subject, string.Format(System.Globalization.CultureInfo.InvariantCulture, message, "Your"),
-            note, button, path, cancellationToken);
+        await SendAsync(holder, string.Format(System.Globalization.CultureInfo.InvariantCulture, message, "Your"));
 
         if (await orders.FindAsync(s.OrderId, cancellationToken) is { } order && order.PayerId != s.UserId
             && await identity.FindUserAsync(order.PayerId, cancellationToken) is { } payer)
         {
-            await emails.SendSubscriptionNoticeAsync(
-                new EmailAddress(payer.Email, payer.DisplayName), subject, string.Format(System.Globalization.CultureInfo.InvariantCulture, message, holder.DisplayName + "'s"),
-                note, button, path, cancellationToken);
+            await SendAsync(payer, string.Format(System.Globalization.CultureInfo.InvariantCulture, message, holder.DisplayName + "'s"));
         }
+
+        Task SendAsync(Domain.Identity.User to, string text) =>
+            notifier.TellAsync(
+                cause, eventName, to.Id, NotificationTopic.Payments, subject, note is null ? text : $"{text} {note}", path,
+                ct => emails.SendSubscriptionNoticeAsync(new EmailAddress(to.Email, to.DisplayName), subject, text, note, button, path, ct),
+                cancellationToken);
     }
 }

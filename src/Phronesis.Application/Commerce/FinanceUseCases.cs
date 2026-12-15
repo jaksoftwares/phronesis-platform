@@ -1,8 +1,10 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Notifications;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Identity;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
+using Phronesis.Domain.Notifications;
 
 namespace Phronesis.Application.Commerce;
 
@@ -202,7 +204,7 @@ internal sealed class GetReceiptPdfHandler(
 
 /// <summary>Tells the payer what finance decided about a payment they reported.</summary>
 internal sealed class TellPayerAboutPayment(
-    IPaymentSubmissionRepository payments, IOrderReader orders, ICommerceEmails emails)
+    IPaymentSubmissionRepository payments, IOrderReader orders, ICommerceEmails emails, INotifier notifier)
     : IDomainEventHandler<PaymentConfirmed>, IDomainEventHandler<PaymentRejected>
 {
     public async Task Handle(PaymentConfirmed domainEvent, CancellationToken cancellationToken)
@@ -213,9 +215,17 @@ internal sealed class TellPayerAboutPayment(
         }
 
         var paid = o.Order.Status == OrderStatus.Paid;
-        await emails.SendPaymentConfirmedAsync(
-            new EmailAddress(o.Payer.Email, o.Payer.Name), o.Order.Reference, payment.ConfirmedAmount ?? payment.Amount,
-            paid ? null : o.Order.Balance, o.Order.Id, cancellationToken);
+        var amount = payment.ConfirmedAmount ?? payment.Amount;
+        await notifier.TellAsync(
+            domainEvent, "payments.payment_confirmed", o.Payer.Id, NotificationTopic.Payments,
+            paid ? $"Payment confirmed: {o.Order.Reference}" : $"Part payment received for {o.Order.Reference}",
+            paid
+                ? $"We confirmed your payment of {CommerceText.Kes(amount)}. It is paid in full and your receipt is on the order."
+                : $"We confirmed your payment of {CommerceText.Kes(amount)}. {CommerceText.Kes(o.Order.Balance)} is still to pay.",
+            $"/account/orders/{o.Order.Id}",
+            ct => emails.SendPaymentConfirmedAsync(
+                new EmailAddress(o.Payer.Email, o.Payer.Name), o.Order.Reference, amount, paid ? null : o.Order.Balance, o.Order.Id, ct),
+            cancellationToken);
     }
 
     public async Task Handle(PaymentRejected domainEvent, CancellationToken cancellationToken)
@@ -225,8 +235,14 @@ internal sealed class TellPayerAboutPayment(
             return;
         }
 
-        await emails.SendPaymentRejectedAsync(
-            new EmailAddress(o.Payer.Email, o.Payer.Name), o.Order.Reference, payment.Code, payment.RejectionReason ?? string.Empty, o.Order.Id, cancellationToken);
+        await notifier.TellAsync(
+            domainEvent, "payments.payment_rejected", o.Payer.Id, NotificationTopic.Payments,
+            $"We couldn't confirm your payment for {o.Order.Reference}",
+            $"We couldn't confirm the payment reported with M-PESA code {payment.Code}. {payment.RejectionReason}".TrimEnd(),
+            $"/account/orders/{o.Order.Id}",
+            ct => emails.SendPaymentRejectedAsync(
+                new EmailAddress(o.Payer.Email, o.Payer.Name), o.Order.Reference, payment.Code, payment.RejectionReason ?? string.Empty, o.Order.Id, ct),
+            cancellationToken);
     }
 
     private async Task<(PaymentSubmission Payment, OrderWithPeople Order)?> LoadAsync(Guid id, CancellationToken cancellationToken) =>
@@ -239,7 +255,7 @@ internal sealed class TellPayerAboutPayment(
 /// Once a store order is paid, tells whoever now holds its papers that they are ready: the buyer, and the learner they
 /// were bought for. The payment-confirmed email (with the receipt) goes to the payer separately.
 /// </summary>
-internal sealed class TellBuyersPapersReady(IPaymentSubmissionRepository payments, IOrderReader orders, ICommerceEmails emails)
+internal sealed class TellBuyersPapersReady(IPaymentSubmissionRepository payments, IOrderReader orders, ICommerceEmails emails, INotifier notifier)
     : IDomainEventHandler<PaymentConfirmed>
 {
     public async Task Handle(PaymentConfirmed domainEvent, CancellationToken cancellationToken)
@@ -256,17 +272,24 @@ internal sealed class TellBuyersPapersReady(IPaymentSubmissionRepository payment
             return;
         }
 
-        await emails.SendPapersReadyAsync(new EmailAddress(o.Payer.Email, o.Payer.Name), o.Order.Reference, products, false, cancellationToken);
+        await TellAsync(o.Payer, false);
         if (o.For.Id != o.Payer.Id)
         {
-            await emails.SendPapersReadyAsync(new EmailAddress(o.For.Email, o.For.Name), o.Order.Reference, products, true, cancellationToken);
+            await TellAsync(o.For, true);
         }
+
+        Task TellAsync(OrderPerson person, bool boughtForThem) =>
+            notifier.TellAsync(
+                domainEvent, "store.papers_ready", person.Id, NotificationTopic.Store, "Your papers are ready",
+                $"{string.Join(", ", products)} {(products.Count == 1 ? "is" : "are")} ready in your purchases.", "/account/purchases",
+                ct => emails.SendPapersReadyAsync(new EmailAddress(person.Email, person.Name), o.Order.Reference, products, boughtForThem, ct),
+                cancellationToken);
     }
 }
 
 /// <summary>Reminds the people who check payments when one is overdue.</summary>
 internal sealed class TellFinancePaymentOverdue(
-    IPaymentSubmissionRepository payments, IOrderReader orders, IFinanceContacts finance, ICommerceEmails emails)
+    IPaymentSubmissionRepository payments, IOrderReader orders, IFinanceContacts finance, ICommerceEmails emails, INotifier notifier)
     : IDomainEventHandler<PaymentCheckOverdue>
 {
     public async Task Handle(PaymentCheckOverdue domainEvent, CancellationToken cancellationToken)
@@ -281,7 +304,11 @@ internal sealed class TellFinancePaymentOverdue(
         {
             if (userId != payment.SubmittedBy && userId != o.Payer.Id && userId != o.For.Id)
             {
-                await emails.SendPaymentOverdueAsync(email, o.Order.Reference, payment.Amount, payment.Code, payment.CheckBy, o.Order.Id, cancellationToken);
+                await notifier.TellAsync(
+                    domainEvent, "payments.check_overdue", userId, NotificationTopic.Payments, $"Overdue: payment to check for {o.Order.Reference}",
+                    $"The {CommerceText.Kes(payment.Amount)} payment with M-PESA code {payment.Code} is still waiting to be checked.", $"/staff/orders/{o.Order.Id}",
+                    ct => emails.SendPaymentOverdueAsync(email, o.Order.Reference, payment.Amount, payment.Code, payment.CheckBy, o.Order.Id, ct),
+                    cancellationToken);
             }
         }
     }

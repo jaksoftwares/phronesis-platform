@@ -1,6 +1,8 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Notifications;
 using Phronesis.Domain.Common;
+using Phronesis.Domain.Notifications;
 using Phronesis.Domain.People;
 using EmailRecipient = Phronesis.Application.Abstractions.EmailAddress;
 
@@ -112,7 +114,8 @@ internal sealed class ChangeTeacherStandingHandler(
 }
 
 /// <summary>After commit: tells the teacher about a change to their standing.</summary>
-internal sealed class TellTeacherAboutStanding(ITeacherReviewDirectory directory, ITeacherEmails emails) : IDomainEventHandler<TeacherStandingChanged>
+internal sealed class TellTeacherAboutStanding(ITeacherReviewDirectory directory, ITeacherEmails emails, INotifier notifier)
+    : IDomainEventHandler<TeacherStandingChanged>
 {
     public async Task Handle(TeacherStandingChanged domainEvent, CancellationToken cancellationToken)
     {
@@ -137,6 +140,10 @@ internal sealed class TellTeacherAboutStanding(ITeacherReviewDirectory directory
                 "Your suspension has been lifted",
                 "The suspension on your teaching account has been lifted. You can carry on where you left off."),
         };
-        await emails.SendApplicationUpdateAsync(new EmailRecipient(person.Email, person.Name), subject, message, domainEvent.Reason, null, null, cancellationToken);
+        await notifier.TellAsync(
+            domainEvent, lifted ? "teaching.standing_reinstated" : "teaching.standing_" + domainEvent.To.ToString().ToLowerInvariant(), domainEvent.TeacherUserId, NotificationTopic.Teaching, subject,
+            string.IsNullOrWhiteSpace(domainEvent.Reason) ? message : $"{message} {domainEvent.Reason}", "/teach",
+            ct => emails.SendApplicationUpdateAsync(new EmailRecipient(person.Email, person.Name), subject, message, domainEvent.Reason, null, null, ct),
+            cancellationToken);
     }
 }

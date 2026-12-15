@@ -26,6 +26,18 @@ public interface INotifier
     Task NotifyAsync(UserNotice notice, Func<CancellationToken, Task> email, CancellationToken cancellationToken);
 }
 
+public static class NotifierExtensions
+{
+    /// <summary>
+    /// Tells <paramref name="userId"/> about <paramref name="cause"/>: a notice in their inbox titled <paramref name="title"/>,
+    /// and <paramref name="email"/> when they get this topic's emails at once. Made once per person and event.
+    /// </summary>
+    public static Task TellAsync(
+        this INotifier notifier, IDomainEvent cause, string eventName, Guid userId, NotificationTopic topic, string title, string message, string? path,
+        Func<CancellationToken, Task> email, CancellationToken cancellationToken) =>
+        notifier.NotifyAsync(new UserNotice(userId, topic, eventName, UserNotice.KeyFor(cause, eventName), title, message, path), email, cancellationToken);
+}
+
 /// <summary>
 /// A text-message channel. Off until an SMS provider is chosen (P9.1); nothing is sent while <see cref="IsEnabled"/> is false.
 /// </summary>

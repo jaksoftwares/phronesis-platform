@@ -1,7 +1,10 @@
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Identity;
+using Phronesis.Application.Notifications;
+using Phronesis.Domain.Common;
 using Phronesis.Domain.Content;
+using Phronesis.Domain.Notifications;
 
 namespace Phronesis.Application.Content;
 
@@ -18,7 +21,7 @@ public interface IContentEmails
 /// hear about new resources through announcements and notifications (Phase 9); the library reads live data, so
 /// there is nothing else to bring up to date when a resource is published.
 /// </summary>
-internal sealed class TellAuthorAboutResource(IResourceRepository resources, IIdentityRepository identity, IAccessGrantsReader grants, IContentEmails emails)
+internal sealed class TellAuthorAboutResource(IResourceRepository resources, IIdentityRepository identity, IAccessGrantsReader grants, IContentEmails emails, INotifier notifier)
     : IDomainEventHandler<ResourceReviewDecided>, IDomainEventHandler<ResourcePublished>
 {
     public async Task Handle(ResourceReviewDecided domainEvent, CancellationToken cancellationToken)
@@ -52,7 +55,7 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
                 $"{name} has passed review. It will be published, or is being published now."),
         };
 
-        await SendAsync(resource, subject, message, note, cancellationToken);
+        await SendAsync(domainEvent, "content.review_" + domainEvent.Outcome.ToString().ToLowerInvariant(), resource, subject, message, note, cancellationToken);
     }
 
     public async Task Handle(ResourcePublished domainEvent, CancellationToken cancellationToken)
@@ -68,10 +71,10 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
         var message = domainEvent.Version > 1
             ? $"Version {domainEvent.Version} of “{resource.Title}” ({resource.Reference}) is now live in the Phronesis library, replacing the earlier version."
             : $"“{resource.Title}” ({resource.Reference}) is now live in the Phronesis library. Thank you for your work.";
-        await SendAsync(resource, $"Published: {resource.Title}", message, null, cancellationToken);
+        await SendAsync(domainEvent, "content.published", resource, $"Published: {resource.Title}", message, null, cancellationToken);
     }
 
-    private async Task SendAsync(Resource resource, string subject, string message, string? note, CancellationToken cancellationToken)
+    private async Task SendAsync(IDomainEvent cause, string eventName, Resource resource, string subject, string message, string? note, CancellationToken cancellationToken)
     {
         var author = await identity.FindUserAsync(resource.AuthorUserId, cancellationToken);
         if (author is null)
@@ -80,6 +83,10 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
         }
 
         var forStaff = (await grants.ForUserAsync(author.Id, includeStaffRoles: true, cancellationToken)).Permissions.Contains(Permissions.Content.Manage);
-        await emails.SendResourceUpdateAsync(new EmailAddress(author.Email, author.DisplayName), subject, message, note, resource.Id, forStaff, cancellationToken);
+        await notifier.TellAsync(
+            cause, eventName, author.Id, NotificationTopic.Content, subject, message,
+            forStaff ? $"/staff/content/{resource.Id}" : $"/teach/resources/{resource.Id}",
+            ct => emails.SendResourceUpdateAsync(new EmailAddress(author.Email, author.DisplayName), subject, message, note, resource.Id, forStaff, ct),
+            cancellationToken);
     }
 }

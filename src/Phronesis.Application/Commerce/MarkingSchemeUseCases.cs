@@ -2,10 +2,12 @@ using FluentValidation;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Identity;
+using Phronesis.Application.Notifications;
 using Phronesis.Application.People;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.Content;
+using Phronesis.Domain.Notifications;
 
 namespace Phronesis.Application.Commerce;
 
@@ -345,7 +347,7 @@ internal sealed class DeclineMarkingSchemeRequestHandler(
 
 /// <summary>Every change is told to the requester (decisions §7.6).</summary>
 internal sealed class TellRequesterAboutMarkingScheme(
-    IMarkingSchemeRequestRepository requests, IStorePapers papers, IIdentityRepository identity, ICommerceEmails emails)
+    IMarkingSchemeRequestRepository requests, IStorePapers papers, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier)
     : IDomainEventHandler<MarkingSchemeRequestChanged>
 {
     public async Task Handle(MarkingSchemeRequestChanged domainEvent, CancellationToken cancellationToken)
@@ -381,6 +383,10 @@ internal sealed class TellRequesterAboutMarkingScheme(
                 $"Your request for the marking scheme of {title} is cancelled. You can ask again at any time.",
                 null, "See your purchases", "/account/purchases"),
         };
-        await emails.SendSubscriptionNoticeAsync(new EmailAddress(requester.Email, requester.DisplayName), subject, message, note, button, path, cancellationToken);
+        await notifier.TellAsync(
+            domainEvent, "store.marking_scheme_" + domainEvent.Status.ToString().ToLowerInvariant(), requester.Id, NotificationTopic.Store, subject,
+            note is null ? message : $"{message} {note}", path,
+            ct => emails.SendSubscriptionNoticeAsync(new EmailAddress(requester.Email, requester.DisplayName), subject, message, note, button, path, ct),
+            cancellationToken);
     }
 }

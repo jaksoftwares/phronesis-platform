@@ -7,6 +7,7 @@ using Phronesis.Api.Tests.Identity;
 using Phronesis.Api.Tests.Infrastructure;
 using Phronesis.Application.Authorization;
 using Phronesis.Domain.Identity;
+using Phronesis.Domain.Notifications;
 using Phronesis.Domain.People;
 using Phronesis.Infrastructure.Persistence;
 using Phronesis.Infrastructure.Persistence.Seeding;
@@ -90,6 +91,14 @@ public sealed class LinkTests(IdentityFactory factory) : IClassFixture<IdentityF
 
         await factory.DispatchOutboxAsync();
         factory.Emails.To(mumUser.Email).ShouldContain(m => m.Subject.StartsWith("You're now linked to", StringComparison.Ordinal));
+
+        // Both sides also have it in their inbox (P9.1), once each however often the event is retried.
+        await factory.DispatchOutboxAsync();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var inbox = await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Set<Notification>()
+            .Where(n => (n.UserId == mumUser.Id || n.UserId == childUser.Id) && n.Event == "family.link_started").ToListAsync(Ct);
+        inbox.Count.ShouldBe(2);
+        inbox.ShouldAllBe(n => n.Topic == NotificationTopic.Family && n.Email == EmailDelivery.Sent);
     }
 
     [Fact]

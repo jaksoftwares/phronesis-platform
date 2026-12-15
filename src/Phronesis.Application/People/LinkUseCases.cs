@@ -1,7 +1,9 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Identity;
+using Phronesis.Application.Notifications;
 using Phronesis.Domain.Common;
+using Phronesis.Domain.Notifications;
 using Phronesis.Domain.People;
 using EmailAddress = Phronesis.Domain.Identity.EmailAddress;
 using EmailRecipient = Phronesis.Application.Abstractions.EmailAddress;
@@ -544,7 +546,8 @@ internal sealed class SendLinkInvitation(
 }
 
 /// <summary>Tells both sides when a link starts or ends, so a change nobody expected is noticed.</summary>
-internal sealed class TellBothSidesAboutLinks(IGuardianLinkRepository links, IIdentityRepository identity, ILinkEmails emails, IPeopleLinks webLinks)
+internal sealed class TellBothSidesAboutLinks(
+    IGuardianLinkRepository links, IIdentityRepository identity, ILinkEmails emails, IPeopleLinks webLinks, INotifier notifier)
     : IDomainEventHandler<GuardianLinkAccepted>, IDomainEventHandler<GuardianLinkEnded>
 {
     public async Task Handle(GuardianLinkAccepted domainEvent, CancellationToken cancellationToken)
@@ -555,10 +558,10 @@ internal sealed class TellBothSidesAboutLinks(IGuardianLinkRepository links, IId
             return;
         }
 
-        await emails.SendNoticeAsync(new EmailRecipient(guardian.Email, guardian.DisplayName), $"You're now linked to {learner.DisplayName}",
-            $"{learner.DisplayName} and you are now linked on Phronesis Homeschool.", webLinks.ManageLinks(LinkInitiator.Guardian), cancellationToken);
-        await emails.SendNoticeAsync(new EmailRecipient(learner.Email, learner.DisplayName), $"You're now linked to {guardian.DisplayName}",
-            $"{guardian.DisplayName} is now linked to your Phronesis Homeschool account as your parent or guardian.", webLinks.ManageLinks(LinkInitiator.Learner), cancellationToken);
+        await TellAsync(domainEvent, "family.link_started", guardian, LinkInitiator.Guardian, $"You're now linked to {learner.DisplayName}",
+            $"{learner.DisplayName} and you are now linked on Phronesis Homeschool.", cancellationToken);
+        await TellAsync(domainEvent, "family.link_started", learner, LinkInitiator.Learner, $"You're now linked to {guardian.DisplayName}",
+            $"{guardian.DisplayName} is now linked to your Phronesis Homeschool account as your parent or guardian.", cancellationToken);
     }
 
     public async Task Handle(GuardianLinkEnded domainEvent, CancellationToken cancellationToken)
@@ -580,10 +583,20 @@ internal sealed class TellBothSidesAboutLinks(IGuardianLinkRepository links, IId
             return;
         }
 
-        await emails.SendNoticeAsync(new EmailRecipient(guardian.Email, guardian.DisplayName), $"You're no longer linked to {learner.DisplayName}",
-            $"The link between you and {learner.DisplayName} on Phronesis Homeschool has ended.", webLinks.ManageLinks(LinkInitiator.Guardian), cancellationToken);
-        await emails.SendNoticeAsync(new EmailRecipient(learner.Email, learner.DisplayName), $"{guardian.DisplayName} is no longer linked to you",
-            $"The link between you and {guardian.DisplayName} on Phronesis Homeschool has ended.", webLinks.ManageLinks(LinkInitiator.Learner), cancellationToken);
+        await TellAsync(domainEvent, "family.link_ended", guardian, LinkInitiator.Guardian, $"You're no longer linked to {learner.DisplayName}",
+            $"The link between you and {learner.DisplayName} on Phronesis Homeschool has ended.", cancellationToken);
+        await TellAsync(domainEvent, "family.link_ended", learner, LinkInitiator.Learner, $"{guardian.DisplayName} is no longer linked to you",
+            $"The link between you and {guardian.DisplayName} on Phronesis Homeschool has ended.", cancellationToken);
+    }
+
+    private Task TellAsync(
+        IDomainEvent cause, string eventName, Domain.Identity.User to, LinkInitiator side, string subject, string message, CancellationToken cancellationToken)
+    {
+        var page = webLinks.ManageLinks(side);
+        return notifier.TellAsync(
+            cause, eventName, to.Id, NotificationTopic.Family, subject, message, page.AbsolutePath,
+            ct => emails.SendNoticeAsync(new EmailRecipient(to.Email, to.DisplayName), subject, message, page, ct),
+            cancellationToken);
     }
 
     private async Task<(Domain.Identity.User? Learner, Domain.Identity.User? Guardian)> PeopleAsync(Guid learnerId, Guid guardianUserId, CancellationToken cancellationToken)

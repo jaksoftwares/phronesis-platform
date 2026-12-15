@@ -1,7 +1,9 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Notifications;
 using Phronesis.Application.Identity;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
+using Phronesis.Domain.Notifications;
 
 namespace Phronesis.Application.Commerce;
 
@@ -119,7 +121,7 @@ internal sealed class ListOrderRefundsHandler(IOrderRepository orders, IRefundRe
 }
 
 /// <summary>After commit: tells the payer about the refund, with the M-PESA code to look for.</summary>
-internal sealed class TellPayerAboutRefund(IRefundRepository refunds, IOrderRepository orders, IIdentityRepository identity, ICommerceEmails emails)
+internal sealed class TellPayerAboutRefund(IRefundRepository refunds, IOrderRepository orders, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier)
     : IDomainEventHandler<RefundRecorded>
 {
     public async Task Handle(RefundRecorded domainEvent, CancellationToken cancellationToken)
@@ -131,6 +133,10 @@ internal sealed class TellPayerAboutRefund(IRefundRepository refunds, IOrderRepo
             return;
         }
 
-        await emails.SendRefundAsync(new EmailAddress(payer.Email, payer.DisplayName), order.Reference, refund.Amount, refund.Code, refund.Reason, order.Id, cancellationToken);
+        await notifier.TellAsync(
+            domainEvent, "payments.refund_recorded", payer.Id, NotificationTopic.Payments, $"Refund for {order.Reference}",
+            $"We refunded {CommerceText.Kes(refund.Amount)} on M-PESA. The M-PESA code is {refund.Code}.", $"/account/orders/{order.Id}",
+            ct => emails.SendRefundAsync(new EmailAddress(payer.Email, payer.DisplayName), order.Reference, refund.Amount, refund.Code, refund.Reason, order.Id, ct),
+            cancellationToken);
     }
 }

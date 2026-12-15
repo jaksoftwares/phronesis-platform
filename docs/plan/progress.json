@@ -1,11 +1,11 @@
 {
-  "overallPercent": 75.8,
+  "overallPercent": 77.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 126,
+    "done": 127,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 26
+    "todo": 25
   },
   "currentPhase": 0,
   "phases": [
@@ -849,20 +849,20 @@
       "title": "Communication, support & collaboration",
       "weeks": 3,
       "counts": {
-        "done": 0,
+        "done": 1,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 5
+        "todo": 4
       },
       "total": 5,
-      "percent": 0,
+      "percent": 20,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P9.1",
           "title": "Notification centre: in-app inbox, email channel, templates per event, user preferences, digest options; SMS channel interface (disabled until provider chosen).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P9.2",

@@ -1,0 +1,117 @@
+# Notification matrix
+
+Every event that tells a person something (P9.1). Each row lands in the person's in-app inbox (`comms.notifications`)
+and is emailed according to their choice for its topic: **at once**, in a **daily digest** (07:00 Nairobi time) or
+**off**. Topics marked **locked** are always emailed at once; people cannot turn them down because missing them costs
+money or safety.
+
+The `Event` column is the value stored on the notification. Each notice is made once per person and event (the key is
+the event name plus the domain event's id, and the class page for class events), so a retried event never tells anyone
+twice. A failed email is retried by the outbox without a second inbox entry.
+
+## Topics
+
+| Topic          | Locked | What it covers                                                          |
+| -------------- | ------ | ----------------------------------------------------------------------- |
+| Account        | yes    | Sign-in, security and account changes                                   |
+| Family         |        | Guardian–learner links                                                  |
+| Classes        |        | Live classes: requests, confirmations, changes, links, reminders        |
+| Payments       | yes    | Payments, receipts, refunds and subscriptions                           |
+| Store          |        | Exam papers and marking schemes                                         |
+| Teaching       |        | A teacher's application, standing, earnings and payouts                 |
+| Content        |        | Reviews of resources a teacher or staff member wrote                    |
+| Support        |        | Help desk tickets (P9.3)                                                |
+| Announcements  |        | Announcements from Phronesis (P9.2)                                     |
+| Safeguarding   | yes    | Class concerns and incidents for safeguarding staff                     |
+
+## Events
+
+### Classes (topic: Classes unless stated)
+
+| Event                          | Recipients                                                         | Opens                         |
+| ------------------------------ | ------------------------------------------------------------------ | ----------------------------- |
+| `classes.booking_requested`    | Teacher (one-to-one requests)                                      | Teacher booking               |
+| `classes.booking_confirmed`    | Learner; guardian who booked for them                              | Learner / family booking      |
+| `classes.booking_cancelled`    | Learner and guardian; teacher when the other side or staff cancel  | Booking                       |
+| `classes.booking_moved`        | Learner and guardian; teacher when staff move a one-to-one         | Booking                       |
+| `classes.session_moved`        | Learners and guardians in the session; teacher when staff move it  | Booking / teacher session     |
+| `classes.session_cancelled`    | Teacher of a group session cancelled by staff                      | Teacher session               |
+| `classes.meet_link_set`        | Learners and guardians in the session; teacher when staff set it   | Booking / teacher session     |
+| `classes.reminder_due`         | Learners, guardians and the teacher                                | Booking / teacher session     |
+| `classes.attendance_marked`    | Learner and guardian                                               | Booking                       |
+| `classes.incident_raised`      | Safeguarding handlers (topic **Safeguarding**)                     | Staff incident                |
+| `classes.incident_resolved`    | Whoever raised it (learner, guardian or teacher)                   | Booking / teacher session     |
+| `classes.payout_recorded`      | Teacher (topic Teaching)                                           | Teacher earnings              |
+
+### Payments (topic: Payments, locked)
+
+| Event                          | Recipients                                         | Opens                          |
+| ------------------------------ | -------------------------------------------------- | ------------------------------ |
+| `payments.payment_submitted`   | Payment checkers, except the person who reported it | Staff order                    |
+| `payments.check_overdue`       | Payment checkers, except the payer and learner     | Staff order                    |
+| `payments.payment_confirmed`   | Payer                                              | Their order                    |
+| `payments.payment_rejected`    | Payer                                              | Their order                    |
+| `payments.refund_recorded`     | Payer                                              | Their order                    |
+| `subscriptions.ending`         | Holder; payer when someone else paid               | Plans                          |
+| `subscriptions.ended`          | Holder; payer                                      | Plans                          |
+| `subscriptions.suspended`      | Holder; payer                                      | Subscriptions                  |
+| `subscriptions.active`         | Holder; payer (reinstated)                         | Subscriptions                  |
+| `subscriptions.cancelled`      | Holder; payer                                      | Subscriptions                  |
+
+### Store (topic: Store)
+
+| Event                                   | Recipients                              | Opens              |
+| --------------------------------------- | --------------------------------------- | ------------------ |
+| `store.papers_ready`                    | Buyer; learner the papers were bought for | Purchases          |
+| `store.paper_revised`                   | Everyone who holds the paper            | Purchases          |
+| `store.marking_scheme_underreview`      | Requester                               | Purchases          |
+| `store.marking_scheme_awaitingpayment`  | Requester                               | The invoice        |
+| `store.marking_scheme_fulfilled`        | Requester                               | Purchases          |
+| `store.marking_scheme_declined`         | Requester                               | Purchases          |
+| `store.marking_scheme_cancelled`        | Requester                               | Purchases          |
+
+### Family (topic: Family)
+
+| Event                  | Recipients             | Opens                                     |
+| ---------------------- | ---------------------- | ----------------------------------------- |
+| `family.link_started`  | Guardian and learner   | Family links (guardian) / account (learner) |
+| `family.link_ended`    | Guardian and learner   | Family links (guardian) / account (learner) |
+
+### Teaching (topic: Teaching)
+
+| Event                                      | Recipients | Opens         |
+| ------------------------------------------ | ---------- | ------------- |
+| `teaching.application_submitted`           | Applicant  | Teacher Arena |
+| `teaching.application_underreview`         | Applicant  | Teacher Arena |
+| `teaching.application_changesrequested`    | Applicant  | Teacher Arena |
+| `teaching.application_approved`            | Applicant  | Teacher Arena |
+| `teaching.application_rejected`            | Applicant  | Teacher Arena |
+| `teaching.interview_scheduled`             | Applicant  | Teacher Arena |
+| `teaching.standing_suspended`              | Teacher    | Teacher Arena |
+| `teaching.standing_revoked`                | Teacher    | Teacher Arena |
+| `teaching.standing_active`                 | Teacher    | Teacher Arena |
+| `teaching.standing_reinstated`             | Teacher (suspension lifted) | Teacher Arena |
+
+The interview's Google Meet link is sent only by email, never in the inbox.
+
+### Content (topic: Content)
+
+| Event                              | Recipients                                   | Opens                          |
+| ---------------------------------- | -------------------------------------------- | ------------------------------ |
+| `content.review_changesrequested`  | Author                                       | Their resource (Arena or Staff) |
+| `content.review_rejected`          | Author                                       | Their resource                 |
+| `content.review_approved`          | Author                                       | Their resource                 |
+| `content.published`                | Author, when someone else published it       | Their resource                 |
+
+## Email only (not in the inbox)
+
+These go to an email address rather than to a signed-in person, or carry a secret link, so they are never inbox
+notices and ignore preferences:
+
+- Email verification, password reset, email change confirmation, "email already in use" and sign-up attempt notices.
+- Staff invitations and guardian–learner link invitations (sent to an address that may not have an account yet).
+- The daily digest itself.
+
+## SMS
+
+`ISmsSender` exists but is disabled (`DisabledSmsSender`) until an SMS provider is chosen; no event sends a text yet.
