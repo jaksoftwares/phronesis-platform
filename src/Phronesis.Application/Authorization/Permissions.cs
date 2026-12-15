@@ -174,6 +174,12 @@ public static class Permissions
         public const string Manage = "announcements.manage";
     }
 
+    public static class Support
+    {
+        [Description("Work the help desk: see every support request, reply to requesters, write internal notes, assign, triage, escalate and resolve requests, and open their attachments (each opening is audited).")]
+        public const string Tickets = "support.tickets";
+    }
+
     public static class Content
     {
         [Description("Write learning resources and questions as a teacher: create drafts, describe and classify them. Open once your onboarding is complete (teacher agreement accepted, onboarding fee paid); Phronesis reviews everything before it is published.")]

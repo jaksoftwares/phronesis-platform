@@ -1,11 +1,11 @@
 {
-  "overallPercent": 78.5,
+  "overallPercent": 79.9,
   "totalWeeks": 44,
   "totals": {
-    "done": 128,
+    "done": 129,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 24
+    "todo": 23
   },
   "currentPhase": 0,
   "phases": [
@@ -849,13 +849,13 @@
       "title": "Communication, support & collaboration",
       "weeks": 3,
       "counts": {
-        "done": 2,
+        "done": 3,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 3
+        "todo": 2
       },
       "total": 5,
-      "percent": 40,
+      "percent": 60,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -872,7 +872,7 @@
         {
           "id": "P9.3",
           "title": "Support desk: tickets with categories, priority, SLA, assignment, internal notes, escalation, attachments (validated), satisfaction rating; contextual \"Get help\" from any screen.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P9.4",

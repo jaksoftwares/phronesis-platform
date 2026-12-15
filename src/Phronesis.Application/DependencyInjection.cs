@@ -45,6 +45,7 @@ public static class DependencyInjection
             services.AddScoped<Learning.AssignmentViews>();
             services.AddScoped<Classes.ClassCatalogue>();
             services.AddScoped<Classes.ClassAccess>();
+            services.AddScoped<Support.TicketFiles>();
             services.AddScoped<Classes.MyAvailability>();
             services.AddScoped<Classes.BookingViews>();
             services.AddScoped<Classes.TeacherTime>();

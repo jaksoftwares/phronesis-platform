@@ -48,6 +48,7 @@ public static class Roles
             Authorization.Permissions.Safeguarding.Incidents,
             Authorization.Permissions.Security.ViewEvents,
             Authorization.Permissions.Staff.Manage,
+            Authorization.Permissions.Support.Tickets,
             Authorization.Permissions.Teachers.Manage,
             Authorization.Permissions.Users.Suspend,
             Authorization.Permissions.Users.View,
@@ -83,7 +84,7 @@ public static class Roles
         "Help-desk tickets and account assistance. No financial or academic decisions.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Users.View]);
+        [Authorization.Permissions.Support.Tickets, Authorization.Permissions.Users.View]);
 
     public static readonly RoleDefinition SafeguardingLead = new(
         "safeguarding_lead",

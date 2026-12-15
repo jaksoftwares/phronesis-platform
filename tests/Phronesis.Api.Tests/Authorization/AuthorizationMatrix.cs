@@ -70,6 +70,7 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] PaymentCheckers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
     private static readonly RoleDefinition[] ClassManagers = [Roles.SuperAdmin, Roles.Admin];
+    private static readonly RoleDefinition[] HelpDesk = [Roles.SuperAdmin, Roles.Admin, Roles.SupportAgent];
     private static readonly RoleDefinition[] IncidentHandlers = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
     private static readonly RoleDefinition[] EarningsManagers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
@@ -343,6 +344,23 @@ public static class AuthorizationMatrix
         SignedIn("GET", "/api/v1/me/notification-preferences/", "/api/v1/me/notification-preferences"),
         SignedIn("PUT", "/api/v1/me/notification-preferences/", "/api/v1/me/notification-preferences", body: new { topics = Array.Empty<object>() }),
         SignedIn("GET", "/api/v1/me/announcements/", "/api/v1/me/announcements"),
+        SignedIn("POST", "/api/v1/me/support-tickets/", "/api/v1/me/support-tickets", body: FormUpload.Instance),
+        SignedIn("GET", "/api/v1/me/support-tickets/", "/api/v1/me/support-tickets"),
+        SignedIn("GET", "/api/v1/me/support-tickets/{id:guid}", $"/api/v1/me/support-tickets/{Nobody}"),
+        SignedIn("POST", "/api/v1/me/support-tickets/{id:guid}/messages", $"/api/v1/me/support-tickets/{Nobody}/messages", body: FormUpload.Instance),
+        SignedIn("POST", "/api/v1/me/support-tickets/{id:guid}/close", $"/api/v1/me/support-tickets/{Nobody}/close"),
+        SignedIn("POST", "/api/v1/me/support-tickets/{id:guid}/rating", $"/api/v1/me/support-tickets/{Nobody}/rating", body: new { rating = 5 }),
+        SignedIn("GET", "/api/v1/me/support-tickets/{id:guid}/attachments/{attachmentId:guid}", $"/api/v1/me/support-tickets/{Nobody}/attachments/{Nobody}"),
+        Staff("GET", "/api/v1/admin/support-tickets/", "/api/v1/admin/support-tickets", HelpDesk),
+        Staff("GET", "/api/v1/admin/support-tickets/agents", "/api/v1/admin/support-tickets/agents", HelpDesk),
+        Staff("GET", "/api/v1/admin/support-tickets/{id:guid}", $"/api/v1/admin/support-tickets/{Nobody}", HelpDesk),
+        Staff("POST", "/api/v1/admin/support-tickets/{id:guid}/messages", $"/api/v1/admin/support-tickets/{Nobody}/messages", HelpDesk, body: FormUpload.Instance),
+        Staff("POST", "/api/v1/admin/support-tickets/{id:guid}/assign", $"/api/v1/admin/support-tickets/{Nobody}/assign", HelpDesk, body: new { }),
+        Staff("PUT", "/api/v1/admin/support-tickets/{id:guid}/triage", $"/api/v1/admin/support-tickets/{Nobody}/triage", HelpDesk, body: new { category = "Other", priority = "Low" }),
+        Staff("POST", "/api/v1/admin/support-tickets/{id:guid}/escalate", $"/api/v1/admin/support-tickets/{Nobody}/escalate", HelpDesk, body: new { reason = "x" }),
+        Staff("POST", "/api/v1/admin/support-tickets/{id:guid}/resolve", $"/api/v1/admin/support-tickets/{Nobody}/resolve", HelpDesk),
+        Staff("POST", "/api/v1/admin/support-tickets/{id:guid}/reopen", $"/api/v1/admin/support-tickets/{Nobody}/reopen", HelpDesk),
+        Staff("GET", "/api/v1/admin/support-tickets/{id:guid}/attachments/{attachmentId:guid}", $"/api/v1/admin/support-tickets/{Nobody}/attachments/{Nobody}", HelpDesk),
         SignedIn("POST", "/api/v1/me/announcements/{id:guid}/read", $"/api/v1/me/announcements/{Nobody}/read"),
         Staff("GET", "/api/v1/admin/announcements/", "/api/v1/admin/announcements", ClassManagers),
         Staff("POST", "/api/v1/admin/announcements/", "/api/v1/admin/announcements", ClassManagers, body: new { title = "", body = "" }),

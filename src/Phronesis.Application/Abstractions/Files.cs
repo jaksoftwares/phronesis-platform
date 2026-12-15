@@ -44,6 +44,9 @@ public sealed record UploadPolicy(string Name, long MaxBytes, IReadOnlyList<File
     /// <summary>M-PESA / bank confirmation screenshots or statements submitted with manual payments.</summary>
     public static readonly UploadPolicy PaymentProof = new("payment-proofs", 5 * 1024 * 1024, [Pdf, Png, Jpeg]);
 
+    /// <summary>Screenshots and documents sent with a support request.</summary>
+    public static readonly UploadPolicy SupportAttachment = new("support", 5 * 1024 * 1024, [Pdf, Png, Jpeg, Webp]);
+
     /// <summary>Profile photos and small images.</summary>
     public static readonly UploadPolicy Image = new("images", 3 * 1024 * 1024, [Png, Jpeg, Webp]);
 

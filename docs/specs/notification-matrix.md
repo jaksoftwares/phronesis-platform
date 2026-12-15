@@ -115,6 +115,23 @@ grade), guardians (an actively linked learner's grade) and teachers (grades they
 to learners with a confirmed or scheduled place in it, the guardians who booked those places and its teacher. Only active
 accounts receive it. Opening the announcement also marks its notice read.
 
+### Support (topic: Support)
+
+| Event                     | Recipients                                                              | Opens                    |
+| ------------------------- | ----------------------------------------------------------------------- | ------------------------ |
+| `support.ticket_received` | Requester                                                               | Their request            |
+| `support.ticket_raised`   | Support agents (admins while there are none)                            | Staff Console request    |
+| `support.reply`           | Requester, when the help desk answers (never for internal notes)        | Their request            |
+| `support.requester_reply` | The assignee; support agents while it is unassigned                     | Staff Console request    |
+| `support.assigned`        | The new assignee, unless they took it themselves                        | Staff Console request    |
+| `support.escalated`       | Admins (Super Admins while there are none) and the assignee             | Staff Console request    |
+| `support.resolved`        | Requester, with the reopen window and an invitation to rate             | Their request            |
+
+Requests nobody answers within the first-response target for their priority are escalated automatically. Targets are
+in working time (Monday to Friday, 08:00 to 17:00 Nairobi time): first reply within 1, 2, 4 or 9 working hours and
+resolution within 1, 2, 3 or 5 working days for urgent, high, normal and low priority. Payment requests start high;
+the rest normal.
+
 ## Email only (not in the inbox)
 
 These go to an email address rather than to a signed-in person, or carry a secret link, so they are never inbox

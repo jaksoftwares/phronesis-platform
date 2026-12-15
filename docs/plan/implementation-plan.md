@@ -390,7 +390,7 @@ How it is enforced:
 
 - [x] P9.1 Notification centre: in-app inbox, email channel, templates per event, user preferences, digest options; SMS channel interface (disabled until provider chosen).
 - [x] P9.2 Announcements: targeted by role, grade, class; scheduled; read tracking.
-- [ ] P9.3 Support desk: tickets with categories, priority, SLA, assignment, internal notes, escalation, attachments (validated), satisfaction rating; contextual "Get help" from any screen.
+- [x] P9.3 Support desk: tickets with categories, priority, SLA, assignment, internal notes, escalation, attachments (validated), satisfaction rating; contextual "Get help" from any screen.
 - [ ] P9.4 Teacher collaboration: contribution workspace on shared drafts, comments, attribution and contribution history; class-scoped Q&A visible to staff (no free-form learner DMs at launch).
 - [ ] P9.5 Frontend: notification bell and centre, preferences; Support (all users) and Staff Console → Support queue; collaboration views in Teacher Arena.
 

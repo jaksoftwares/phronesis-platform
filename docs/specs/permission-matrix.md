@@ -61,6 +61,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `store.manage` | Set up the exam papers store: products and bundles over papers that may be sold, prices and sales, listing, unlisting, retiring and featuring; the store's orders and the downloads log with its abuse flags. | ✓ | | | | ✓ | | | | | | |
 | `store.marking_schemes` | Review marking-scheme requests from buyers: approve, or decline with a reason (decisions §7). | ✓ | | | ✓ | ✓ | | | | | | |
 | `subscriptions.manage` | See people's subscriptions; suspend, resume or cancel one with a reason (access follows at once). Never your own. | ✓ | | ✓ | | | | | | | | |
+| `support.tickets` | Work the help desk: see every support request, reply to requesters, write internal notes, assign, triage, escalate and resolve requests, and open their attachments (each opening is audited). | ✓ | ✓ | | | | ✓ | | | | | |
 | `teacher.application` | Fill in your application to teach, and follow it through review. | | | | | | | | ✓ | | | |
 | `teachers.manage` | Suspend a teacher, reinstate them, or revoke their approval for good, always with a reason the teacher is told. | ✓ | ✓ | | | | | ✓ | | | | |
 | `teachers.review` | Review applications to teach: open applicants' documents (every view is logged), request changes, interview and decide. | ✓ | | | ✓ | | | | | | | |
