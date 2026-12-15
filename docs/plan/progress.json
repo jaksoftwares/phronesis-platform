@@ -1,11 +1,11 @@
 {
-  "overallPercent": 74.6,
+  "overallPercent": 75.8,
   "totalWeeks": 44,
   "totals": {
-    "done": 125,
+    "done": 126,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 27
+    "todo": 26
   },
   "currentPhase": 0,
   "phases": [
@@ -792,15 +792,15 @@
       "title": "Virtual classes, booking & attendance",
       "weeks": 4,
       "counts": {
-        "done": 7,
+        "done": 8,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 1
+        "todo": 0
       },
       "total": 8,
-      "percent": 87.5,
+      "percent": 100,
       "exited": false,
-      "state": "In progress",
+      "state": "Awaiting exit review",
       "items": [
         {
           "id": "P8.1",
@@ -840,7 +840,7 @@
         {
           "id": "P8.8",
           "title": "Frontend: class discovery and booking (learner/guardian), my schedule (calendar + list), session page with join button; Teacher Arena availability editor, class management, attendance and notes; Staff Console → Classes (schedule, assignments, interventions).",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },

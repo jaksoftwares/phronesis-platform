@@ -378,7 +378,7 @@ How it is enforced:
 - [x] P8.5 Sessions: manual Meet link entry and validation; link visible only to entitled participants; reminders (24 h, 2 h, 15 min) and "link missing" reminders.
 - [x] P8.6 Join through the platform (join events), attendance marking by teacher, session notes, learner feedback/ratings (if approved), no-show handling, incident flag to safeguarding.
 - [x] P8.7 Teacher earnings ledger entries per completed session (payouts manual per O-03).
-- [ ] P8.8 Frontend: class discovery and booking (learner/guardian), my schedule (calendar + list), session page with join button; Teacher Arena availability editor, class management, attendance and notes; Staff Console → Classes (schedule, assignments, interventions).
+- [x] P8.8 Frontend: class discovery and booking (learner/guardian), my schedule (calendar + list), session page with join button; Teacher Arena availability editor, class management, attendance and notes; Staff Console → Classes (schedule, assignments, interventions).
 
 **Exit criteria (Milestone M5):** E2E: learner with credits books a 1:1 → teacher adds Meet link → reminders sent → learner joins via platform → teacher marks attendance → learner leaves feedback → credit consumed and earnings recorded; concurrent last-seat booking test passes.
 
