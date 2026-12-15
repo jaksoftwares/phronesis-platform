@@ -93,6 +93,12 @@ internal sealed class ClassEndpoints : IEndpointModule
             .WithSummary("Published library resources a class can link, by words in the title or reference")
             .Produces<IReadOnlyList<ClassMaterial>>();
 
+        admin.MapGet("/teachers", async (int grade, string? subject, IQueryHandler<ListClassTeachers, IReadOnlyList<ClassTeacher>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListClassTeachers(grade, subject), ct)).ToOk())
+            .WithName("ListClassTeachers")
+            .WithSummary("Teachers who can take a group class in the grade and subject: active, approved for it, with a current Teacher Arena licence")
+            .Produces<IReadOnlyList<ClassTeacher>>();
+
         admin.MapGet("/{id:guid}", async (Guid id, IQueryHandler<GetClassOffering, ClassOfferingView> handler, CancellationToken ct) =>
                 (await handler.Handle(new GetClassOffering(ClassActor.Staff, id), ct)).ToOk())
             .WithName("GetClassOffering")

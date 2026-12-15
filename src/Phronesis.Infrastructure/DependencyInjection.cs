@@ -79,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Commerce.IStorePapers, Commerce.EfStorePapers>();
         services.AddScoped<Application.Classes.IClassOfferingRepository, Classes.EfClassOfferingRepository>();
         services.AddScoped<Application.Classes.IClassMaterials, Classes.EfClassMaterials>();
+        services.AddScoped<Application.Classes.IClassTeachers, Classes.EfClassTeachers>();
         services.AddScoped<Classes.EfTeacherAvailabilityRepository>();
         services.AddScoped<Application.Classes.ITeacherAvailabilityRepository>(sp => sp.GetRequiredService<Classes.EfTeacherAvailabilityRepository>());
         services.AddScoped<Application.Classes.ITeacherAvailabilityLock>(sp => sp.GetRequiredService<Classes.EfTeacherAvailabilityRepository>());

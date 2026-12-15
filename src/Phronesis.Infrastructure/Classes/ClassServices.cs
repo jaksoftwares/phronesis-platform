@@ -120,6 +120,31 @@ internal sealed class EfClassOfferingRepository(PhronesisDbContext db) : IClassO
     }
 }
 
+internal sealed class EfClassTeachers(PhronesisDbContext db) : IClassTeachers
+{
+    public async Task<IReadOnlyList<ClassTeacher>> QualifiedAsync(int grade, string subjectCode, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        // Competences are stored as JSON on the profile, so the subject is matched here; active teachers are few.
+        var active = await db.Set<TeacherProfile>().AsNoTracking().Where(t => t.Status == TeacherStatus.Active).ToListAsync(cancellationToken);
+        var ids = active.Where(t => t.CanTeach && t.Competences.Any(c => c.Grade == grade && c.SubjectCode == subjectCode)).Select(t => t.UserId).ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var licence = EntitlementCatalogue.TeacherArena;
+        var licensed = await db.Set<Entitlement>().AsNoTracking()
+            .Where(e => ids.Contains(e.UserId) && e.Key == licence && e.RevokedAt == null && e.SuspendedAt == null
+                && e.StartsAt <= at && (e.EndsAt == null || e.EndsAt > at))
+            .Select(e => e.UserId).Distinct().ToListAsync(cancellationToken);
+        return await db.Set<Domain.Identity.User>().AsNoTracking()
+            .Where(u => licensed.Contains(u.Id))
+            .OrderBy(u => u.DisplayName)
+            .Select(u => new ClassTeacher(u.Id, u.DisplayName))
+            .ToListAsync(cancellationToken);
+    }
+}
+
 internal sealed class EfClassMaterials(PhronesisDbContext db) : IClassMaterials
 {
     public async Task<IReadOnlyList<Resource>> FindAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>

@@ -53,6 +53,13 @@ public interface IClassMaterials
     Task<IReadOnlyList<Resource>> SearchAsync(string? search, int limit, CancellationToken cancellationToken);
 }
 
+/// <summary>Teachers who could take a class: the people module's teachers, with their Teacher Arena licence.</summary>
+public interface IClassTeachers
+{
+    /// <summary>Active teachers approved for the grade and subject who hold a Teacher Arena licence at <paramref name="at"/>, by name.</summary>
+    Task<IReadOnlyList<ClassTeacher>> QualifiedAsync(int grade, string subjectCode, DateTimeOffset at, CancellationToken cancellationToken);
+}
+
 // ---------------------------------------------------------------- views
 
 /// <summary>Marking schemes and teachers' own resources aren't for learners, so classes don't link them.</summary>
@@ -457,6 +464,17 @@ internal sealed class ListClassMaterialsHandler(IClassMaterials materials) : IQu
         Result.Success<IReadOnlyList<ClassMaterial>>(
             (await materials.SearchAsync(string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim(), 50, cancellationToken))
                 .Select(r => new ClassMaterial(r.Id, r.Reference, StoreCatalogue.Live(r).Title, r.Type, true)).ToList());
+}
+
+/// <summary>Who staff can put in front of a group class in the grade and subject.</summary>
+public sealed record ListClassTeachers(int Grade, string? SubjectCode) : IQuery<IReadOnlyList<ClassTeacher>>;
+
+internal sealed class ListClassTeachersHandler(IClassTeachers teachers, IClock clock) : IQueryHandler<ListClassTeachers, IReadOnlyList<ClassTeacher>>
+{
+    public async Task<Result<IReadOnlyList<ClassTeacher>>> Handle(ListClassTeachers query, CancellationToken cancellationToken) =>
+        string.IsNullOrWhiteSpace(query.SubjectCode)
+            ? Result.Success<IReadOnlyList<ClassTeacher>>([])
+            : Result.Success(await teachers.QualifiedAsync(query.Grade, query.SubjectCode.Trim().ToLowerInvariant(), clock.UtcNow, cancellationToken));
 }
 
 // ---------------------------------------------------------------- learners and guardians

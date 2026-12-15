@@ -84,6 +84,23 @@ public sealed class ClassOfferingTests(IdentityFactory factory) : IClassFixture<
         (await Body(await client.GetAsync($"{Classes}?{query}&size=100", Ct))).GetProperty("data").EnumerateArray().Select(c => c.GetProperty("id").GetGuid()).ToList();
 
     [Fact]
+    public async Task Staff_see_only_active_licensed_teachers_approved_for_the_grade_and_subject()
+    {
+        var (admin, _) = await factory.SignInAsAsync(Roles.Admin);
+        var (_, ready) = await TeacherAsync();
+        var (_, inactive) = await TeacherAsync(active: false);
+        var (_, unlicensed) = await TeacherAsync(licensed: false);
+
+        var listed = (await Body(await admin.GetAsync($"{Admin}/teachers?grade=7&subject=Mathematics", Ct))).EnumerateArray()
+            .Select(t => t.GetProperty("userId").GetGuid()).ToList();
+        listed.ShouldContain(ready.Id);
+        listed.ShouldNotContain(inactive.Id);
+        listed.ShouldNotContain(unlicensed.Id);
+        (await Body(await admin.GetAsync($"{Admin}/teachers?grade=8&subject=mathematics", Ct))).EnumerateArray()
+            .Select(t => t.GetProperty("userId").GetGuid()).ShouldNotContain(ready.Id);
+    }
+
+    [Fact]
     public async Task Staff_schedule_a_group_class_with_a_teacher_and_learners_find_it_while_the_teacher_may_teach()
     {
         var (admin, _) = await factory.SignInAsAsync(Roles.Admin);

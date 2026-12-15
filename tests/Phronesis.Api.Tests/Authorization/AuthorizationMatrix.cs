@@ -307,6 +307,7 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/admin/classes/", "/api/v1/admin/classes", ClassManagers),
         Staff("POST", "/api/v1/admin/classes/", "/api/v1/admin/classes", ClassManagers, body: new { kind = "Group", title = "", grade = 0, subjectCode = "", capacity = 0, durationMinutes = 0 }),
         Staff("GET", "/api/v1/admin/classes/materials", "/api/v1/admin/classes/materials", ClassManagers),
+        Staff("GET", "/api/v1/admin/classes/teachers", "/api/v1/admin/classes/teachers?grade=7&subject=mathematics", ClassManagers),
         Staff("GET", "/api/v1/admin/classes/{id:guid}", $"/api/v1/admin/classes/{Nobody}", ClassManagers),
         Staff("PUT", "/api/v1/admin/classes/{id:guid}", $"/api/v1/admin/classes/{Nobody}", ClassManagers, body: new { kind = "Group", title = "", grade = 0, subjectCode = "", capacity = 0, durationMinutes = 0 }),
         Staff("POST", "/api/v1/admin/classes/{id:guid}/publish", $"/api/v1/admin/classes/{Nobody}/publish", ClassManagers),

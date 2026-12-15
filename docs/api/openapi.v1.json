@@ -14509,6 +14509,52 @@
         }
       }
     },
+    "/api/v1/admin/classes/teachers": {
+      "get": {
+        "tags": [
+          "Staff Console: classes"
+        ],
+        "summary": "Teachers who can take a group class in the grade and subject: active, approved for it, with a current Teacher Arena licence",
+        "operationId": "ListClassTeachers",
+        "parameters": [
+          {
+            "name": "grade",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassTeacher"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/classes/{id}": {
       "get": {
         "tags": [
