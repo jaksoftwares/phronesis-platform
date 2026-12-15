@@ -4057,6 +4057,204 @@
         }
       }
     },
+    "/api/v1/me/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Your notifications, newest first; unread=true for the unread ones only",
+        "operationId": "ListMyNotifications",
+        "parameters": [
+          {
+            "name": "unread",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfNotificationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "How many of your notifications are unread, for the bell",
+        "operationId": "CountMyUnreadNotifications",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/notifications/{id}/read": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark one of your notifications read",
+        "operationId": "MarkNotificationRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/notifications/read-all": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark all your notifications read",
+        "operationId": "MarkAllNotificationsRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/notification-preferences": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "How each topic reaches you by email: at once, in a daily digest, or not at all (account, payment and safeguarding notices always at once)",
+        "operationId": "GetMyNotificationPreferences",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Change how topics reach you by email; topics left out keep their setting",
+        "operationId": "SetMyNotificationPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNotificationPreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teacher/work": {
       "get": {
         "tags": [
@@ -22076,6 +22274,13 @@
           }
         }
       },
+      "EmailMode": {
+        "enum": [
+          "Immediately",
+          "DailyDigest",
+          "Off"
+        ]
+      },
       "EndedSessionsResponse": {
         "required": [
           "ended"
@@ -24557,6 +24762,86 @@
           }
         }
       },
+      "NotificationPreferencesView": {
+        "required": [
+          "topics",
+          "sms"
+        ],
+        "type": "object",
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopicPreferenceView"
+            }
+          },
+          "sms": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationTopic": {
+        "enum": [
+          "Account",
+          "Family",
+          "Classes",
+          "Payments",
+          "Store",
+          "Teaching",
+          "Content",
+          "Support",
+          "Announcements",
+          "Safeguarding"
+        ]
+      },
+      "NotificationView": {
+        "required": [
+          "id",
+          "topic",
+          "event",
+          "title",
+          "message",
+          "path",
+          "createdAt",
+          "readAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/NotificationTopic"
+          },
+          "event": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "OfferedPlan": {
         "required": [
           "id",
@@ -24997,6 +25282,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MarkingSchemeRequestView"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        }
+      },
+      "PageEnvelopeOfNotificationView": {
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationView"
             }
           },
           "meta": {
@@ -28352,6 +28655,20 @@
           }
         }
       },
+      "SetNotificationPreferencesRequest": {
+        "required": [
+          "topics"
+        ],
+        "type": "object",
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopicPreferenceChoice"
+            }
+          }
+        }
+      },
       "SetSessionMeetLinkRequest": {
         "required": [
           "meetLink"
@@ -30970,6 +31287,40 @@
           "AssessmentCompleted"
         ]
       },
+      "TopicPreferenceChoice": {
+        "required": [
+          "topic",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "topic": {
+            "$ref": "#/components/schemas/NotificationTopic"
+          },
+          "email": {
+            "$ref": "#/components/schemas/EmailMode"
+          }
+        }
+      },
+      "TopicPreferenceView": {
+        "required": [
+          "topic",
+          "email",
+          "locked"
+        ],
+        "type": "object",
+        "properties": {
+          "topic": {
+            "$ref": "#/components/schemas/NotificationTopic"
+          },
+          "email": {
+            "$ref": "#/components/schemas/EmailMode"
+          },
+          "locked": {
+            "type": "boolean"
+          }
+        }
+      },
       "TopicProgress": {
         "required": [
           "subStrandId",
@@ -31015,6 +31366,22 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "UnreadCount": {
+        "required": [
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -31912,6 +32279,9 @@
     },
     {
       "name": "Staff Console: teacher applications"
+    },
+    {
+      "name": "Notifications"
     },
     {
       "name": "Teacher Arena: assigned work"

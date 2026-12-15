@@ -1,0 +1,37 @@
+@* The daily digest: notices someone chose to get once a day, each with a link to its page. *@
+<EmailLayout Title="Your Phronesis update" Preview="@Preview">
+    <p style="@EmailLayout.Paragraph">Hello @Name,</p>
+    <p style="@EmailLayout.Paragraph">Here is what came in since your last update.</p>
+    @foreach (var line in Lines)
+    {
+        <div style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #B3122E;background:#F7F3EE;">
+            <p style="margin:0 0 4px;font-weight:600;">
+                @if (line.Link is null)
+                {
+                    @line.Title
+                }
+                else
+                {
+                    <a href="@line.Link" style="color:#B3122E;">@line.Title</a>
+                }
+            </p>
+            <p style="margin:0;">@line.Message</p>
+        </div>
+    }
+    <EmailButton Href="@InboxLink">Open your notifications</EmailButton>
+    <p style="@EmailLayout.Paragraph">You get these once a day because of your <a href="@SettingsLink" style="color:#B3122E;">notification settings</a>.</p>
+</EmailLayout>
+
+@code {
+    public sealed record Line(string Title, string Message, string? Link);
+
+    [Parameter, EditorRequired] public string? Name { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<Line> Lines { get; set; } = [];
+
+    [Parameter, EditorRequired] public string InboxLink { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string SettingsLink { get; set; } = string.Empty;
+
+    private string Preview => Lines.Count == 1 ? Lines[0].Title : $"{Lines.Count} new notices";
+}

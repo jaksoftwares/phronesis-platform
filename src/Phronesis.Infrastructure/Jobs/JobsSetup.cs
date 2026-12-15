@@ -57,6 +57,7 @@ internal static class JobsSetup
             services.AddHostedService<Content.ScheduledPublisher>();
             services.AddHostedService<Commerce.OrderExpirer>();
             services.AddHostedService<Classes.ClassTimekeeper>();
+            services.AddHostedService<Notifications.DigestSchedule>();
         }
 
         return services;

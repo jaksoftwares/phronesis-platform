@@ -89,6 +89,10 @@ public static class DependencyInjection
         services.AddScoped<Application.Classes.IClassIncidentRepository, Classes.EfClassIncidentRepository>();
         services.AddScoped<Application.Classes.ISafeguardingContacts, Classes.EfSafeguardingContacts>();
         services.AddScoped<Application.Classes.IEarningsRepository, Classes.EfEarningsRepository>();
+        services.AddScoped<Application.Notifications.INotificationRepository, Notifications.EfNotificationRepository>();
+        services.AddScoped<Application.Notifications.INotifier, Notifications.Notifier>();
+        services.AddScoped<Notifications.DigestSender>();
+        services.AddSingleton<Application.Notifications.ISmsSender, Notifications.DisabledSmsSender>();
         services.AddScoped<Application.Commerce.IOrderRepository, Commerce.EfOrderRepository>();
         services.AddScoped<Application.Commerce.IOrderReader, Commerce.EfOrderReader>();
         services.AddSingleton<Application.Commerce.IInvoicePdf, Commerce.PdfSharpInvoices>();

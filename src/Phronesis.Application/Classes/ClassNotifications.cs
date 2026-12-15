@@ -1,7 +1,10 @@
 using System.Globalization;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Identity;
+using Phronesis.Application.Notifications;
 using Phronesis.Domain.Classes;
+using Phronesis.Domain.Common;
+using Phronesis.Domain.Notifications;
 using EmailAddress = Phronesis.Application.Abstractions.EmailAddress;
 using User = Phronesis.Domain.Identity.User;
 
@@ -32,7 +35,19 @@ public enum ClassPageFor
 /// <param name="After">A paragraph after the message (what happens next).</param>
 /// <param name="NoteIntro">Introduces <paramref name="Note"/>, words someone wrote (a reason, a learner's note), quoted.</param>
 /// <param name="PageId">The booking, or for <see cref="ClassPageFor.TeacherSession"/> the session, the button opens.</param>
-public sealed record ClassNotice(string Subject, string Message, string? After, string? NoteIntro, string? Note, string Button, ClassPageFor Page, Guid PageId);
+public sealed record ClassNotice(string Subject, string Message, string? After, string? NoteIntro, string? Note, string Button, ClassPageFor Page, Guid PageId)
+{
+    /// <summary>The page in the web app the notice opens.</summary>
+    public string Path => Page switch
+    {
+        ClassPageFor.Learner => $"/learn/classes/bookings/{PageId}",
+        ClassPageFor.Guardian => $"/family/classes/bookings/{PageId}",
+        ClassPageFor.Teacher => $"/teach/classes/bookings/{PageId}",
+        ClassPageFor.StaffIncident => $"/staff/classes/incidents/{PageId}",
+        ClassPageFor.TeacherEarnings => "/teach/earnings",
+        _ => $"/teach/classes/sessions/{PageId}",
+    };
+}
 
 /// <summary>Class emails (Razor template in Infrastructure). Sent from outbox handlers only.</summary>
 public interface IClassEmails
@@ -47,13 +62,16 @@ public interface IClassEmails
 /// </summary>
 internal sealed class TellPeopleAboutClasses(
     IClassBookingRepository bookings, IClassSessionRepository sessions, IClassOfferingRepository offerings, IClassIncidentRepository incidents,
-    ISafeguardingContacts safeguarding, IIdentityRepository identity, IClassEmails emails)
+    ISafeguardingContacts safeguarding, IIdentityRepository identity, IClassEmails emails, INotifier notifier)
     : IDomainEventHandler<ClassBookingRequested>, IDomainEventHandler<ClassBookingConfirmed>, IDomainEventHandler<ClassBookingCancelled>,
       IDomainEventHandler<ClassBookingMoved>, IDomainEventHandler<ClassSessionMoved>, IDomainEventHandler<ClassSessionCancelled>,
       IDomainEventHandler<ClassMeetLinkSet>, IDomainEventHandler<ClassReminderDue>, IDomainEventHandler<ClassAttendanceMarked>,
       IDomainEventHandler<ClassIncidentRaised>, IDomainEventHandler<ClassIncidentResolved>, IDomainEventHandler<TeacherPayoutRecorded>
 {
     private const string Staff = "Phronesis staff";
+
+    /// <summary>The event being handled; notices are keyed by it.</summary>
+    private IDomainEvent? _cause;
 
     /// <summary>"Tuesday 16 December at 16:00 (Nairobi time)".</summary>
     internal static string When(DateTimeOffset at) => $"{Day(at)} (Nairobi time)";
@@ -62,6 +80,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassBookingRequested domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         // Group places are confirmed at once; only one-to-one requests wait for the teacher.
         if (domainEvent.Kind != ClassKind.OneToOne
             || await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { Status: BookingStatus.Requested } booking)
@@ -84,6 +103,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassBookingConfirmed domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { IsActive: true } booking)
         {
             return;
@@ -111,6 +131,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassBookingCancelled domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { } booking)
         {
             return;
@@ -216,6 +237,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassBookingMoved domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { IsActive: true } booking)
         {
             return;
@@ -255,6 +277,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassSessionMoved domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         // A one-to-one session moves with its booking, which says so itself.
         if (domainEvent.Kind != ClassKind.Group)
         {
@@ -290,6 +313,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassSessionCancelled domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         // Learners hear through their own cancelled bookings; a one-to-one teacher hears through the booking too.
         if (domainEvent.Kind != ClassKind.Group)
         {
@@ -310,6 +334,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassMeetLinkSet domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         if (await sessions.FindAsync(domainEvent.SessionId, cancellationToken) is not { Status: ClassSessionStatus.Open, MeetLink: not null } session)
         {
             return;
@@ -348,6 +373,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassReminderDue domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         // A session moved or reminded again since is reminded for its new time instead.
         if (await sessions.FindAsync(domainEvent.SessionId, cancellationToken) is not { Status: ClassSessionStatus.Open } session
             || session.LastReminder != domainEvent.Stage
@@ -405,6 +431,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassAttendanceMarked domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { Attendance: not null } booking)
         {
             return;
@@ -447,6 +474,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassIncidentRaised domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         if (await incidents.FindAsync(domainEvent.IncidentId, cancellationToken) is not { } incident)
         {
             return;
@@ -477,14 +505,15 @@ internal sealed class TellPeopleAboutClasses(
                 "Open the incident",
                 ClassPageFor.StaffIncident,
                 incident.Id);
-        foreach (var (_, email) in await safeguarding.IncidentHandlersAsync(cancellationToken))
+        foreach (var (userId, email) in await safeguarding.IncidentHandlersAsync(cancellationToken))
         {
-            await emails.SendAsync(email, notice, cancellationToken);
+            await SendAsync(userId, email, notice, cancellationToken);
         }
     }
 
     public async Task Handle(ClassIncidentResolved domainEvent, CancellationToken cancellationToken)
     {
+        _cause = domainEvent;
         if (await incidents.FindAsync(domainEvent.IncidentId, cancellationToken) is not { ResolutionNote: { } note } incident)
         {
             return;
@@ -527,7 +556,9 @@ internal sealed class TellPeopleAboutClasses(
         }
     }
 
-    public async Task Handle(TeacherPayoutRecorded domainEvent, CancellationToken cancellationToken) =>
+    public async Task Handle(TeacherPayoutRecorded domainEvent, CancellationToken cancellationToken)
+    {
+        _cause = domainEvent;
         await ToAsync(domainEvent.TeacherUserId, new ClassNotice(
             $"Payout recorded: KES {domainEvent.Amount.ToString("#,##0.00", CultureInfo.InvariantCulture)}",
             $"Phronesis finance has recorded a payment to you of KES {domainEvent.Amount.ToString("#,##0.00", CultureInfo.InvariantCulture)} for your classes.",
@@ -537,6 +568,7 @@ internal sealed class TellPeopleAboutClasses(
             "Open your earnings",
             ClassPageFor.TeacherEarnings,
             domainEvent.PayoutId), cancellationToken);
+    }
 
     // ---------------------------------------------------------------- helpers
 
@@ -557,7 +589,7 @@ internal sealed class TellPeopleAboutClasses(
     {
         if (await identity.FindUserAsync(userId, cancellationToken) is { } user)
         {
-            await emails.SendAsync(Address(user), notice, cancellationToken);
+            await SendAsync(user.Id, Address(user), notice, cancellationToken);
         }
     }
 
@@ -570,16 +602,44 @@ internal sealed class TellPeopleAboutClasses(
         var learner = await identity.FindUserAsync(booking.LearnerUserId, cancellationToken);
         if (learner is not null)
         {
-            await emails.SendAsync(Address(learner), notice(new Reader(null), ClassPageFor.Learner), cancellationToken);
+            await SendAsync(learner.Id, Address(learner), notice(new Reader(null), ClassPageFor.Learner), cancellationToken);
         }
 
         if (booking.BookedByUserId != booking.LearnerUserId && await identity.FindUserAsync(booking.BookedByUserId, cancellationToken) is { } guardian)
         {
-            await emails.SendAsync(Address(guardian), notice(new Reader(learner?.DisplayName ?? "your learner"), ClassPageFor.Guardian), cancellationToken);
+            await SendAsync(guardian.Id, Address(guardian), notice(new Reader(learner?.DisplayName ?? "your learner"), ClassPageFor.Guardian), cancellationToken);
         }
     }
 
     private static EmailAddress Address(User user) => new(user.Email, user.DisplayName);
+
+    /// <summary>
+    /// Puts the notice in the person's inbox and emails it as they chose (P9.1). Keyed by the event, the person and the
+    /// page, so a retry doesn't repeat it and a guardian with two learners in one session hears about each.
+    /// </summary>
+    private Task SendAsync(Guid userId, EmailAddress to, ClassNotice notice, CancellationToken cancellationToken)
+    {
+        var cause = _cause ?? throw new InvalidOperationException("Class notices are sent while handling an event.");
+        var name = EventName(cause);
+        var topic = notice.Page switch
+        {
+            ClassPageFor.StaffIncident => NotificationTopic.Safeguarding,
+            ClassPageFor.TeacherEarnings => NotificationTopic.Teaching,
+            _ => NotificationTopic.Classes,
+        };
+        return notifier.NotifyAsync(
+            new UserNotice(userId, topic, name, $"{UserNotice.KeyFor(cause, name)}:{notice.PageId:N}", notice.Subject, notice.Message, notice.Path),
+            ct => emails.SendAsync(to, notice, ct),
+            cancellationToken);
+    }
+
+    /// <summary>"classes.booking_confirmed" for <see cref="ClassBookingConfirmed"/>; "classes.payout_recorded" for <see cref="TeacherPayoutRecorded"/>.</summary>
+    internal static string EventName(IDomainEvent domainEvent)
+    {
+        var type = domainEvent.GetType().Name;
+        var bare = type.StartsWith("Class", StringComparison.Ordinal) ? type[5..] : type.StartsWith("Teacher", StringComparison.Ordinal) ? type[7..] : type;
+        return "classes." + string.Concat(bare.Select((c, i) => i > 0 && char.IsUpper(c) ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString()));
+    }
 
     /// <summary>Who an email about a learner's class is for: the learner, or a guardian reading about <paramref name="Learner"/>.</summary>
     internal sealed record Reader(string? Learner)
