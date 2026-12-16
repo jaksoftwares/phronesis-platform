@@ -454,7 +454,7 @@ public sealed class ReportTests(IdentityFactory factory) : IClassFixture<Identit
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PhronesisDbContext>();
         var key = (await db.Set<ReportExport>().AsNoTracking().SingleAsync(e => e.Id == id, Ct)).FileKey!;
-        await SqlAsync($"UPDATE admin.report_exports SET expires_at = {DateTimeOffset.UtcNow.AddDays(-1)} WHERE id = {id}");
+        await SqlAsync($"UPDATE admin.report_exports SET expires_at = {factory.Time.GetUtcNow().AddDays(-1)} WHERE id = {id}");
         (await Code(await finance.GetAsync($"{Exports}/{id}/file", Ct))).ShouldBe("reports.export_not_ready");
         (await writer.ClearOldAsync(Ct)).ShouldBe(1);
         (await scope.ServiceProvider.GetRequiredService<IFileStorage>().OpenReadAsync(key, Ct)).ShouldBeNull("the file itself is deleted");

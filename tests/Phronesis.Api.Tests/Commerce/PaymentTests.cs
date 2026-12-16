@@ -55,7 +55,7 @@ public sealed class PaymentTests(IdentityFactory factory) : IClassFixture<Identi
         return (learner, order.GetProperty("id").GetGuid(), order.GetProperty("reference").GetString()!);
     }
 
-    private static Task<HttpResponseMessage> PayAsync(
+    private Task<HttpResponseMessage> PayAsync(
         HttpClient client, Guid order, string code, DateTimeOffset? paidAt = null, (byte[] Bytes, string Name, string Type)? proof = null, string phone = "0712 345 678")
     {
         var form = new MultipartFormDataContent
@@ -63,7 +63,7 @@ public sealed class PaymentTests(IdentityFactory factory) : IClassFixture<Identi
             { new StringContent(code), "code" },
             { new StringContent("8000"), "amount" },
             { new StringContent(phone), "phone" },
-            { new StringContent((paidAt ?? DateTimeOffset.UtcNow.AddMinutes(-5)).ToString("O")), "paidAt" },
+            { new StringContent((paidAt ?? factory.Time.GetUtcNow().AddMinutes(-5)).ToString("O")), "paidAt" },
         };
         if (proof is { } p)
         {
@@ -128,7 +128,7 @@ public sealed class PaymentTests(IdentityFactory factory) : IClassFixture<Identi
     public async Task A_payment_made_in_time_counts_even_when_reported_after_the_invoice_expired()
     {
         var (learner, order, _) = await OrderAsync();
-        var due = DateTimeOffset.UtcNow.AddMinutes(-30);
+        var due = factory.Time.GetUtcNow().AddMinutes(-30);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Database

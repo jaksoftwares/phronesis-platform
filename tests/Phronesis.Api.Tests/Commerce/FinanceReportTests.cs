@@ -55,14 +55,14 @@ public sealed class FinanceReportTests(IdentityFactory factory) : IClassFixture<
         return (order.GetProperty("id").GetGuid(), order.GetProperty("reference").GetString()!);
     }
 
-    private static async Task<Guid> PayAsync(HttpClient payer, Guid order, decimal amount, string code)
+    private async Task<Guid> PayAsync(HttpClient payer, Guid order, decimal amount, string code)
     {
         var form = new MultipartFormDataContent
         {
             { new StringContent(code), "code" },
             { new StringContent(amount.ToString(CultureInfo.InvariantCulture)), "amount" },
             { new StringContent("0712345678"), "phone" },
-            { new StringContent(DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O")), "paidAt" },
+            { new StringContent(factory.Time.GetUtcNow().AddMinutes(-2).ToString("O")), "paidAt" },
         };
         return (await Body(await payer.PostAsync($"/api/v1/me/orders/{order}/payments", form, Ct))).GetProperty("id").GetGuid();
     }
@@ -88,17 +88,17 @@ public sealed class FinanceReportTests(IdentityFactory factory) : IClassFixture<
         var refunds = $"/api/v1/admin/orders/{order}/refunds";
         var code = NewCode();
 
-        var tooMuch = await finance.PostAsJsonAsync(refunds, new { amount = 9000, reason = "Unused", code, refundedAt = DateTimeOffset.UtcNow, endAccess = true }, Ct);
+        var tooMuch = await finance.PostAsJsonAsync(refunds, new { amount = 9000, reason = "Unused", code, refundedAt = factory.Time.GetUtcNow(), endAccess = true }, Ct);
         tooMuch.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
-        var refunded = await Body(await finance.PostAsJsonAsync(refunds, new { amount = 8000, reason = "Bought by mistake.", code, refundedAt = DateTimeOffset.UtcNow, endAccess = true }, Ct));
+        var refunded = await Body(await finance.PostAsJsonAsync(refunds, new { amount = 8000, reason = "Bought by mistake.", code, refundedAt = factory.Time.GetUtcNow(), endAccess = true }, Ct));
         refunded.GetProperty("amountRefunded").GetDecimal().ShouldBe(8000m);
         var listed = (await Body(await finance.GetAsync(refunds, Ct))).EnumerateArray().Single();
         (listed.GetProperty("code").GetString(), listed.GetProperty("endedAccess").GetBoolean()).ShouldBe((code, true));
 
         (await Body(await learner.GetAsync("/api/v1/me/subscriptions", Ct))).EnumerateArray().Single().GetProperty("state").GetString().ShouldBe("Cancelled");
         (await Body(await learner.GetAsync("/api/v1/me/entitlements", Ct))).EnumerateArray().Single().GetProperty("state").GetString().ShouldBe("Revoked");
-        (await Code(await finance.PostAsJsonAsync(refunds, new { amount = 1, reason = "Again", code = NewCode(), refundedAt = DateTimeOffset.UtcNow, endAccess = false }, Ct)))
+        (await Code(await finance.PostAsJsonAsync(refunds, new { amount = 1, reason = "Again", code = NewCode(), refundedAt = factory.Time.GetUtcNow(), endAccess = false }, Ct)))
             .ShouldBe("commerce.nothing_to_refund");
 
         await factory.DispatchOutboxAsync();
@@ -108,11 +108,11 @@ public sealed class FinanceReportTests(IdentityFactory factory) : IClassFixture<
 
         // The same M-PESA code can't be recorded twice, and finance can't refund their own order.
         var (_, _, other, _, _) = await PaidAsync(finance, plan);
-        (await Code(await finance.PostAsJsonAsync($"/api/v1/admin/orders/{other}/refunds", new { amount = 100, reason = "x", code, refundedAt = DateTimeOffset.UtcNow, endAccess = false }, Ct)))
+        (await Code(await finance.PostAsJsonAsync($"/api/v1/admin/orders/{other}/refunds", new { amount = 100, reason = "x", code, refundedAt = factory.Time.GetUtcNow(), endAccess = false }, Ct)))
             .ShouldBe("commerce.refund_code_taken");
         var (self, _) = await factory.SignInAsAsync(Roles.FinanceAdmin, Roles.Learner);
         var (own, _) = await OrderAsync(self, plan);
-        (await Code(await self.PostAsJsonAsync($"/api/v1/admin/orders/{own}/refunds", new { amount = 100, reason = "x", code = NewCode(), refundedAt = DateTimeOffset.UtcNow, endAccess = false }, Ct)))
+        (await Code(await self.PostAsJsonAsync($"/api/v1/admin/orders/{own}/refunds", new { amount = 100, reason = "x", code = NewCode(), refundedAt = factory.Time.GetUtcNow(), endAccess = false }, Ct)))
             .ShouldBe("commerce.own_refund");
     }
 
@@ -133,7 +133,7 @@ public sealed class FinanceReportTests(IdentityFactory factory) : IClassFixture<
         var silentCode = NewCode();
         var refundCode = NewCode();
         (await finance.PostAsJsonAsync($"/api/v1/admin/orders/{differs.Order}/refunds",
-            new { amount = 500, reason = "Goodwill", code = refundCode, refundedAt = DateTimeOffset.UtcNow, endAccess = false }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            new { amount = 500, reason = "Goodwill", code = refundCode, refundedAt = factory.Time.GetUtcNow(), endAccess = false }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var eat = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3));
         string At(int minutes) => eat.AddMinutes(minutes).ToString("dd-MM-yyyy HH:mm:ss", CultureInfo.InvariantCulture);
@@ -187,7 +187,7 @@ public sealed class FinanceReportTests(IdentityFactory factory) : IClassFixture<
         var paid = await PaidAsync(finance, plan);
         var refundCode = NewCode();
         await finance.PostAsJsonAsync($"/api/v1/admin/orders/{paid.Order}/refunds",
-            new { amount = 1000, reason = "=cmd|' /C calc'!A0", code = refundCode, refundedAt = DateTimeOffset.UtcNow, endAccess = false }, Ct);
+            new { amount = 1000, reason = "=cmd|' /C calc'!A0", code = refundCode, refundedAt = factory.Time.GetUtcNow(), endAccess = false }, Ct);
 
         var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3)).DateTime);
         async Task<string> Export(string kind)

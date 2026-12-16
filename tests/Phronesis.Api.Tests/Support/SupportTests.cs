@@ -165,7 +165,7 @@ public sealed class SupportTests(IdentityFactory factory) : IClassFixture<Identi
         await RunTimersAsync();
         (await Ok(await agent.GetAsync($"{Desk}/{id}", Ct))).GetProperty("escalated").GetBoolean().ShouldBeFalse();
 
-        await SqlAsync($"UPDATE support.tickets SET first_response_due = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE id = {id}");
+        await SqlAsync($"UPDATE support.tickets SET first_response_due = {factory.Time.GetUtcNow().AddMinutes(-1)} WHERE id = {id}");
         var overdue = await Ok(await agent.GetAsync($"{Desk}?overdue=true", Ct));
         overdue.GetProperty("data").EnumerateArray().ShouldContain(t => t.GetProperty("id").GetGuid() == id && t.GetProperty("responseOverdue").GetBoolean());
 
@@ -181,7 +181,7 @@ public sealed class SupportTests(IdentityFactory factory) : IClassFixture<Identi
         await RunTimersAsync();
         (await Ok(await learner.GetAsync($"{Mine}/{id}", Ct))).GetProperty("status").GetString().ShouldBe("Resolved", "still inside the reopen window");
 
-        await SqlAsync($"UPDATE support.tickets SET resolved_at = {DateTimeOffset.UtcNow.AddDays(-8)} WHERE id = {id}");
+        await SqlAsync($"UPDATE support.tickets SET resolved_at = {factory.Time.GetUtcNow().AddDays(-8)} WHERE id = {id}");
         await RunTimersAsync();
         var closed = await Ok(await learner.GetAsync($"{Mine}/{id}", Ct));
         (closed.GetProperty("status").GetString(), closed.GetProperty("canReply").GetBoolean(), closed.GetProperty("canRate").GetBoolean()).ShouldBe(("Closed", false, true));

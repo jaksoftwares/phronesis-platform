@@ -183,7 +183,7 @@ public sealed class OrderTests(IdentityFactory factory) : IClassFixture<Identity
 
         var second = (await Body(await learner.PostAsJsonAsync(Mine, new { planId = plan }, Ct))).GetProperty("id").GetGuid();
         second.ShouldNotBe(first);
-        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE commerce.orders SET due_at = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE id = {second}", Ct));
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE commerce.orders SET due_at = {factory.Time.GetUtcNow().AddMinutes(-1)} WHERE id = {second}", Ct));
 
         var seen = await Body(await learner.GetAsync($"{Mine}/{second}", Ct));
         (seen.GetProperty("status").GetString(), Payable(seen)).ShouldBe(("Expired", false), "expired as soon as its time passes");

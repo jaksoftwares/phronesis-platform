@@ -193,7 +193,7 @@ public sealed class ResourceReviewTests(IdentityFactory factory) : IClassFixture
         await teacher.PostAsJsonAsync($"{Mine}/{id}/submit", new { }, Ct);
         await ApproveAsync(reviewer, id);
 
-        (await Code(await manager.PostAsJsonAsync($"{Staff}/{id}/publish", new { publishAt = DateTimeOffset.UtcNow.AddMinutes(-5) }, Ct))).ShouldBe("common.validation_failed");
+        (await Code(await manager.PostAsJsonAsync($"{Staff}/{id}/publish", new { publishAt = factory.Time.GetUtcNow().AddMinutes(-5) }, Ct))).ShouldBe("common.validation_failed");
         var scheduled = await Body(await manager.PostAsJsonAsync($"{Staff}/{id}/publish", new { publishAt = DateTimeOffset.UtcNow.AddDays(1) }, Ct));
         Status(scheduled).ShouldBe("Scheduled");
         Status(await Body(await manager.PostAsync($"{Staff}/{id}/unschedule", null, Ct))).ShouldBe("Approved");
@@ -202,7 +202,7 @@ public sealed class ResourceReviewTests(IdentityFactory factory) : IClassFixture
         // Nothing is due yet; then the time comes.
         (await PublishDueAsync()).ShouldBe(0);
         await InDb(db => db.Database.ExecuteSqlAsync(
-            $"UPDATE content.resource_versions SET scheduled_for = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE resource_id = {id}", Ct));
+            $"UPDATE content.resource_versions SET scheduled_for = {factory.Time.GetUtcNow().AddMinutes(-1)} WHERE resource_id = {id}", Ct));
         (await PublishDueAsync()).ShouldBeGreaterThanOrEqualTo(1);
 
         var live = await Body(await manager.GetAsync($"{Staff}/{id}", Ct));

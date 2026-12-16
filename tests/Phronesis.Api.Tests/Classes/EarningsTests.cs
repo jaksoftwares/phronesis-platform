@@ -52,7 +52,7 @@ public sealed class EarningsTests(IdentityFactory factory) : IClassFixture<Ident
         var id = set.GetProperty("current").GetProperty("id").GetGuid();
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Database
-            .ExecuteSqlAsync($"UPDATE classes.earnings_rates SET effective_from = {DateTimeOffset.UtcNow.AddDays(-1)} WHERE id = {id}", Ct);
+            .ExecuteSqlAsync($"UPDATE classes.earnings_rates SET effective_from = {factory.Time.GetUtcNow().AddDays(-1)} WHERE id = {id}", Ct);
         return finance;
     }
 

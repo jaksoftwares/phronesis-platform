@@ -186,7 +186,7 @@ public sealed class BookingTests(IdentityFactory factory) : IClassFixture<Identi
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<PhronesisDbContext>();
-            await db.Database.ExecuteSqlAsync($"UPDATE booking.bookings SET expires_at = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE id = {second}", Ct);
+            await db.Database.ExecuteSqlAsync($"UPDATE booking.bookings SET expires_at = {factory.Time.GetUtcNow().AddMinutes(-1)} WHERE id = {second}", Ct);
             (await scope.ServiceProvider.GetRequiredService<ICommandHandler<LapseClassRequests, int>>().Handle(new LapseClassRequests(), Ct)).Value.ShouldBeGreaterThanOrEqualTo(1);
         }
 
@@ -291,7 +291,7 @@ public sealed class BookingTests(IdentityFactory factory) : IClassFixture<Identi
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Database
-                .ExecuteSqlAsync($"UPDATE commerce.entitlements SET revoked_at = {DateTimeOffset.UtcNow}, revoked_reason = 'Licence lapsed' WHERE user_id = {me.Id} AND key = 'teacher.arena_access'", Ct);
+                .ExecuteSqlAsync($"UPDATE commerce.entitlements SET revoked_at = {factory.Time.GetUtcNow()}, revoked_reason = 'Licence lapsed' WHERE user_id = {me.Id} AND key = 'teacher.arena_access'", Ct);
         }
 
         (await learner.GetAsync($"/api/v1/classes/{offering}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "an unlicensed teacher's classes drop out of discovery");

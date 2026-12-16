@@ -159,7 +159,7 @@ public sealed class AttemptFlowTests(IdentityFactory factory) : IClassFixture<Id
         await learner.PutAsJsonAsync($"{Attempts}/{id}/answers/{p.TrueFalse}", new { trueFalse = true }, Ct);
 
         // Time runs out.
-        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE assessment.attempts SET deadline = {DateTimeOffset.UtcNow.AddMinutes(-5)} WHERE id = {id}", Ct));
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE assessment.attempts SET deadline = {factory.Time.GetUtcNow().AddMinutes(-5)} WHERE id = {id}", Ct));
         (await Code(await learner.PutAsJsonAsync($"{Attempts}/{id}/answers/{p.Choice}", new { selectedOptions = new[] { "o2" } }, Ct))).ShouldBe("assessment.time_up");
 
         var closed = await Body(await learner.GetAsync($"{Attempts}/{id}", Ct));

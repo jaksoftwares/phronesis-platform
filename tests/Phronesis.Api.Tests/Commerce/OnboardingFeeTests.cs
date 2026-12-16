@@ -72,14 +72,14 @@ public sealed class OnboardingFeeTests(IdentityFactory factory) : IClassFixture<
         return (client, user);
     }
 
-    private static async Task<Guid> PayAsync(HttpClient client, Guid order, decimal amount)
+    private async Task<Guid> PayAsync(HttpClient client, Guid order, decimal amount)
     {
         var form = new MultipartFormDataContent
         {
             { new StringContent("S" + Guid.NewGuid().ToString("N")[..9].ToUpperInvariant()), "code" },
             { new StringContent(amount.ToString(System.Globalization.CultureInfo.InvariantCulture)), "amount" },
             { new StringContent("0712345678"), "phone" },
-            { new StringContent(DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O")), "paidAt" },
+            { new StringContent(factory.Time.GetUtcNow().AddMinutes(-2).ToString("O")), "paidAt" },
         };
         var response = await client.PostAsync($"/api/v1/me/orders/{order}/payments", form, Ct);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

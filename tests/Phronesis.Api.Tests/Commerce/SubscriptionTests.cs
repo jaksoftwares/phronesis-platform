@@ -63,7 +63,7 @@ public sealed class SubscriptionTests(IdentityFactory factory) : IClassFixture<I
             { new StringContent("S" + Guid.NewGuid().ToString("N")[..9].ToUpperInvariant()), "code" },
             { new StringContent("8000"), "amount" },
             { new StringContent("0712345678"), "phone" },
-            { new StringContent(DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O")), "paidAt" },
+            { new StringContent(factory.Time.GetUtcNow().AddMinutes(-2).ToString("O")), "paidAt" },
         };
         var payment = (await Body(await payer.PostAsync($"/api/v1/me/orders/{order}/payments", form, Ct))).GetProperty("id").GetGuid();
         (await finance.PostAsJsonAsync($"/api/v1/admin/payments/{payment}/confirm", new { }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);

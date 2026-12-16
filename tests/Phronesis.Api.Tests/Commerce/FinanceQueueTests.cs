@@ -66,14 +66,14 @@ public sealed class FinanceQueueTests(IdentityFactory factory) : IClassFixture<I
         return plan;
     }
 
-    private static async Task<Guid> PayAsync(HttpClient client, Guid order, decimal amount, string? code = null)
+    private async Task<Guid> PayAsync(HttpClient client, Guid order, decimal amount, string? code = null)
     {
         var form = new MultipartFormDataContent
         {
             { new StringContent(code ?? NewCode()), "code" },
             { new StringContent(amount.ToString(System.Globalization.CultureInfo.InvariantCulture)), "amount" },
             { new StringContent("0712345678"), "phone" },
-            { new StringContent(DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O")), "paidAt" },
+            { new StringContent(factory.Time.GetUtcNow().AddMinutes(-2).ToString("O")), "paidAt" },
         };
         var response = await client.PostAsync($"{Mine}/{order}/payments", form, Ct);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);

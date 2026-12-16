@@ -153,7 +153,7 @@ public sealed class AnnouncementTests(IdentityFactory factory) : IClassFixture<I
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Database
-                .ExecuteSqlAsync($"UPDATE comms.announcements SET publish_at = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE id = {id}", Ct);
+                .ExecuteSqlAsync($"UPDATE comms.announcements SET publish_at = {factory.Time.GetUtcNow().AddMinutes(-1)} WHERE id = {id}", Ct);
         }
 
         await PublishDueAsync();

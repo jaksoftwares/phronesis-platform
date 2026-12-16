@@ -120,7 +120,7 @@ public sealed class EntitlementTests(IdentityFactory factory) : IClassFixture<Id
         }
 
         (await InScope(ledger => Task.FromResult(ledger.Grant(
-            learner.Id, EntitlementCatalogue.SessionCredits, 2, null, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMonths(1),
+            learner.Id, EntitlementCatalogue.SessionCredits, 2, null, factory.Time.GetUtcNow().AddMinutes(-1), DateTimeOffset.UtcNow.AddMonths(1),
             EntitlementSource.Subscription, Guid.CreateVersion7(), null, null).IsSuccess))).ShouldBeTrue();
 
         (await InScope(l => l.ConsumeAsync(learner.Id, EntitlementCatalogue.SessionCredits, 1, "booking-1", Ct))).IsSuccess.ShouldBeTrue();

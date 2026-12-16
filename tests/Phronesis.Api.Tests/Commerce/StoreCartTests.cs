@@ -234,7 +234,7 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
             { new StringContent(NewCode()), "code" },
             { new StringContent(amount.ToString(System.Globalization.CultureInfo.InvariantCulture)), "amount" },
             { new StringContent("0712345678"), "phone" },
-            { new StringContent(DateTimeOffset.UtcNow.AddMinutes(-2).ToString("O")), "paidAt" },
+            { new StringContent(factory.Time.GetUtcNow().AddMinutes(-2).ToString("O")), "paidAt" },
         };
         var payment = (await Ok(payer.PostAsync($"{Orders}/{order}/payments", form, Ct))).GetProperty("id").GetGuid();
         var (finance, _) = await factory.SignInAsAsync(Roles.FinanceAdmin);
@@ -292,7 +292,7 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
 
         var (finance, _) = await factory.SignInAsAsync(Roles.FinanceAdmin);
         await Ok(finance.PostAsJsonAsync($"/api/v1/admin/orders/{orderId}/refunds",
-            new { amount = 400, reason = "Bought by mistake", code = NewCode(), refundedAt = DateTimeOffset.UtcNow, endAccess = true }, Ct));
+            new { amount = 400, reason = "Bought by mistake", code = NewCode(), refundedAt = factory.Time.GetUtcNow(), endAccess = true }, Ct));
         (await GrantsAsync(orderId)).ShouldAllBe(g => g.Revoked, "a refund that ends access takes the papers back");
     }
 
@@ -378,7 +378,7 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
 
         var (finance, _) = await factory.SignInAsAsync(Roles.FinanceAdmin);
         await Ok(finance.PostAsJsonAsync($"/api/v1/admin/orders/{orderId}/refunds",
-            new { amount = 120, reason = "Wrong paper", code = NewCode(), refundedAt = DateTimeOffset.UtcNow, endAccess = true }, Ct));
+            new { amount = 120, reason = "Wrong paper", code = NewCode(), refundedAt = factory.Time.GetUtcNow(), endAccess = true }, Ct));
         (await factory.CreateClient().GetAsync($"/api/v1/files/purchases/{token}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "a refund closes links already issued");
         (await Ok(buyer.GetAsync("/api/v1/me/purchases", Ct))).GetArrayLength().ShouldBe(0);
     }
@@ -433,7 +433,7 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
             .Single(r => r.GetProperty("id").GetGuid() == id).GetProperty("requesterName").GetString().ShouldBe(learnerUser.DisplayName);
         (await Code(await reviewer.PostAsync($"{Queue}/{id}/approve", null, Ct))).ShouldBe("store.scheme_not_yet");
 
-        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE store.marking_scheme_requests SET reviewable_from = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE id = {id}", Ct));
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE store.marking_scheme_requests SET reviewable_from = {factory.Time.GetUtcNow().AddMinutes(-1)} WHERE id = {id}", Ct));
         var approved = await Ok(reviewer.PostAsync($"{Queue}/{id}/approve", null, Ct));
         (approved.GetProperty("status").GetString(), approved.GetProperty("price").GetDecimal(), approved.GetProperty("approval").GetString())
             .ShouldBe(("AwaitingPayment", 50m, "Reviewed"));
