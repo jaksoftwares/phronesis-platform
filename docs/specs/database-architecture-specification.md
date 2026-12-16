@@ -107,7 +107,7 @@ system_settings, feature_flags, staff_actions
 Compliance
 audit_logs, consent_records, data_requests, security_events
 Safeguarding
-user_reports, user_restrictions, user_blocks, moderation_actions
+concerns, concern_records, restrictions, teacher_blocks
 Reporting
 report_jobs, read models/materialized views as scale requires
 
@@ -637,18 +637,18 @@ Security events
 Table
 Important Columns
 Purpose
-user_reports
-id, reporter_id, subject_user_id, resource_id, report_type, reason, status, assigned_to, created_at, resolved_at
-Report user/content
-user_restrictions
-id, user_id, restriction_type, starts_at, ends_at, reason, imposed_by, status
-Account restrictions
-user_blocks
-blocker_user_id, blocked_user_id, created_at, removed_at
-User blocking
-moderation_actions
-id, report_id, moderator_id, action, reason, created_at
-Moderation history
+concerns
+id, number, subject, subject_id, subject_user_id, excerpt, raised_by_user_id, description, raised_at, severity, status, assignee_user_id, pick_up_due, picked_up_at, escalated_at, outcome, closed_by_user_id, closed_at
+Safeguarding concerns
+concern_records
+id, concern_id, kind, text, by_user_id, at
+What staff did about a concern
+restrictions
+id, user_id, kind, reason, concern_id, imposed_by_user_id, starts_at, ends_at, lifted_at, lifted_by_user_id
+What a person can't do for now
+teacher_blocks
+id, learner_user_id, teacher_user_id, blocked_by_user_id, blocked_at
+Teachers a learner or guardian blocked
 
 
 24. Core Relationships
@@ -881,7 +881,7 @@ settings, feature_flags, staff_actions
 compliance
 audit_logs, consent_records, data_requests, security_events
 safeguarding
-reports, restrictions, blocks, moderation_actions
+concerns, concern_records, restrictions, teacher_blocks
 
 
 34. Module Dependency Rules

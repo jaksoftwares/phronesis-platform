@@ -27,6 +27,8 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence("admission_numbers", "people");
 
+            modelBuilder.HasSequence("concern_numbers", "safeguarding");
+
             modelBuilder.HasSequence("invoice_numbers", "commerce")
                 .StartsAt(10001L);
 
@@ -3412,6 +3414,28 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("tags");
 
+                    b.Property<bool>("TakedownIsFinal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("takedown_is_final");
+
+                    b.Property<string>("TakedownReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("takedown_reason");
+
+                    b.Property<DateTimeOffset?>("TakenDownAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_down_at");
+
+                    b.Property<Guid?>("TakenDownBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("taken_down_by");
+
+                    b.Property<string>("TakenDownFrom")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("taken_down_from");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -3445,6 +3469,10 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.HasIndex("Number")
                         .IsUnique()
                         .HasDatabaseName("ix_resources_number");
+
+                    b.HasIndex("TakenDownAt")
+                        .HasDatabaseName("ix_resources_taken_down_at")
+                        .HasFilter("taken_down_at IS NOT NULL");
 
                     b.HasIndex("Status", "UpdatedAt")
                         .HasDatabaseName("ix_resources_status_updated_at");
@@ -5332,6 +5360,288 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("report_exports", "admin");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.Concern", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AssigneeUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignee_user_id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<Guid?>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset?>("EscalatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("escalated_at");
+
+                    b.Property<string>("Excerpt")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("excerpt");
+
+                    b.Property<long>("Number")
+                        .HasColumnType("bigint")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("outcome");
+
+                    b.Property<DateTimeOffset>("PickUpDue")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pick_up_due");
+
+                    b.Property<DateTimeOffset?>("PickedUpAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("picked_up_at");
+
+                    b.Property<DateTimeOffset>("RaisedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("raised_at");
+
+                    b.Property<Guid>("RaisedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("raised_by_user_id");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("severity");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("subject");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<Guid?>("SubjectUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_user_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_concerns");
+
+                    b.HasIndex("AssigneeUserId")
+                        .HasDatabaseName("ix_concerns_assignee_user_id");
+
+                    b.HasIndex("ClosedByUserId")
+                        .HasDatabaseName("ix_concerns_closed_by_user_id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_concerns_number");
+
+                    b.HasIndex("RaisedByUserId")
+                        .HasDatabaseName("ix_concerns_raised_by_user_id");
+
+                    b.HasIndex("SubjectId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_concerns_subject_id")
+                        .HasFilter("subject = 'Class'");
+
+                    b.HasIndex("SubjectUserId")
+                        .HasDatabaseName("ix_concerns_subject_user_id");
+
+                    b.HasIndex("Status", "PickUpDue")
+                        .HasDatabaseName("ix_concerns_status_pick_up_due");
+
+                    b.ToTable("concerns", "safeguarding");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.ConcernRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<Guid?>("ByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("by_user_id");
+
+                    b.Property<Guid>("ConcernId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("concern_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_concern_records");
+
+                    b.HasIndex("ByUserId")
+                        .HasDatabaseName("ix_concern_records_by_user_id");
+
+                    b.HasIndex("ConcernId", "At")
+                        .HasDatabaseName("ix_concern_records_concern_id_at");
+
+                    b.ToTable("concern_records", "safeguarding");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.Restriction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ConcernId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("concern_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<Guid>("ImposedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("imposed_by_user_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("LiftedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lifted_at");
+
+                    b.Property<Guid?>("LiftedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lifted_by_user_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_restrictions");
+
+                    b.HasIndex("ConcernId")
+                        .HasDatabaseName("ix_restrictions_concern_id");
+
+                    b.HasIndex("ImposedByUserId")
+                        .HasDatabaseName("ix_restrictions_imposed_by_user_id");
+
+                    b.HasIndex("LiftedByUserId")
+                        .HasDatabaseName("ix_restrictions_lifted_by_user_id");
+
+                    b.HasIndex("UserId", "Kind")
+                        .HasDatabaseName("ix_restrictions_user_id_kind");
+
+                    b.ToTable("restrictions", "safeguarding");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.TeacherBlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("BlockedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("blocked_at");
+
+                    b.Property<Guid>("BlockedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocked_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("LearnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learner_user_id");
+
+                    b.Property<Guid>("TeacherUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_user_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_teacher_blocks");
+
+                    b.HasIndex("BlockedByUserId")
+                        .HasDatabaseName("ix_teacher_blocks_blocked_by_user_id");
+
+                    b.HasIndex("TeacherUserId")
+                        .HasDatabaseName("ix_teacher_blocks_teacher_user_id");
+
+                    b.HasIndex("LearnerUserId", "TeacherUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_teacher_blocks_learner_user_id_teacher_user_id");
+
+                    b.ToTable("teacher_blocks", "safeguarding");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Staff.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6578,6 +6888,103 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_report_exports_users_requested_by");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.Concern", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssigneeUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_concerns_users_assignee_user_id");
+
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClosedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_concerns_users_closed_by_user_id");
+
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("RaisedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_concerns_users_raised_by_user_id");
+
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_concerns_users_subject_user_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.ConcernRecord", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_concern_records_users_by_user_id");
+
+                    b.HasOne("Phronesis.Domain.Safeguarding.Concern", null)
+                        .WithMany("Records")
+                        .HasForeignKey("ConcernId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_concern_records_concerns_concern_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.Restriction", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Safeguarding.Concern", null)
+                        .WithMany()
+                        .HasForeignKey("ConcernId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_restrictions_concerns_concern_id");
+
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ImposedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_restrictions_users_imposed_by_user_id");
+
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("LiftedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_restrictions_users_lifted_by_user_id");
+
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_restrictions_users_user_id");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.TeacherBlock", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("BlockedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_teacher_blocks_users_blocked_by_user_id");
+
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("LearnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_teacher_blocks_users_learner_user_id");
+
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("TeacherUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_teacher_blocks_users_teacher_user_id");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Staff.StaffInvitation", b =>
                 {
                     b.HasOne("Phronesis.Domain.Staff.Department", null)
@@ -6683,6 +7090,11 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Navigation("Comments");
 
                     b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Safeguarding.Concern", b =>
+                {
+                    b.Navigation("Records");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Support.SupportTicket", b =>

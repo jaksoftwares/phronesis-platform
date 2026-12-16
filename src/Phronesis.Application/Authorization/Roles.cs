@@ -47,6 +47,7 @@ public static class Roles
             Authorization.Permissions.Audit.View,
             Authorization.Permissions.Classes.Manage,
             Authorization.Permissions.Classes.Questions,
+            Authorization.Permissions.Content.Takedown,
             Authorization.Permissions.Learners.AssignTeachers,
             Authorization.Permissions.Learners.ViewProgress,
             Authorization.Permissions.Notifications.Templates,
@@ -54,7 +55,9 @@ public static class Roles
             Authorization.Permissions.Reports.View,
             Authorization.Permissions.Roles.Assign,
             Authorization.Permissions.Roles.View,
+            Authorization.Permissions.Safeguarding.Concerns,
             Authorization.Permissions.Safeguarding.Incidents,
+            Authorization.Permissions.Safeguarding.Restrict,
             Authorization.Permissions.Security.ViewEvents,
             Authorization.Permissions.Staff.Manage,
             Authorization.Permissions.Support.Tickets,
@@ -101,7 +104,7 @@ public static class Roles
         "Safeguarding concerns, restrictions and incident handling.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Safeguarding.Incidents, Authorization.Permissions.Classes.Questions, Authorization.Permissions.Teachers.Manage, Authorization.Permissions.Users.View]);
+        [Authorization.Permissions.Safeguarding.Concerns, Authorization.Permissions.Safeguarding.Incidents, Authorization.Permissions.Safeguarding.Restrict, Authorization.Permissions.Content.Takedown, Authorization.Permissions.Classes.Questions, Authorization.Permissions.Teachers.Manage, Authorization.Permissions.Users.View]);
 
     public static readonly RoleDefinition Teacher = new(
         "teacher",

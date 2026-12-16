@@ -60,6 +60,7 @@ internal static class JobsSetup
             services.AddHostedService<Notifications.DigestSchedule>();
             services.AddHostedService<Notifications.AnnouncementSchedule>();
             services.AddHostedService<Support.SupportSchedule>();
+            services.AddHostedService<Safeguarding.SafeguardingSchedule>();
             services.AddHostedService<Reporting.ReportExportSchedule>();
             services.AddHostedService<Administration.RetentionSchedule>();
             services.AddHostedService<Compliance.DataRequestSchedule>();

@@ -6,6 +6,7 @@ using Phronesis.Domain.Classes;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.People;
+using Phronesis.Domain.Safeguarding;
 
 namespace Phronesis.Application.Classes;
 
@@ -90,7 +91,7 @@ public sealed record ClassSessionView(
 /// <param name="CreditReturned">Whether ending it gave the session credit back.</param>
 /// <param name="LateCancellation">The learner cancelled inside 24 hours, so the credit was used.</param>
 /// <param name="Reschedules">How many times the learner's side has moved it (2 at most).</param>
-/// <param name="MeetLink">The session's Meet link, once the booking is scheduled; never for requests or ended bookings.</param>
+/// <param name="MeetLink">The session's Meet link, once the booking is scheduled; never for requests or ended bookings, or while the teacher is stopped from teaching.</param>
 /// <param name="JoinOpensAt">When joining opens (15 minutes before the start).</param>
 /// <param name="FeedbackRating">The learner's rating (1 to 5), seen by the learner's side, the teacher and staff.</param>
 /// <param name="TeacherNoShow">Staff upheld a report that the teacher didn't hold the class; the credit came back.</param>
@@ -109,6 +110,12 @@ public static class BookingErrors
     public static readonly Error NotYourLearner = Error.Forbidden("classes.not_your_learner", "You can book only for yourself or a learner linked to you.");
 
     public static readonly Error NotALearner = Error.Conflict("classes.not_a_learner", "Classes are booked for a learner. Choose the learner you are booking for.");
+
+    public static readonly Error LearnerRestricted = Error.Conflict("safeguarding.learner_restricted", "This learner can't book live classes for now. Their account says why.");
+
+    public static readonly Error TeacherBlocked = Error.Conflict("safeguarding.teacher_blocked", "This teacher is blocked for this learner. Unblock them first to book.");
+
+    public static readonly Error LearnerUnavailable = Error.Conflict("classes.learner_unavailable", "This request can't be confirmed. Please decline it.");
 
     public static readonly Error WrongGrade = Error.Conflict("classes.wrong_grade", "This class is for another grade.");
 
@@ -130,7 +137,8 @@ public static class BookingErrors
 // ---------------------------------------------------------------- shared rules
 
 /// <summary>Builds booking views, with class titles and people's names.</summary>
-internal sealed class BookingViews(IClassOfferingRepository offerings, IClassSessionRepository sessions, ITeacherReviewDirectory directory)
+internal sealed class BookingViews(
+    IClassOfferingRepository offerings, IClassSessionRepository sessions, ITeacherReviewDirectory directory, Safeguarding.SafeguardingGate gate)
 {
     public async Task<IReadOnlyList<ClassBookingView>> OfAsync(IReadOnlyList<ClassBooking> bookings, CancellationToken cancellationToken)
     {
@@ -143,13 +151,22 @@ internal sealed class BookingViews(IClassOfferingRepository offerings, IClassSes
         var names = await directory.NamesAsync(bookings.SelectMany(b => new[] { b.TeacherUserId, b.LearnerUserId, b.BookedByUserId }).Distinct(), cancellationToken);
         var wanted = bookings.Where(b => b.Status == BookingStatus.Scheduled || IsOver(b)).Select(b => b.SessionId).Distinct().ToList();
         var found = wanted.Count == 0 ? [] : (await sessions.FindManyAsync(wanted, cancellationToken)).ToDictionary(s => s.Id);
+        var stopped = new HashSet<Guid>();
+        foreach (var teacher in bookings.Where(b => b.Status == BookingStatus.Scheduled).Select(b => b.TeacherUserId).Distinct())
+        {
+            if (await gate.IsRestrictedAsync(teacher, RestrictionKind.Teaching, cancellationToken))
+            {
+                stopped.Add(teacher);
+            }
+        }
+
         ClassPerson Person(Guid id) => new(id, names.TryGetValue(id, out var n) ? n.Name : "Unknown");
         return bookings.Select(b => new ClassBookingView(
             b.Id, b.SessionId, b.OfferingId, titles.GetValueOrDefault(b.OfferingId, "Class"), b.Kind, Person(b.TeacherUserId), Person(b.LearnerUserId),
             Person(b.BookedByUserId), NairobiTime.Local(b.StartsAt), NairobiTime.Local(b.EndsAt), b.Status, b.Note, b.RequestedAt, b.ExpiresAt, b.ConfirmedAt,
             b.CreditReference is not null, NairobiTime.Local(b.StartsAt - ClassBooking.FreeCancellationNotice), b.CancelledAt, b.CancelledBy, b.CancelReason,
             b.CreditReturned, b.LateCancellation, b.Reschedules,
-            b.Status == BookingStatus.Scheduled ? found.GetValueOrDefault(b.SessionId)?.MeetLink : null,
+            b.Status == BookingStatus.Scheduled && !stopped.Contains(b.TeacherUserId) ? found.GetValueOrDefault(b.SessionId)?.MeetLink : null,
             NairobiTime.Local(b.StartsAt - ClassBooking.JoinEarly), b.Attendance, b.AttendanceMarkedAt, b.FeedbackRating, b.FeedbackComment, b.FeedbackAt,
             b.TeacherNoShow, IsOver(b) ? found.GetValueOrDefault(b.SessionId)?.Notes : null)).ToList();
     }
@@ -261,7 +278,7 @@ public sealed record BookClass(Guid OfferingId, DateTimeOffset? StartsAt, Guid? 
 internal sealed class BookClassHandler(
     IClassOfferingRepository offerings, IClassSessionRepository sessions, IClassBookingRepository bookings, ITeacherAvailabilityLock availability,
     IPeopleRepository people, IGuardianLinkRepository links, IEntitlementRepository entitlements, IEntitlements holds,
-    TeacherTime time, BookingViews views, ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<BookClass, ClassBookingView>
+    TeacherTime time, BookingViews views, Safeguarding.SafeguardingGate gate, ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<BookClass, ClassBookingView>
 {
     public async Task<Result<ClassBookingView>> Handle(BookClass command, CancellationToken cancellationToken)
     {
@@ -276,6 +293,21 @@ internal sealed class BookClassHandler(
         if (await offerings.FindOfferedAsync(command.OfferingId, now, cancellationToken) is not { } offering)
         {
             return ClassErrors.NotFound;
+        }
+
+        if (await gate.RefusalAsync(me, RestrictionKind.Booking, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
+        if (learner.Value.UserId != me && await gate.IsRestrictedAsync(learner.Value.UserId, RestrictionKind.Booking, cancellationToken))
+        {
+            return BookingErrors.LearnerRestricted;
+        }
+
+        if (offering.TeacherUserId is { } teaches && await gate.IsBlockedAsync(learner.Value.UserId, teaches, cancellationToken))
+        {
+            return BookingErrors.TeacherBlocked;
         }
 
         if (learner.Value.Grade != offering.Grade)
@@ -395,6 +427,17 @@ internal sealed class BookClassHandler(
             return Error.Conflict("classes.session_started", "This session has already started.");
         }
 
+        // A session keeps its own teacher when the class is given to another one.
+        if (await gate.IsBlockedAsync(learner.UserId, session.TeacherUserId, cancellationToken))
+        {
+            return BookingErrors.TeacherBlocked;
+        }
+
+        if (await gate.IsRestrictedAsync(session.TeacherUserId, RestrictionKind.Teaching, cancellationToken))
+        {
+            return BookingErrors.SessionNotFound;
+        }
+
         var overlapping = await bookings.LearnerActiveAsync(learner.UserId, session.StartsAt, session.EndsAt, cancellationToken);
         if (overlapping.Any(b => b.SessionId == session.Id))
         {
@@ -461,7 +504,7 @@ public sealed record ConfirmClassBooking(Guid Id) : ICommand<ClassBookingView>;
 
 internal sealed class ConfirmClassBookingHandler(
     IClassBookingRepository bookings, IClassSessionRepository sessions, EntitlementLedger ledger, ClassCatalogue catalogue, BookingViews views,
-    ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<ConfirmClassBooking, ClassBookingView>
+    Safeguarding.SafeguardingGate gate, ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<ConfirmClassBooking, ClassBookingView>
 {
     public async Task<Result<ClassBookingView>> Handle(ConfirmClassBooking command, CancellationToken cancellationToken)
     {
@@ -480,6 +523,13 @@ internal sealed class ConfirmClassBookingHandler(
         if (booking.Status != BookingStatus.Requested || booking.IsLapsedAt(now))
         {
             return booking.Confirm(false, now).Error!;
+        }
+
+        // Doesn't say why: a teacher isn't told that a learner blocked them, or that the learner may not book.
+        if (await gate.IsBlockedAsync(booking.LearnerUserId, me, cancellationToken)
+            || await gate.IsRestrictedAsync(booking.LearnerUserId, RestrictionKind.Booking, cancellationToken))
+        {
+            return BookingErrors.LearnerUnavailable;
         }
 
         if (await sessions.LockAsync(booking.SessionId, cancellationToken) is not { } session)

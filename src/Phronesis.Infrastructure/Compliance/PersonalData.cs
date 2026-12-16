@@ -153,6 +153,14 @@ internal static class PersonalData
         new(["classes.question_answers"], "Teachers' and staff's answers.", "Teaching.", "The class", Always, NoChange),
         new(["classes.incidents"], "Concerns and missed classes reported, and what was decided.", "To keep learners safe.", "Safeguarding staff, staff who manage classes", Always,
             "Nothing: safeguarding records stay, words included, under the name Deleted user. Open ones must be settled first."),
+        new(["safeguarding.concerns", "safeguarding.concern_records"], "Safeguarding concerns: who raised them and about whom, what they wrote, and what staff found and did.", "To keep learners safe.",
+            "Safeguarding staff; never the person a concern is about", Always,
+            "Nothing: safeguarding records stay, words included, under the name Deleted user. Open ones must be closed first."),
+        new(["safeguarding.restrictions"], "What someone was stopped from doing, why, and until when.", "To keep learners safe.", "Safeguarding staff", Always,
+            "Nothing: it stays, reason included, under the name Deleted user."),
+        new(["safeguarding.teacher_blocks"], "Teachers a learner or guardian blocked.", "So they aren't booked together again.", "The learner and linked guardians", WhileOpen, "Deleted.",
+            "DELETE FROM safeguarding.teacher_blocks WHERE learner_user_id = {0} OR teacher_user_id = {0}",
+            "UPDATE safeguarding.teacher_blocks SET blocked_by_user_id = learner_user_id WHERE blocked_by_user_id = {0}"),
         new(["classes.teacher_earnings", "classes.teacher_payouts"], "What a teacher earned and was paid.", "To pay teachers; accounting records.", "Staff who handle payouts", Always,
             NoChange + " Earnings must be paid first."),
 
@@ -252,6 +260,8 @@ internal static class PersonalData
         UNION ALL SELECT 'incident' WHERE EXISTS (
             SELECT 1 FROM classes.incidents i LEFT JOIN booking.bookings b ON b.id = i.booking_id
             WHERE i.status = 'Open' AND (i.teacher_user_id = {0} OR i.raised_by_user_id = {0} OR b.learner_user_id = {0}))
+        UNION ALL SELECT 'concern' WHERE EXISTS (
+            SELECT 1 FROM safeguarding.concerns WHERE status <> 'Closed' AND subject <> 'Class' AND (raised_by_user_id = {0} OR subject_user_id = {0}))
         UNION ALL SELECT 'guardian' WHERE EXISTS (
             SELECT 1 FROM people.guardian_links g JOIN people.learners l ON l.id = g.learner_id
             WHERE g.guardian_user_id = {0} AND g.status = 'Active' AND l.status = 'Active'
@@ -271,6 +281,7 @@ internal static class PersonalData
         "payment" => (true, "A payment of theirs is being checked: confirm or reject it first."),
         "earnings" => (true, "They have earnings that haven't been paid: pay them first."),
         "incident" => (true, "A class concern involving them is still open: settle it first."),
+        "concern" => (true, "A safeguarding concern involving them is still open: safeguarding staff must close it first."),
         "guardian" => (true, "They are the only guardian of a learner under 18: link another guardian or delete the learner's account first."),
         "plan" => (false, "They have a plan that hasn't ended. It ends at once, without a refund."),
         "standing" => (false, "This teacher was suspended or revoked. That, and the reason, is kept to protect learners."),

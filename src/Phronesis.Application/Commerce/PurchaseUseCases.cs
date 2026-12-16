@@ -114,10 +114,10 @@ public sealed class StorePurchases(
             .ToList();
     }
 
-    /// <summary>The published version's document of a paper, or null while there is none.</summary>
+    /// <summary>The published version's document of a paper, or null while there is none or staff took the paper down.</summary>
     public static (int Version, ResourceFile File, string Title)? LiveFile(Resource paper)
     {
-        var live = paper.PublishedVersion is { } n ? paper.Versions.FirstOrDefault(v => v.Number == n) : null;
+        var live = paper is { PublishedVersion: { } n, TakenDownAt: null } ? paper.Versions.FirstOrDefault(v => v.Number == n) : null;
         return live?.File is { } file ? (live.Number, file, live.Title ?? paper.Title) : null;
     }
 
@@ -238,7 +238,7 @@ internal sealed class OpenPurchasedFileHandler(
 
         var paper = (await papers.FindAsync([ticket.ResourceId], cancellationToken)).SingleOrDefault();
         var version = paper?.Versions.FirstOrDefault(v => v.Number == ticket.Version);
-        if (paper is null || version?.File is not { } file)
+        if (paper is not { TakenDownAt: null } || version?.File is not { } file)
         {
             return PurchaseErrors.NoFile;
         }

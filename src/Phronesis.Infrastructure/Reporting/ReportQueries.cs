@@ -612,14 +612,15 @@ internal static class ReportQueries
         ]);
 
     public static readonly FiguresQuery Concerns = new($"""
-        SELECT (SELECT count(*) FROM classes.incidents WHERE status = 'Open' AND kind = 'Concern'),
+        SELECT (SELECT count(*) FROM safeguarding.concerns WHERE status <> 'Closed'),
                (SELECT count(*) FROM classes.incidents WHERE status = 'Open' AND kind = 'TeacherNoShow'),
-               (SELECT count(*) FROM classes.incidents WHERE {In("raised_at")}),
+               (SELECT count(*) FROM safeguarding.concerns WHERE {In("raised_at")})
+                 + (SELECT count(*) FROM classes.incidents WHERE kind = 'TeacherNoShow' AND {In("raised_at")}),
                (SELECT count(*) FROM support.tickets WHERE status NOT IN ('Resolved', 'Closed')),
                (SELECT count(*) FROM support.tickets WHERE status NOT IN ('Resolved', 'Closed') AND escalated)
         """,
         [
-            new("openConcerns", "Open concerns", ReportUnit.Count, Now: true, Note: "Safeguarding concerns raised from classes"),
+            new("openConcerns", "Open concerns", ReportUnit.Count, Now: true, Note: "Safeguarding concerns not closed yet"),
             new("openMissed", "Missed classes to look into", ReportUnit.Count, Now: true),
             new("raised", "Raised", ReportUnit.Count, Note: "Concerns and missed classes reported"),
             new("openRequests", "Open help requests", ReportUnit.Count, Now: true),

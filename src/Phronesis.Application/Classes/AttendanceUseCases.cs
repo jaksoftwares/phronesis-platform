@@ -5,6 +5,7 @@ using Phronesis.Application.People;
 using Phronesis.Domain.Classes;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
+using Phronesis.Domain.Safeguarding;
 
 namespace Phronesis.Application.Classes;
 
@@ -128,7 +129,7 @@ public static class AttendanceErrors
 public sealed record JoinClass(Guid BookingId) : ICommand<ClassJoinView>;
 
 internal sealed class JoinClassHandler(
-    BookingAccess access, IClassSessionRepository sessions, IClassJoinRepository joins, ICurrentUser user, IClock clock)
+    BookingAccess access, IClassSessionRepository sessions, IClassJoinRepository joins, Safeguarding.SafeguardingGate gate, ICurrentUser user, IClock clock)
     : ICommandHandler<JoinClass, ClassJoinView>
 {
     public async Task<Result<ClassJoinView>> Handle(JoinClass command, CancellationToken cancellationToken)
@@ -161,9 +162,15 @@ internal sealed class JoinClassHandler(
             return AttendanceErrors.ClassOver;
         }
 
-        if (await sessions.FindAsync(booking.SessionId, cancellationToken) is not { MeetLink: { } link })
+        if (await sessions.FindAsync(booking.SessionId, cancellationToken) is not { MeetLink: { } link } session)
         {
             return AttendanceErrors.LinkMissing;
+        }
+
+        // Nobody goes into a class whose teacher was stopped from teaching.
+        if (await gate.IsRestrictedAsync(session.TeacherUserId, RestrictionKind.Teaching, cancellationToken))
+        {
+            return Error.Conflict("classes.on_hold", "This class isn't going ahead for now. Ask our help desk about another teacher or your credit.");
         }
 
         joins.Add(ClassJoin.Record(booking.SessionId, booking.Id, user.RequiredUserId, BookingParty.Learner, now));
@@ -174,7 +181,8 @@ internal sealed class JoinClassHandler(
 /// <summary>The teacher opens their session through the platform, from 30 minutes before it until it ends; the join is recorded.</summary>
 public sealed record JoinTaughtSession(Guid SessionId) : ICommand<ClassJoinView>;
 
-internal sealed class JoinTaughtSessionHandler(IClassSessionRepository sessions, IClassJoinRepository joins, ICurrentUser user, IClock clock)
+internal sealed class JoinTaughtSessionHandler(
+    IClassSessionRepository sessions, IClassJoinRepository joins, Safeguarding.SafeguardingGate gate, ICurrentUser user, IClock clock)
     : ICommandHandler<JoinTaughtSession, ClassJoinView>
 {
     private static readonly TimeSpan Early = TimeSpan.FromMinutes(30);
@@ -185,6 +193,11 @@ internal sealed class JoinTaughtSessionHandler(IClassSessionRepository sessions,
         if (await sessions.FindAsync(command.SessionId, cancellationToken) is not { } session || session.TeacherUserId != me)
         {
             return BookingErrors.SessionNotFound;
+        }
+
+        if (await gate.RefusalAsync(me, RestrictionKind.Teaching, cancellationToken) is { } refused)
+        {
+            return refused;
         }
 
         var now = clock.UtcNow;
@@ -393,7 +406,8 @@ internal sealed class ReportTeacherNoShowHandler(
 public sealed record RaiseClassConcern(Guid Id, BookingParty As, string? Description) : ICommand<ClassIncidentView>;
 
 internal sealed class RaiseClassConcernHandler(
-    BookingAccess access, IClassSessionRepository sessions, IClassIncidentRepository incidents, ClassRecords records, ICurrentUser user, IAuditTrail audit, IClock clock)
+    BookingAccess access, IClassSessionRepository sessions, IClassIncidentRepository incidents, ClassRecords records, Safeguarding.ISafeguardingRepository safeguarding,
+    IClassMembership membership, ICurrentUser user, IAuditTrail audit, IClock clock)
     : ICommandHandler<RaiseClassConcern, ClassIncidentView>
 {
     public async Task<Result<ClassIncidentView>> Handle(RaiseClassConcern command, CancellationToken cancellationToken)
@@ -436,30 +450,42 @@ internal sealed class RaiseClassConcernHandler(
         }
 
         incidents.Add(raised.Value);
+
+        // Safeguarding staff work on it with every other concern (P10.5). From the learner's side it is about the teacher.
+        safeguarding.Add(Concern.FromClass(
+            await safeguarding.NextNumberAsync(cancellationToken), raised.Value.Id, command.As == BookingParty.Learner ? session.TeacherUserId : null,
+            await membership.TitleAsync(session.OfferingId, cancellationToken), me, raised.Value.Description, raised.Value.RaisedAt));
         audit.Record("classes.concern", nameof(ClassIncident), raised.Value.Id.ToString(), after: new { SessionId = session.Id, By = command.As });
         return await records.IncidentAsync(raised.Value, cancellationToken);
     }
 }
 
+internal static class ClassIncidentAccess
+{
+    /// <summary>Reported about this person's teaching: nobody sees or settles those about themselves.</summary>
+    public static bool IsAbout(ClassIncident incident, Guid userId) => incident.RaisedBy == BookingParty.Learner && incident.TeacherUserId == userId;
+}
+
 /// <summary>Class incidents for safeguarding, optionally by status.</summary>
 public sealed record ListClassIncidents(ClassIncidentStatus? Status) : IQuery<IReadOnlyList<ClassIncidentView>>;
 
-internal sealed class ListClassIncidentsHandler(IClassIncidentRepository incidents, ClassRecords records)
+internal sealed class ListClassIncidentsHandler(IClassIncidentRepository incidents, ClassRecords records, ICurrentUser user)
     : IQueryHandler<ListClassIncidents, IReadOnlyList<ClassIncidentView>>
 {
     public async Task<Result<IReadOnlyList<ClassIncidentView>>> Handle(ListClassIncidents query, CancellationToken cancellationToken) =>
-        Result.Success(await records.IncidentsAsync(await incidents.ListAsync(query.Status, cancellationToken), cancellationToken));
+        Result.Success(await records.IncidentsAsync(
+            (await incidents.ListAsync(query.Status, cancellationToken)).Where(i => !ClassIncidentAccess.IsAbout(i, user.RequiredUserId)).ToList(), cancellationToken));
 }
 
 /// <summary>One incident with the session's bookings and who joined.</summary>
 public sealed record GetClassIncident(Guid Id) : IQuery<ClassIncidentDetail>;
 
-internal sealed class GetClassIncidentHandler(IClassIncidentRepository incidents, IClassBookingRepository bookings, ClassRecords records)
+internal sealed class GetClassIncidentHandler(IClassIncidentRepository incidents, IClassBookingRepository bookings, ClassRecords records, ICurrentUser user)
     : IQueryHandler<GetClassIncident, ClassIncidentDetail>
 {
     public async Task<Result<ClassIncidentDetail>> Handle(GetClassIncident query, CancellationToken cancellationToken)
     {
-        if (await incidents.FindAsync(query.Id, cancellationToken) is not { } incident)
+        if (await incidents.FindAsync(query.Id, cancellationToken) is not { } incident || ClassIncidentAccess.IsAbout(incident, user.RequiredUserId))
         {
             return AttendanceErrors.IncidentNotFound;
         }
@@ -477,11 +503,12 @@ public sealed record ResolveClassIncident(Guid Id, bool Upheld, string? Note) : 
 
 internal sealed class ResolveClassIncidentHandler(
     IClassIncidentRepository incidents, IClassBookingRepository bookings, IClassSessionRepository sessions, EntitlementLedger ledger, ClassEarnings earnings,
-    ClassRecords records, ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<ResolveClassIncident, ClassIncidentDetail>
+    ClassRecords records, Safeguarding.ISafeguardingRepository safeguarding, ICurrentUser user, IAuditTrail audit, IClock clock) : ICommandHandler<ResolveClassIncident, ClassIncidentDetail>
 {
     public async Task<Result<ClassIncidentDetail>> Handle(ResolveClassIncident command, CancellationToken cancellationToken)
     {
-        if (!user.HasPermission(Permissions.Safeguarding.Incidents) || await incidents.FindAsync(command.Id, cancellationToken) is not { } incident)
+        if (!user.HasPermission(Permissions.Safeguarding.Incidents) || await incidents.FindAsync(command.Id, cancellationToken) is not { } incident
+            || ClassIncidentAccess.IsAbout(incident, user.RequiredUserId))
         {
             return AttendanceErrors.IncidentNotFound;
         }
@@ -491,6 +518,12 @@ internal sealed class ResolveClassIncidentHandler(
         if (resolved.IsFailure)
         {
             return resolved.Error!;
+        }
+
+        // The same concern in the safeguarding workspace (P10.5); already closed there is fine.
+        if (await safeguarding.FindByIncidentAsync(incident.Id, cancellationToken) is { } concern)
+        {
+            concern.Close(command.Upheld ? ConcernOutcome.ActionTaken : ConcernOutcome.NoActionNeeded, incident.ResolutionNote!, user.RequiredUserId, now);
         }
 
         var returned = 0;

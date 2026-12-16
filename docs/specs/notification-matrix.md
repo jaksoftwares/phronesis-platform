@@ -12,7 +12,7 @@ twice. A failed email is retried by the outbox without a second inbox entry.
 ## Wording
 
 The built-in wording of every event below is in one place, `NoticeTemplates` in the application. An event that says
-different things to different people has several templates (92 in all), coded as the event plus a variant, e.g.
+different things to different people has several templates (103 in all), coded as the event plus a variant, e.g.
 `classes.booking_moved` for the learner's side and `classes.booking_moved.teacher`. Staff with `notifications.templates`
 can change a template's title (also the email's subject), its message and the email's opening paragraph, preview it with
 sample details, and go back to the built-in wording (P10.1). They can only fill in the placeholders the built-in wording
@@ -34,7 +34,7 @@ written whole by staff.
 | Content        |        | Reviews of resources a teacher or staff member wrote                    |
 | Support        |        | Help desk tickets (P9.3)                                                |
 | Announcements  |        | Announcements from Phronesis (P9.2)                                     |
-| Safeguarding   | yes    | Class concerns and incidents for safeguarding staff                     |
+| Safeguarding   | yes    | Concerns, class incidents, and restrictions on an account               |
 
 ## Events
 
@@ -168,6 +168,25 @@ A failed run is tried three times before the person is told. Files are deleted a
 | `privacy.deletion_done`      | The person's former address (email only), and the guardian who asked    | The guardian's page    |
 
 A deleted account gets no more notices or emails.
+
+### Safeguarding (topic: Safeguarding, locked; takedowns: Content)
+
+| Event                              | Recipients                                                              | Opens                  |
+| ---------------------------------- | ----------------------------------------------------------------------- | ---------------------- |
+| `safeguarding.concern_received`    | Whoever raised it                                                       | Their concerns         |
+| `safeguarding.concern_raised`      | Safeguarding leads (admins while there are none); urgent: admins too    | Staff Console concern  |
+| `safeguarding.concern_assigned`    | Whoever it was given to, unless they took it themselves                 | Staff Console concern  |
+| `safeguarding.concern_escalated`   | Admins and Super Admins                                                 | Staff Console concern  |
+| `safeguarding.concern_closed`      | Whoever raised it: only that it is closed, never what was found         | Their concerns         |
+| `safeguarding.restriction_started` | The person, with the reason                                             | Their restrictions     |
+| `safeguarding.restriction_lifted`  | The person                                                              | Their restrictions     |
+| `content.taken_down`               | Lead author and co-authors, with the reason                             | The resource           |
+| `content.takedown_restored`        | Lead author and co-authors                                              | The resource           |
+| `content.takedown_withdrawn`       | Lead author and co-authors, with the reason                             | The resource           |
+
+These emails give a concern's number, never its words, and a person is never told of a concern about them. A concern is to be
+taken on within 1 working hour (urgent), 4 (high) or 1 working day (normal); after that it is escalated automatically.
+Concerns raised from a class keep their own two notices (`classes.incident_raised` and `classes.incident_resolved`).
 
 ## Email only (not in the inbox)
 

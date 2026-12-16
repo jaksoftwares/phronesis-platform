@@ -405,8 +405,8 @@ How it is enforced:
 - [x] P10.7 National operations view: learners, guardians, teachers, buyers, sales and class activity **by county** (from profile county), teacher coverage per subject and county, service-level indicators (payment confirmation time, review turnaround, support response) so Phronesis can run and grow operations across Kenya.
 - [x] P10.3 Audit explorer: search by actor, entity, action, date; entity history views (teacher, resource, payment); retention policy job.
 - [x] P10.4 Data-subject rights (Kenya Data Protection Act): access/export and deletion requests workflow with approval, anonymisation strategy that preserves financial/audit records.
-- [ ] P10.5 Safeguarding: "Report a concern" on learner/teacher surfaces, concern triage by Safeguarding Lead, user restrictions and blocks, content takedown, incident records, escalation rules; security incident workflow runbook.
-- [ ] P10.6 Frontend: Staff Console dashboard and reports, audit explorer, safeguarding workspace, settings, data requests (`/staff/privacy`); members' privacy page for a copy of their data and account deletion (`/account/privacy`).
+- [x] P10.5 Safeguarding: "Report a concern" on learner/teacher surfaces, concern triage by Safeguarding Lead, user restrictions and blocks, content takedown, incident records, escalation rules; security incident workflow runbook.
+- [ ] P10.6 Frontend: Staff Console dashboard and reports, audit explorer, safeguarding workspace (`/staff/concerns`, restrictions, takedowns), "Report a concern" on learner, guardian and teacher pages, blocked teachers, the person's concerns and restrictions (`/account/concerns`, `/account/restrictions`), settings, data requests (`/staff/privacy`); members' privacy page for a copy of their data and account deletion (`/account/privacy`).
 
 **Exit criteria (Milestone M6):** management can answer "how many active paying learners, revenue this month, classes delivered, content published, open concerns" from the console without developer help; a concern can be raised, triaged and actioned with full audit.
 

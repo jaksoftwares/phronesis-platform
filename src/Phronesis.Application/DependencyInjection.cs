@@ -48,6 +48,9 @@ public static class DependencyInjection
             services.AddScoped<Classes.ClassAccess>();
             services.AddScoped<Classes.ClassQa>();
             services.AddScoped<Support.TicketFiles>();
+            services.AddScoped<Safeguarding.SafeguardingGate>();
+            services.AddScoped<Safeguarding.ConcernDesk>();
+            services.AddScoped<Safeguarding.TeacherBlocks>();
             services.AddScoped<Classes.MyAvailability>();
             services.AddScoped<Classes.BookingViews>();
             services.AddScoped<Classes.TeacherTime>();

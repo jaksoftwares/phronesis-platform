@@ -115,7 +115,7 @@ internal sealed class GetClassQuestionsHandler(ClassQa qa, IClassMembership memb
 public sealed record AskClassQuestion(Guid ClassId, string Body) : ICommand<ClassQuestionView>;
 
 internal sealed class AskClassQuestionHandler(
-    ClassQa qa, IClassQuestionRepository questions, IPlatformConfiguration platform, IAuditTrail audit, IUnitOfWork unitOfWork, IClock clock)
+    ClassQa qa, IClassQuestionRepository questions, IPlatformConfiguration platform, Safeguarding.SafeguardingGate gate, IAuditTrail audit, IUnitOfWork unitOfWork, IClock clock)
     : ICommandHandler<AskClassQuestion, ClassQuestionView>
 {
     public async Task<Result<ClassQuestionView>> Handle(AskClassQuestion command, CancellationToken ct)
@@ -124,6 +124,11 @@ internal sealed class AskClassQuestionHandler(
         if (role is null)
         {
             return ClassQaErrors.NotFound;
+        }
+
+        if (await gate.RefusalAsync(qa.Me, Domain.Safeguarding.RestrictionKind.Questions, ct) is { } refused)
+        {
+            return refused;
         }
 
         var limit = await platform.SettingAsync(SystemSettings.OpenClassQuestions, ct);
@@ -149,7 +154,8 @@ internal sealed class AskClassQuestionHandler(
 [Audited("classes.question_answer")]
 public sealed record AnswerClassQuestion(Guid ClassId, Guid QuestionId, string Body) : ICommand<ClassQuestionView>;
 
-internal sealed class AnswerClassQuestionHandler(ClassQa qa, IClassQuestionRepository questions, IAuditTrail audit, IUnitOfWork unitOfWork, IClock clock)
+internal sealed class AnswerClassQuestionHandler(
+    ClassQa qa, IClassQuestionRepository questions, Safeguarding.SafeguardingGate gate, IAuditTrail audit, IUnitOfWork unitOfWork, IClock clock)
     : ICommandHandler<AnswerClassQuestion, ClassQuestionView>
 {
     public async Task<Result<ClassQuestionView>> Handle(AnswerClassQuestion command, CancellationToken ct)
@@ -159,6 +165,11 @@ internal sealed class AnswerClassQuestionHandler(ClassQa qa, IClassQuestionRepos
         if (question is null || question.OfferingId != command.ClassId || (question.IsHidden && role != ClassQaRole.Staff))
         {
             return ClassQaErrors.NotFound;
+        }
+
+        if (await gate.RefusalAsync(qa.Me, Domain.Safeguarding.RestrictionKind.Questions, ct) is { } refused)
+        {
+            return refused;
         }
 
         var answered = question.Answer(qa.Me, role!.Value, command.Body, clock.UtcNow);

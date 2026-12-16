@@ -42,6 +42,7 @@ public static class NoticePlaceholders
 {
     public static readonly IReadOnlyList<NoticePlaceholder> All =
     [
+        new("activity", "What the person can or can't do", "book live classes"),
         new("amount", "The amount of money", "KES 1,500"),
         new("balance", "What is still to pay", "KES 500"),
         new("booked", "How many learners are booked in", "3 learners are"),
@@ -427,6 +428,43 @@ public static class NoticeTemplates
         new("The account has been deleted",
             "The account you asked us to delete has been deleted, and its personal details with it. We keep only the records we must, such as payments and classes held."));
 
+    // ---------------------------------------------------------------- safeguarding
+
+    public static readonly NoticeTemplate ConcernReceived = Concern("safeguarding.concern_received", "Whoever raised it", "Concern received",
+        "We received your concern ({reference})",
+        "Thank you for telling us. Our safeguarding staff look into every concern, and we'll tell you when they have finished. If someone is in danger right now, call 999, or Childline Kenya on 116.");
+
+    public static readonly NoticeTemplate ConcernNew = Concern("safeguarding.concern_raised", Safeguarding, "New concern",
+        "New safeguarding concern {reference}", "Concern {reference} needs someone to take it on by {due}.");
+
+    public static readonly NoticeTemplate ConcernUrgent = Concern("safeguarding.concern_raised.urgent", "Safeguarding staff, Admins and Super Admins", "Urgent concern",
+        "Urgent: concern {reference}, someone may be in danger", "Concern {reference} says someone may be in danger now. Open it at once, and take it on.");
+
+    public static readonly NoticeTemplate ConcernAssigned = Concern("safeguarding.concern_assigned", "Whoever it was given to", "Concern given to you",
+        "Concern {reference} was given to you", "Concern {reference} is yours to look into.");
+
+    public static readonly NoticeTemplate ConcernEscalated = Concern("safeguarding.concern_escalated", "Admins and Super Admins", "Concern escalated",
+        "Concern {reference} was escalated", "Concern {reference} needs your attention. Its record says why.");
+
+    public static readonly NoticeTemplate ConcernClosed = Concern("safeguarding.concern_closed", "Whoever raised it", "Concern closed",
+        "We finished looking into your concern ({reference})",
+        "Our safeguarding staff looked into what you told us, and closed concern {reference}. To protect everyone involved, we can't share the details. If anything else worries you, please tell us.");
+
+    public static readonly NoticeTemplate RestrictionStarted = Concern("safeguarding.restriction_started", "The person", "Restriction started",
+        "You can't {activity} for now", "Our staff have decided that you can't {activity} for now. Your account says why, and until when. If you think this is wrong, contact our help desk.");
+
+    public static readonly NoticeTemplate RestrictionLifted = Concern("safeguarding.restriction_lifted", "The person", "Restriction lifted",
+        "You can {activity} again", "Our staff lifted the restriction on your account, so you can {activity} again.");
+
+    public static readonly NoticeTemplate TakenDown = Content("content.taken_down", Authors, "Taken down",
+        "Taken down: {resource}", "Our staff took down {resource} ({reference}) while they look into it. Nobody can open it for now.");
+
+    public static readonly NoticeTemplate TakedownRestored = Content("content.takedown_restored", Authors, "Restored",
+        "Restored: {resource}", "Our staff finished looking into {resource} ({reference}) and put it back as it was.");
+
+    public static readonly NoticeTemplate TakedownWithdrawn = Content("content.takedown_withdrawn", Authors, "Withdrawn for good",
+        "Withdrawn: {resource}", "Our staff looked into {resource} ({reference}) and withdrew it for good.");
+
     // ---------------------------------------------------------------- catalogue
 
     /// <summary>Every template, in the order above. Declared after them: static fields initialise in order.</summary>
@@ -451,6 +489,9 @@ public static class NoticeTemplates
 
     private static NoticeTemplate Teaching(string code, string to, string name, string title, string message, string? email = null) =>
         new(code, NotificationTopic.Teaching, to, name, new(title, message, email));
+
+    private static NoticeTemplate Concern(string code, string to, string name, string title, string message) =>
+        new(code, NotificationTopic.Safeguarding, to, name, new(title, message));
 
     private static NoticeTemplate Content(string code, string to, string name, string title, string message) =>
         new(code, NotificationTopic.Content, to, name, new(title, message));

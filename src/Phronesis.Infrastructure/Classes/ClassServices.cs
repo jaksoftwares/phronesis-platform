@@ -9,6 +9,7 @@ using Phronesis.Domain.Classes;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Content;
 using Phronesis.Domain.People;
+using Phronesis.Domain.Safeguarding;
 using Phronesis.Infrastructure.Assessments;
 using Phronesis.Infrastructure.Commerce;
 using Phronesis.Infrastructure.Persistence;
@@ -107,7 +108,7 @@ internal sealed class EfClassOfferingRepository(PhronesisDbContext db) : IClassO
 
     /// <summary>
     /// Published, with a teacher who may teach at <paramref name="at"/>: active, holding a current Teacher Arena licence
-    /// (a suspended or unlicensed teacher's classes drop out until that changes).
+    /// (a suspended, restricted or unlicensed teacher's classes drop out until that changes).
     /// </summary>
     private IQueryable<ClassOffering> Offered(DateTimeOffset at)
     {
@@ -115,6 +116,8 @@ internal sealed class EfClassOfferingRepository(PhronesisDbContext db) : IClassO
         return db.Set<ClassOffering>().AsNoTracking().Where(o =>
             o.Status == ClassOfferingStatus.Published
             && db.Set<TeacherProfile>().Any(t => t.UserId == o.TeacherUserId && t.Status == TeacherStatus.Active)
+            && !db.Set<Restriction>().Any(r => r.UserId == o.TeacherUserId && r.Kind == RestrictionKind.Teaching && r.LiftedAt == null
+                && (r.EndsAt == null || r.EndsAt > at))
             && db.Set<Entitlement>().Any(e => e.UserId == o.TeacherUserId && e.Key == licence && e.RevokedAt == null && e.SuspendedAt == null
                 && e.StartsAt <= at && (e.EndsAt == null || e.EndsAt > at)));
     }
@@ -138,7 +141,8 @@ internal sealed class EfClassTeachers(PhronesisDbContext db) : IClassTeachers
                 && e.StartsAt <= at && (e.EndsAt == null || e.EndsAt > at))
             .Select(e => e.UserId).Distinct().ToListAsync(cancellationToken);
         return await db.Set<Domain.Identity.User>().AsNoTracking()
-            .Where(u => licensed.Contains(u.Id))
+            .Where(u => licensed.Contains(u.Id) && !db.Set<Restriction>().Any(r => r.UserId == u.Id && r.Kind == RestrictionKind.Teaching && r.LiftedAt == null
+                && (r.EndsAt == null || r.EndsAt > at)))
             .OrderBy(u => u.DisplayName)
             .Select(u => new ClassTeacher(u.Id, u.DisplayName))
             .ToListAsync(cancellationToken);

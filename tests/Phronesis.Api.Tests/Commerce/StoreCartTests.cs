@@ -453,6 +453,40 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
     }
 
     [Fact]
+    public async Task A_paper_taken_down_is_closed_to_its_buyers_too_until_it_is_restored()
+    {
+        const string takedowns = "/api/v1/admin/takedowns";
+        var (paper, _, product) = await PaperWithSchemeAsync();
+        var (buyer, _) = await factory.SignInAsAsync(Roles.Buyer);
+        await BuyAsync(buyer, product, 100);
+        var old = (await Ok(buyer.GetAsync($"/api/v1/me/purchases/{paper}/link", Ct))).GetProperty("url").GetString();
+
+        var (lead, _) = await factory.SignInAsAsync(Roles.SafeguardingLead);
+        (await lead.PostAsJsonAsync($"{takedowns}/{paper}", new { reason = "" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var concern = (await Ok(buyer.PostAsJsonAsync("/api/v1/me/concerns", new { subject = "Resource", subjectId = paper, description = "Page 2 names a child." }, Ct))).GetProperty("id").GetGuid();
+        await Ok(lead.PostAsJsonAsync($"{takedowns}/{paper}", new { reason = "It names a child.", concernId = concern }, Ct));
+        (await lead.PostAsJsonAsync($"{takedowns}/{paper}", new { reason = "Again" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await Ok(lead.GetAsync($"/api/v1/admin/concerns/{concern}", Ct))).GetProperty("records").EnumerateArray().Single().GetProperty("kind").GetString().ShouldBe("Action");
+        (await Ok(lead.GetAsync($"{takedowns}?pending=true&size=100", Ct))).GetProperty("data").EnumerateArray().ShouldContain(t => t.GetProperty("resourceId").GetGuid() == paper);
+
+        (await buyer.GetAsync($"/api/v1/me/purchases/{paper}/link", Ct)).IsSuccessStatusCode.ShouldBeFalse();
+        (await factory.CreateClient().GetAsync(old, Ct)).IsSuccessStatusCode.ShouldBeFalse("links already given out stop working");
+
+        (await lead.PostAsync($"{takedowns}/{paper}/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await Ok(buyer.GetAsync($"/api/v1/me/purchases/{paper}/link", Ct));
+        await InDb(async db =>
+        {
+            var back = await db.Set<Phronesis.Domain.Content.Resource>().SingleAsync(r => r.Id == paper, Ct);
+            (back.Status, back.ArchivedAt, back.TakenDownAt).ShouldBe((Phronesis.Domain.Content.ResourceStatus.Published, null, null));
+        });
+
+        await Ok(lead.PostAsJsonAsync($"{takedowns}/{paper}", new { reason = "It names a child." }, Ct));
+        (await lead.PostAsync($"{takedowns}/{paper}/withdraw", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await lead.PostAsync($"{takedowns}/{paper}/restore", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await buyer.GetAsync($"/api/v1/me/purchases/{paper}/link", Ct)).IsSuccessStatusCode.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Guardians_get_free_schemes_at_once_and_bundled_products_release_them_to_anyone()
     {
         var (paper, scheme, product) = await PaperWithSchemeAsync();

@@ -39,6 +39,7 @@ public sealed class PersonalDataMapTests(IdentityFactory factory) : IClassFixtur
 
         // Teaching, safeguarding and accounting records.
         "classes.class_sessions.notes", "classes.incidents.description", "classes.incidents.resolution_note",
+        "safeguarding.concerns.description", "safeguarding.concerns.excerpt", "safeguarding.concern_records.text", "safeguarding.restrictions.reason",
         "classes.offerings.description", "classes.offerings.title", "classes.question_answers.body",
         "classes.question_answers.hidden_reason", "classes.teacher_earnings.note", "classes.teacher_payouts.reference", "classes.teacher_payouts.note",
         "commerce.orders.settlement_note", "commerce.refunds.reason", "commerce.refunds.code", "commerce.entitlements.reason", "commerce.entitlements.revoked_reason",
@@ -151,6 +152,8 @@ public sealed class PersonalDataMapTests(IdentityFactory factory) : IClassFixtur
             ("store.preview_opens", "viewer") => $"'user:{user.Id}'",
             (_, "status") => $"'{Status(table)}'",
             ("compliance.data_requests", "kind") => "'Copy'",
+            ("classes.incidents", "kind") => "'TeacherNoShow'",
+            (_, "concern_id") => Id("safeguarding.concerns"),
             (_, "raised_by" or "mode" or "format") when c.Type != "uuid" => "'x'",
             ("support.ticket_messages", "is_internal") => "false",
             (_, "email" or "invited_email" or "normalized_email") when c.Length > 100 => $"'{user.Email}'",

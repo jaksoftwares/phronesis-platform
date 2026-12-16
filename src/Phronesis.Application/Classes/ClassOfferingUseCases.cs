@@ -121,12 +121,13 @@ public static class ClassErrors
 /// </summary>
 internal sealed class ClassCatalogue(
     ICurriculumCatalogue curriculum, IClassificationLookup lookup, ITeacherRepository teachers, ITeacherReviewDirectory directory, IClassMaterials materials,
-    IEntitlements entitlements)
+    IEntitlements entitlements, Safeguarding.SafeguardingGate gate)
 {
-    /// <summary>Whether the teacher may take classes now: active, with a current Teacher Arena licence (decisions §3.3).</summary>
+    /// <summary>Whether the teacher may take classes now: active and unrestricted, with a current Teacher Arena licence (decisions §3.3).</summary>
     public async Task<bool> TeachesNowAsync(Guid teacherUserId, CancellationToken cancellationToken) =>
         await teachers.FindProfileByUserAsync(teacherUserId, cancellationToken) is { CanTeach: true }
-        && await entitlements.HoldsAsync(teacherUserId, Domain.Commerce.EntitlementCatalogue.TeacherArena, null, cancellationToken);
+        && await entitlements.HoldsAsync(teacherUserId, Domain.Commerce.EntitlementCatalogue.TeacherArena, null, cancellationToken)
+        && !await gate.IsRestrictedAsync(teacherUserId, Domain.Safeguarding.RestrictionKind.Teaching, cancellationToken);
 
     public async Task<Result> CheckAsync(ClassOffering offering, CancellationToken cancellationToken)
     {

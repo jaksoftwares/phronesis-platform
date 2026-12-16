@@ -28,6 +28,7 @@ public sealed class PhronesisDbContext(DbContextOptions<PhronesisDbContext> opti
         modelBuilder.HasSequence<long>(People.PeopleServices.AdmissionSequence, Schemas.People);
         modelBuilder.HasSequence<long>(Commerce.EfOrderRepository.InvoiceSequence, Schemas.Commerce).StartsAt(10001);
         modelBuilder.HasSequence<long>(Support.EfSupportTicketRepository.NumberSequence, Schemas.Support);
+        modelBuilder.HasSequence<long>(Safeguarding.EfSafeguardingRepository.NumberSequence, Schemas.Safeguarding);
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {

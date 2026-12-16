@@ -561,6 +561,27 @@ public sealed class ResourceComment : Entity
         new() { ResourceId = resourceId, VersionNumber = version, AuthorUserId = by, Kind = kind, Body = body, ReplyToId = replyTo, CreatedAt = at };
 }
 
+/// <summary>Staff took a published resource down (P10.5), or decided what becomes of one they took down.</summary>
+public sealed record ResourceTakedownChanged(Guid ResourceId, TakedownStage Stage, DateTimeOffset At) : DomainEvent(At);
+
+public enum TakedownStage
+{
+    /// <summary>Hidden while staff look into it.</summary>
+    TakenDown = 1,
+
+    Restored,
+
+    /// <summary>Withdrawn for good.</summary>
+    Withdrawn,
+}
+
+/// <param name="Reason">The author reads it.</param>
+/// <param name="Final">Withdrawn for good, so it can't be restored.</param>
+public sealed record ResourceTakedown(DateTimeOffset At, Guid By, string Reason, bool Final)
+{
+    public const int MaxReasonLength = 500;
+}
+
 /// <summary>A version went live: learners can now find it.</summary>
 public sealed record ResourcePublished(Guid ResourceId, int Version, Guid PublishedBy, DateTimeOffset At) : DomainEvent(At);
 
@@ -620,6 +641,22 @@ public sealed partial class Resource : AggregateRoot
 
     /// <summary>When content staff featured it in the library; null when not featured.</summary>
     public DateTimeOffset? FeaturedAt { get; private set; }
+
+    // ---- taken down by staff (P10.5)
+
+    public DateTimeOffset? TakenDownAt { get; private set; }
+
+    public Guid? TakenDownBy { get; private set; }
+
+    public string? TakedownReason { get; private set; }
+
+    /// <summary>Where it stood before, to restore it to.</summary>
+    public ResourceStatus? TakenDownFrom { get; private set; }
+
+    public bool TakedownIsFinal { get; private set; }
+
+    /// <summary>Set while it is taken down, and for good once withdrawn. Nobody can open it then, people who bought it included.</summary>
+    public ResourceTakedown? TakedownDetails => TakenDownAt is { } at ? new ResourceTakedown(at, TakenDownBy!.Value, TakedownReason!, TakedownIsFinal) : null;
 
     // ---- exam papers (past papers and exams)
 
@@ -1312,6 +1349,59 @@ public sealed partial class Resource : AggregateRoot
 
         Status = ResourceStatus.Archived;
         ArchivedAt = at;
+        return Result.Success();
+    }
+
+    /// <summary>Hides a resource that was published, from everyone at once, until staff restore it or withdraw it for good.</summary>
+    public Result TakeDown(string reason, Guid by, DateTimeOffset at)
+    {
+        ArgumentNullException.ThrowIfNull(reason);
+        if (PublishedVersion is null)
+        {
+            return Result.Failure(ResourceErrors.WrongState("was never published"));
+        }
+
+        if (TakenDownAt is not null)
+        {
+            return Result.Failure(ResourceErrors.WrongState("has already been taken down"));
+        }
+
+        (TakenDownAt, TakenDownBy, TakedownReason, TakenDownFrom) = (at, by, reason.Trim(), Status);
+        Status = ResourceStatus.Archived;
+        ArchivedAt ??= at;
+        Raise(new ResourceTakedownChanged(Id, TakedownStage.TakenDown, at));
+        return Result.Success();
+    }
+
+    /// <summary>Puts it back as it was before it was taken down.</summary>
+    public Result Restore(DateTimeOffset at)
+    {
+        if (TakenDownFrom is not { } from || TakedownIsFinal)
+        {
+            return Result.Failure(ResourceErrors.WrongState("isn't waiting for a decision"));
+        }
+
+        Status = from;
+        if (from != ResourceStatus.Archived)
+        {
+            ArchivedAt = null;
+        }
+
+        (TakenDownAt, TakenDownBy, TakedownReason, TakenDownFrom) = (null, null, null, null);
+        Raise(new ResourceTakedownChanged(Id, TakedownStage.Restored, at));
+        return Result.Success();
+    }
+
+    /// <summary>It stays hidden for good.</summary>
+    public Result WithdrawForGood(DateTimeOffset at)
+    {
+        if (TakenDownAt is null || TakedownIsFinal)
+        {
+            return Result.Failure(ResourceErrors.WrongState("isn't waiting for a decision"));
+        }
+
+        TakedownIsFinal = true;
+        Raise(new ResourceTakedownChanged(Id, TakedownStage.Withdrawn, at));
         return Result.Success();
     }
 

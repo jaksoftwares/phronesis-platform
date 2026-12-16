@@ -24,8 +24,26 @@ public interface IContentEmails
 /// </summary>
 internal sealed class TellAuthorAboutResource(
     IResourceRepository resources, IIdentityRepository identity, IAccessGrantsReader grants, IContentEmails emails, INotifier notifier, IPlatformConfiguration platform)
-    : IDomainEventHandler<ResourceReviewDecided>, IDomainEventHandler<ResourcePublished>, IDomainEventHandler<ResourceCoAuthorAdded>
+    : IDomainEventHandler<ResourceReviewDecided>, IDomainEventHandler<ResourcePublished>, IDomainEventHandler<ResourceCoAuthorAdded>,
+      IDomainEventHandler<ResourceTakedownChanged>
 {
+    public async Task Handle(ResourceTakedownChanged domainEvent, CancellationToken cancellationToken)
+    {
+        if (await resources.FindAsync(domainEvent.ResourceId, cancellationToken) is not { } resource)
+        {
+            return;
+        }
+
+        var (name, template) = domainEvent.Stage switch
+        {
+            TakedownStage.TakenDown => ("content.taken_down", NoticeTemplates.TakenDown),
+            TakedownStage.Restored => ("content.takedown_restored", NoticeTemplates.TakedownRestored),
+            _ => ("content.takedown_withdrawn", NoticeTemplates.TakedownWithdrawn),
+        };
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(template, ("resource", resource.Title), ("reference", resource.Reference));
+        await SendAsync(domainEvent, name, resource, text, resource.TakedownDetails?.Reason, cancellationToken);
+    }
+
     public async Task Handle(ResourceCoAuthorAdded domainEvent, CancellationToken cancellationToken)
     {
         var resource = await resources.FindAsync(domainEvent.ResourceId, cancellationToken);

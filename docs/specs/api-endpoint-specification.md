@@ -1517,55 +1517,99 @@ Refuse request
 
 
 31. Phase 9 — M31 Security, Safeguarding & Abuse
-Trust/safety controls for a platform serving minors.
+Trust/safety controls for a platform serving minors. Built in P10.5; security events are read at /api/v1/admin/security-events.
 Method
 Endpoint
 Auth / Role
 Purpose
 POST
-/api/v1/reports
+/api/v1/me/concerns
 Authenticated
-Report user/content/behavior
+Raise a concern about a person, resource, class question or answer, or anything else
 GET
-/api/v1/my-reports
+/api/v1/me/concerns
 Authenticated
-Own submitted reports where permitted
+Own concerns: received or closed, never what staff found
+GET
+/api/v1/me/restrictions
+Authenticated
+What the person can't do for now, and why
+GET
+/api/v1/me/blocked-teachers
+Authenticated
+Teachers blocked for oneself or linked learners
 POST
-/api/v1/users/{userId}/block
-Authenticated
-Block user where applicable
+/api/v1/me/blocked-teachers
+Learner or linked guardian
+Block a teacher
 DELETE
-/api/v1/users/{userId}/block
-Authenticated
+/api/v1/me/blocked-teachers/{id}
+Learner or linked guardian
 Unblock
 GET
-/api/v1/admin/reports
-Trust/Admin
-Review reports
+/api/v1/admin/concerns
+safeguarding.concerns
+Concerns, never any about oneself
 GET
-/api/v1/admin/reports/{reportId}
-Trust/Admin
-Get report
-POST
-/api/v1/admin/reports/{reportId}/assign
-Trust/Admin
-Assign case
-POST
-/api/v1/admin/reports/{reportId}/resolve
-Trust/Admin
-Resolve case
-POST
-/api/v1/admin/users/{userId}/restrict
-Trust/Admin
-Restrict account
-POST
-/api/v1/admin/users/{userId}/unrestrict
-Trust/Admin
-Remove restriction
+/api/v1/admin/concerns/handlers
+safeguarding.concerns
+Staff who can be given concerns
 GET
-/api/v1/admin/security/events
-Security/Admin
-Security events
+/api/v1/admin/concerns/{id}
+safeguarding.concerns
+A concern with its record
+POST
+/api/v1/admin/concerns/{id}/assign
+safeguarding.concerns
+Take on or give to someone
+PUT
+/api/v1/admin/concerns/{id}/severity
+safeguarding.concerns
+Change how serious it is
+POST
+/api/v1/admin/concerns/{id}/notes
+safeguarding.concerns
+Add a note
+POST
+/api/v1/admin/concerns/{id}/escalate
+safeguarding.concerns
+Bring it to the admins
+POST
+/api/v1/admin/concerns/{id}/close
+safeguarding.concerns
+Close with an outcome
+POST
+/api/v1/admin/concerns/{id}/reopen
+safeguarding.concerns
+Take up again
+GET
+/api/v1/admin/restrictions
+safeguarding.restrict
+Restrictions on people
+POST
+/api/v1/admin/users/{id}/restrictions
+safeguarding.restrict
+Restrict booking, teaching, class questions or publishing
+POST
+/api/v1/admin/restrictions/{id}/lift
+safeguarding.restrict
+Lift a restriction
+GET
+/api/v1/admin/takedowns
+content.takedown
+Resources taken down
+POST
+/api/v1/admin/takedowns/{resourceId}
+content.takedown
+Hide a published resource at once
+POST
+/api/v1/admin/takedowns/{resourceId}/restore
+content.takedown
+Put it back
+POST
+/api/v1/admin/takedowns/{resourceId}/withdraw
+content.takedown
+Withdraw it for good
 
 
 32. Cross-Cutting Integration Endpoints

@@ -166,6 +166,12 @@ public static class Permissions
     {
         [Description("See concerns and incidents raised from classes, including reported teacher no-shows, with who joined; uphold or dismiss them (upholding a no-show returns the learners' credits).")]
         public const string Incidents = "safeguarding.incidents";
+
+        [Description("See every safeguarding concern except those about yourself, take them on or give them to someone, judge how serious they are, keep their record, escalate, close and reopen them.")]
+        public const string Concerns = "safeguarding.concerns";
+
+        [Description("Stop someone from booking live classes, teaching, asking in classes or publishing, for a time or until lifted, and lift it again. The person is told why. Never yourself; only a Super Admin restricts an Admin.")]
+        public const string Restrict = "safeguarding.restrict";
     }
 
     public static class Assessments
@@ -235,6 +241,9 @@ public static class Permissions
 
         [Description("Review learning resources sent for review: take one, work through the checklist, discuss it with the author, request changes, approve or reject. Nobody reviews their own resource.")]
         public const string Review = "content.review";
+
+        [Description("Take a published resource down at once, for buyers too, then restore it or withdraw it for good. The authors are told why.")]
+        public const string Takedown = "content.takedown";
     }
 
     public static class Legal

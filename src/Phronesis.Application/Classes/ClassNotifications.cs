@@ -497,6 +497,12 @@ internal sealed class TellPeopleAboutClasses(
                 incident.Id);
         foreach (var (userId, email) in await safeguarding.IncidentHandlersAsync(cancellationToken))
         {
+            // Nobody is told of a report about themselves.
+            if (ClassIncidentAccess.IsAbout(incident, userId))
+            {
+                continue;
+            }
+
             await SendAsync(userId, email, notice, cancellationToken);
         }
     }

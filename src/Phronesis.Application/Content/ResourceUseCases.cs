@@ -165,7 +165,7 @@ public static class ContentErrors
 /// changes only their own, and only while active: onboarding complete, with the teacher agreement (which carries the
 /// content licence, D-026) accepted and the onboarding fee paid, and not suspended or revoked (D-030).
 /// </summary>
-internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teachers)
+internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teachers, Safeguarding.SafeguardingGate gate)
 {
     public bool IsStaff => user.HasPermission(Permissions.Content.Manage);
 
@@ -181,7 +181,12 @@ internal sealed class ContentAccess(ICurrentUser user, ITeacherRepository teache
         }
 
         var profile = user.HasPermission(Permissions.Content.Contribute) ? await teachers.FindProfileByUserAsync(user.RequiredUserId, ct) : null;
-        return profile is { CanTeach: true } ? Result.Success() : Result.Failure(ContentErrors.NotContributor);
+        if (profile is not { CanTeach: true })
+        {
+            return Result.Failure(ContentErrors.NotContributor);
+        }
+
+        return await gate.RefusalAsync(user.RequiredUserId, Domain.Safeguarding.RestrictionKind.Publishing, ct) is { } refused ? Result.Failure(refused) : Result.Success();
     }
 
     /// <summary>The resource if the caller may change it; not found otherwise, so others' resources aren't revealed.</summary>

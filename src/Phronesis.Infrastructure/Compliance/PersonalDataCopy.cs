@@ -75,7 +75,12 @@ internal sealed class PersonalDataCopy(PhronesisDbContext db, IFileStorage files
             """),
         ("class-questions", "SELECT asked_at, body FROM classes.questions WHERE asked_by_user_id = {0} ORDER BY asked_at"),
         ("class-answers", "SELECT created_at, body FROM classes.question_answers WHERE author_user_id = {0} ORDER BY created_at"),
-        ("concerns-you-raised", "SELECT raised_at, kind, description, status, resolved_at FROM classes.incidents WHERE raised_by_user_id = {0} ORDER BY raised_at"),
+        ("concerns-you-raised", "SELECT raised_at, subject AS about, description, status = 'Closed' AS closed, closed_at FROM safeguarding.concerns WHERE raised_by_user_id = {0} ORDER BY raised_at"),
+        ("missed-classes-you-reported",
+            "SELECT raised_at, description, status, resolved_at FROM classes.incidents WHERE raised_by_user_id = {0} AND kind = 'TeacherNoShow' ORDER BY raised_at"),
+        ("restrictions", "SELECT kind, reason, starts_at, ends_at, lifted_at FROM safeguarding.restrictions WHERE user_id = {0} ORDER BY starts_at"),
+        ("blocked-teachers",
+            "SELECT t.display_name AS teacher, b.blocked_at FROM safeguarding.teacher_blocks b JOIN identity.users t ON t.id = b.teacher_user_id WHERE b.learner_user_id = {0} OR b.blocked_by_user_id = {0} ORDER BY b.blocked_at"),
         ("classes-taught",
             """
             SELECT o.title, s.kind, s.status, s.starts_at, s.ends_at, s.seats_taken, s.notes

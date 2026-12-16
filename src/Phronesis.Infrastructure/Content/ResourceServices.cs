@@ -268,6 +268,10 @@ internal sealed class ResourceConfiguration : IEntityTypeConfiguration<Resource>
         builder.Property(r => r.Access).HasConversion<string>().HasMaxLength(20);
         builder.Ignore(r => r.Exam);
         builder.Ignore(r => r.Evidence);
+        builder.Ignore(r => r.TakedownDetails);
+        builder.Property(r => r.TakedownReason).HasMaxLength(ResourceTakedown.MaxReasonLength);
+        builder.Property(r => r.TakenDownFrom).HasConversion<string>().HasMaxLength(20);
+        builder.HasIndex(r => r.TakenDownAt).HasFilter("taken_down_at IS NOT NULL");
         builder.Property(r => r.ExamKind).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.ExamSource).HasMaxLength(ExamDetails.MaxSourceLength);
         builder.Property(r => r.RightsEvidenceKey).HasMaxLength(300);

@@ -115,6 +115,9 @@ public static class DependencyInjection
         services.AddScoped<Application.Compliance.IAccountEraser, Compliance.AccountEraser>();
         services.AddScoped<Compliance.PersonalDataCopy>();
         services.AddSingleton<Compliance.DataRequestRunner>();
+        services.AddScoped<Application.Safeguarding.ISafeguardingRepository, Safeguarding.EfSafeguardingRepository>();
+        services.AddScoped<Application.Safeguarding.IConcernTargets, Safeguarding.EfConcernTargets>();
+        services.AddScoped<Application.Content.ITakedownReader, Safeguarding.EfTakedownReader>();
         services.AddScoped<Application.Support.ISupportDirectory, Support.EfSupportDirectory>();
         services.AddScoped<Application.Support.ISupportEmails, Support.RazorSupportEmails>();
         services.AddSingleton<Application.Notifications.ISmsSender, Notifications.DisabledSmsSender>();
