@@ -400,7 +400,7 @@ How it is enforced:
 
 ### Phase 10 — Administration, reporting, audit & safeguarding (3 weeks) · M28–M31
 
-- [ ] P10.1 Administration: system settings (typed, validated, audited), feature flags, maintenance mode, organisation profile, notification templates editor.
+- [x] P10.1 Administration: system settings (typed, validated, audited), feature flags, maintenance mode, organisation profile, notification templates editor.
 - [ ] P10.2 Reporting: management dashboard (learners, teachers, content, subscriptions, revenue, exam paper sales, classes, attendance, assessments), report pages with filters and CSV export, export jobs for large reports; read models where queries are heavy.
 - [ ] P10.7 National operations view: learners, guardians, teachers, buyers, sales and class activity **by county** (from profile county), teacher coverage per subject and county, service-level indicators (payment confirmation time, review turnaround, support response) so Phronesis can run and grow operations across Kenya.
 - [ ] P10.3 Audit explorer: search by actor, entity, action, date; entity history views (teacher, resource, payment); retention policy job.

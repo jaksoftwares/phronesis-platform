@@ -1,13 +1,25 @@
 # Notification matrix
 
 Every event that tells a person something (P9.1). Each row lands in the person's in-app inbox (`comms.notifications`)
-and is emailed according to their choice for its topic: **at once**, in a **daily digest** (07:00 Nairobi time) or
+and is emailed according to their choice for its topic: **at once**, in a **daily digest** (from 07:00 Nairobi time, unless staff change the hour) or
 **off**. Topics marked **locked** are always emailed at once; people cannot turn them down because missing them costs
 money or safety.
 
 The `Event` column is the value stored on the notification. Each notice is made once per person and event (the key is
 the event name plus the domain event's id, and the class page for class events), so a retried event never tells anyone
 twice. A failed email is retried by the outbox without a second inbox entry.
+
+## Wording
+
+The built-in wording of every event below is in one place, `NoticeTemplates` in the application. An event that says
+different things to different people has several templates (84 in all), coded as the event plus a variant, e.g.
+`classes.booking_moved` for the learner's side and `classes.booking_moved.teacher`. Staff with `notifications.templates`
+can change a template's title (also the email's subject), its message and the email's opening paragraph, preview it with
+sample details, and go back to the built-in wording (P10.1). They can only fill in the placeholders the built-in wording
+uses. The rest of each email (deadlines, quoted notes, the button) stays in code, because it depends on what happened.
+
+The emails under "Email only" have no templates: their wording is part of keeping accounts safe. Announcements are
+written whole by staff.
 
 ## Topics
 

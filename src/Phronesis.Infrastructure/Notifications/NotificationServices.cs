@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Notifications;
 using Phronesis.Domain.Notifications;
 using Phronesis.Infrastructure.Email.Templates;
@@ -134,30 +135,27 @@ internal sealed class DisabledSmsSender : ISmsSender
 }
 
 /// <summary>
-/// Sends daily digests: each morning from 07:00 Nairobi time, everyone with notices waiting for a digest gets one email
+/// Sends daily digests: each day from the hour staff set (07:00 Nairobi time unless changed), everyone with notices waiting for a digest gets one email
 /// listing them. Rows are claimed with <c>FOR UPDATE SKIP LOCKED</c>, so instances don't send the same digest twice; a
 /// failed send rolls back and is tried again next run.
 /// </summary>
-internal sealed class DigestSender(PhronesisDbContext db, IEmailRenderer renderer, IEmailSender sender, IOptions<WebOptions> web, IClock clock)
+internal sealed class DigestSender(PhronesisDbContext db, IEmailRenderer renderer, IEmailSender sender, IOptions<WebOptions> web, IPlatformConfiguration platform, IClock clock)
 {
-    /// <summary>Digests go out from this hour, Nairobi time.</summary>
-    public const int Hour = 7;
-
     private const int UsersPerRun = 50;
     private const int ItemsPerDigest = 50;
 
-    /// <summary>Notices made before this are due in a digest now: the most recent 07:00 in Nairobi that has passed.</summary>
-    public static DateTimeOffset Cutoff(DateTimeOffset now)
+    /// <summary>Notices made before this are due in a digest now: the last time it was <paramref name="hour"/> o'clock in Nairobi.</summary>
+    public static DateTimeOffset Cutoff(DateTimeOffset now, int hour)
     {
         var local = now.ToOffset(TimeSpan.FromHours(3));
-        var today = new DateTimeOffset(local.Year, local.Month, local.Day, Hour, 0, 0, TimeSpan.FromHours(3));
+        var today = new DateTimeOffset(local.Year, local.Month, local.Day, hour, 0, 0, TimeSpan.FromHours(3));
         return (local >= today ? today : today.AddDays(-1)).ToUniversalTime();
     }
 
     /// <summary>Sends the digests due; returns how many emails went.</summary>
     public async Task<int> SendDueAsync(CancellationToken cancellationToken)
     {
-        var cutoff = Cutoff(clock.UtcNow);
+        var cutoff = Cutoff(clock.UtcNow, await platform.SettingAsync(SystemSettings.DigestHour, cancellationToken));
         var users = await db.Set<Notification>().AsNoTracking()
             .Where(n => n.Email == EmailDelivery.Digest && n.CreatedAt < cutoff)
             .Select(n => n.UserId).Distinct().Take(UsersPerRun).ToListAsync(cancellationToken);

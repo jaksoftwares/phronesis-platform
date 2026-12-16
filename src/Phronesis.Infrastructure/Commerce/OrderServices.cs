@@ -13,6 +13,7 @@ using PdfSharp.Pdf.Advanced;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Commerce;
 using Phronesis.Application.People;
+using Phronesis.Domain.Admin;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Identity;
 using Phronesis.Infrastructure.Assessments;
@@ -29,19 +30,11 @@ public sealed class CommerceOptions : IValidatableObject
     /// <summary>The business's M-PESA Paybill number (5 to 7 digits).</summary>
     public string? PaybillNumber { get; init; }
 
-    /// <summary>How long an unpaid invoice stays open.</summary>
-    public TimeSpan InvoiceValidity { get; init; } = TimeSpan.FromDays(3);
-
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!string.IsNullOrWhiteSpace(PaybillNumber) && (PaybillNumber.Trim().Length is < 5 or > 7 || !PaybillNumber.Trim().All(char.IsAsciiDigit)))
         {
             yield return new ValidationResult("Commerce:PaybillNumber must be the 5 to 7 digit M-PESA Paybill number.");
-        }
-
-        if (InvoiceValidity < TimeSpan.FromHours(1) || InvoiceValidity > TimeSpan.FromDays(30))
-        {
-            yield return new ValidationResult("Commerce:InvoiceValidity must be between 1 hour and 30 days.");
         }
     }
 }
@@ -49,8 +42,6 @@ public sealed class CommerceOptions : IValidatableObject
 internal sealed class PaybillSettings(IOptions<CommerceOptions> options) : IPaybillSettings
 {
     public string? PaybillNumber => string.IsNullOrWhiteSpace(options.Value.PaybillNumber) ? null : options.Value.PaybillNumber.Trim();
-
-    public TimeSpan InvoiceValidity => options.Value.InvoiceValidity;
 }
 
 internal sealed class EfOrderRepository(PhronesisDbContext db) : IOrderRepository
@@ -260,7 +251,16 @@ internal sealed class PdfSharpInvoices : IInvoicePdf
 
         var c = new Content();
         var y = Height - 72;
-        c.Text("B", 22, Left, y, "Phronesis");
+        var from = invoice.From;
+        // The right-hand column starts at 360, so a long name is set smaller to fit beside it.
+        c.Text("B", from.Name.Length <= 20 ? 20 : from.Name.Length <= 28 ? 15 : 11, Left, y, from.Name);
+        var business = y - 4;
+        foreach (var line in BusinessLines(from))
+        {
+            business -= 11;
+            c.Text("R", 9, Left, business, line);
+        }
+
         c.Text("B", 16, 360, y, kind + " " + o.Reference);
         y -= 20;
         c.Text("R", 10, 360, y, "Issued: " + When(o.IssuedAt));
@@ -269,7 +269,7 @@ internal sealed class PdfSharpInvoices : IInvoicePdf
         y -= 14;
         c.Text("B", 10, 360, y, "Status: " + StatusText(o));
 
-        y -= 40;
+        y = Math.Min(y - 40, business - 26);
         c.Text("B", 11, Left, y, "Billed to");
         y -= 15;
         c.Text("R", 10, Left, y, o.PayerName);
@@ -371,6 +371,19 @@ internal sealed class PdfSharpInvoices : IInvoicePdf
         using var result = new MemoryStream();
         document.Save(result, false);
         return result.ToArray();
+    }
+
+    /// <summary>Who is billing: registered name, address, how to reach them and the tax number, as far as staff filled them in.</summary>
+    private static IEnumerable<string> BusinessLines(OrganisationDetails from)
+    {
+        string?[] details =
+        [
+            from.LegalName == from.Name ? null : from.LegalName,
+            from.Address,
+            string.Join(", ", new[] { from.Phone, from.Email }.Where(d => d is not null)),
+            from.KraPin is null ? null : "KRA PIN: " + from.KraPin,
+        ];
+        return details.Where(d => !string.IsNullOrEmpty(d)).SelectMany(d => Wrap(d!, 55));
     }
 
     private static PdfReference Font(PdfDocument document, string name)

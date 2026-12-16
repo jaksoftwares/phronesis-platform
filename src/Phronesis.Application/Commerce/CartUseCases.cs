@@ -1,5 +1,6 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Identity;
 using Phronesis.Application.People;
 using Phronesis.Domain.Commerce;
@@ -278,7 +279,7 @@ public sealed record CheckOutCart(Guid? ForLearnerId) : ICommand<OrderView>;
 
 internal sealed class CheckOutCartHandler(
     IStoreCartRepository carts, IStoreProductRepository products, IBuyerDetailsRepository buyers, StoreCatalogue catalogue,
-    IOrderRepository orders, IOrderReader reader, IGuardianLinkRepository links, IPaybillSettings paybill, IPaymentProvider provider,
+    IOrderRepository orders, IOrderReader reader, IGuardianLinkRepository links, IPlatformConfiguration platform, IPaymentProvider provider,
     IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<CheckOutCart, OrderView>
 {
@@ -335,7 +336,7 @@ internal sealed class CheckOutCartHandler(
             return CartErrors.Overlap(overlaps);
         }
 
-        var order = Order.ForStoreProducts(bought, me, forUser, await orders.NextInvoiceNumberAsync(cancellationToken), now, paybill.InvoiceValidity);
+        var order = Order.ForStoreProducts(bought, me, forUser, await orders.NextInvoiceNumberAsync(cancellationToken), now, await platform.InvoiceValidityAsync(cancellationToken));
         orders.Add(order);
         cart.Clear();
         audit.Record("store.checkout", nameof(Order), order.Id.ToString(), after: new

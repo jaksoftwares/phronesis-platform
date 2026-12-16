@@ -1,5 +1,6 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Notifications;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.Notifications;
@@ -469,7 +470,8 @@ internal sealed class DecideTeacherApplicationHandler(
 // ---------------------------------------------------------------- emails to the applicant
 
 /// <summary>After commit: tells the applicant each time their application moves on.</summary>
-internal sealed class TellApplicantAboutApplication(ITeacherRepository teachers, ITeacherReviewDirectory directory, ITeacherEmails emails, INotifier notifier)
+internal sealed class TellApplicantAboutApplication(ITeacherRepository teachers, ITeacherReviewDirectory directory, ITeacherEmails emails, INotifier notifier,
+    IPlatformConfiguration platform)
     : IDomainEventHandler<TeacherApplicationStatusChanged>, IDomainEventHandler<TeacherInterviewScheduled>
 {
     public async Task Handle(TeacherApplicationStatusChanged domainEvent, CancellationToken cancellationToken)
@@ -482,39 +484,29 @@ internal sealed class TellApplicantAboutApplication(ITeacherRepository teachers,
         }
 
         var note = application.History.LastOrDefault(h => h.Status == domainEvent.To)?.Note;
-        var (subject, message) = domainEvent.To switch
+        var template = domainEvent.To switch
         {
-            ApplicationStatus.Submitted when domainEvent.From == ApplicationStatus.ChangesRequested => (
-                "We've received your updated application",
-                "Thank you for making the changes. Your reviewer will look at your application again and we'll email you when anything changes."),
-            ApplicationStatus.Submitted => (
-                "We've received your application to teach",
-                "Thank you for applying to teach with Phronesis Homeschool. An academic reviewer will check your details and documents, and we'll email you when anything changes."),
-            ApplicationStatus.UnderReview => (
-                "A reviewer is checking your application",
-                "An academic reviewer has started checking your application to teach. You don't need to do anything for now."),
-            ApplicationStatus.ChangesRequested => (
-                "Your application to teach needs some changes",
-                "Our reviewer has asked for some changes before your application can go further. Make them, then submit your application again."),
-            ApplicationStatus.Approved => (
-                "Your application to teach has been approved",
-                "Congratulations! Your application to teach with Phronesis Homeschool has been approved. Next, sign in to complete your onboarding."),
-            ApplicationStatus.Rejected => (
-                "Your application to teach was not approved",
-                "Thank you for applying to teach with Phronesis Homeschool. After review, your application was not approved."),
-            _ => (null, null),
+            ApplicationStatus.Submitted when domainEvent.From == ApplicationStatus.ChangesRequested => NoticeTemplates.ApplicationResubmitted,
+            ApplicationStatus.Submitted => NoticeTemplates.ApplicationSubmitted,
+            ApplicationStatus.UnderReview => NoticeTemplates.ApplicationUnderReview,
+            ApplicationStatus.ChangesRequested => NoticeTemplates.ApplicationChangesRequested,
+            ApplicationStatus.Approved => NoticeTemplates.ApplicationApproved,
+            ApplicationStatus.Rejected => NoticeTemplates.ApplicationRejected,
+            _ => null,
         };
 
         // The interview has its own email, with the time and link.
-        if (subject is null || message is null)
+        if (template is null)
         {
             return;
         }
 
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(template);
+
         await notifier.TellAsync(
             domainEvent, "teaching.application_" + domainEvent.To.ToString().ToLowerInvariant(), domainEvent.TeacherUserId, NotificationTopic.Teaching,
-            subject, note is null ? message : $"{message} {note}", "/teach",
-            ct => emails.SendApplicationUpdateAsync(to, subject, message, note, null, null, ct), cancellationToken);
+            text.Title, note is null ? text.Message : $"{text.Message} {note}", "/teach",
+            ct => emails.SendApplicationUpdateAsync(to, text.Title, text.Email, note, null, null, ct), cancellationToken);
     }
 
     public async Task Handle(TeacherInterviewScheduled domainEvent, CancellationToken cancellationToken)
@@ -525,15 +517,12 @@ internal sealed class TellApplicantAboutApplication(ITeacherRepository teachers,
             return;
         }
 
-        var (subject, message) = domainEvent.Rescheduled
-            ? ("Your interview has moved", "Your interview with Phronesis Homeschool has a new time. Join with the Google Meet link below.")
-            : ("You're invited to an interview", "Our reviewer would like to meet you for a short online interview about your application to teach. Join with the Google Meet link below.");
+        var at = domainEvent.InterviewAt.ToOffset(TimeSpan.FromHours(3)).ToString("ddd d MMM, h:mm tt", System.Globalization.CultureInfo.InvariantCulture) + " EAT";
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(
+            domainEvent.Rescheduled ? NoticeTemplates.InterviewMoved : NoticeTemplates.InterviewScheduled, ("time", at));
         await notifier.TellAsync(
-            domainEvent, "teaching.interview_scheduled", domainEvent.TeacherUserId, NotificationTopic.Teaching, subject,
-            $"{(domainEvent.Rescheduled ? "Your interview has a new time" : "Our reviewer would like to meet you for a short online interview")}: "
-            + $"{domainEvent.InterviewAt.ToOffset(TimeSpan.FromHours(3)).ToString("ddd d MMM, h:mm tt", System.Globalization.CultureInfo.InvariantCulture)} EAT. The joining link is in your email.",
-            "/teach",
-            ct => emails.SendApplicationUpdateAsync(to, subject, message, null, domainEvent.InterviewAt, domainEvent.MeetLink, ct), cancellationToken);
+            domainEvent, "teaching.interview_scheduled", domainEvent.TeacherUserId, NotificationTopic.Teaching, text.Title, text.Message, "/teach",
+            ct => emails.SendApplicationUpdateAsync(to, text.Title, text.Email, null, domainEvent.InterviewAt, domainEvent.MeetLink, ct), cancellationToken);
     }
 
     private async Task<EmailRecipient?> RecipientAsync(Guid userId, CancellationToken cancellationToken) =>

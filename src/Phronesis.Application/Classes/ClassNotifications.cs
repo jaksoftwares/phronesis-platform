@@ -1,5 +1,6 @@
 using System.Globalization;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Identity;
 using Phronesis.Application.Notifications;
 using Phronesis.Domain.Classes;
@@ -41,10 +42,11 @@ public enum ClassPageFor
     GuardianQuestions,
 }
 
+/// <param name="Text">What it says, from its template (P10.1).</param>
 /// <param name="After">A paragraph after the message (what happens next).</param>
 /// <param name="NoteIntro">Introduces <paramref name="Note"/>, words someone wrote (a reason, a learner's note), quoted.</param>
 /// <param name="PageId">The booking, or for <see cref="ClassPageFor.TeacherSession"/> the session, the button opens.</param>
-public sealed record ClassNotice(string Subject, string Message, string? After, string? NoteIntro, string? Note, string Button, ClassPageFor Page, Guid PageId)
+public sealed record ClassNotice(NoticeText Text, string? After, string? NoteIntro, string? Note, string Button, ClassPageFor Page, Guid PageId)
 {
     /// <summary>The page in the web app the notice opens.</summary>
     public string Path => Page switch
@@ -74,7 +76,7 @@ public interface IClassEmails
 /// </summary>
 internal sealed class TellPeopleAboutClasses(
     IClassBookingRepository bookings, IClassSessionRepository sessions, IClassOfferingRepository offerings, IClassIncidentRepository incidents,
-    ISafeguardingContacts safeguarding, IIdentityRepository identity, IClassEmails emails, INotifier notifier)
+    ISafeguardingContacts safeguarding, IIdentityRepository identity, IClassEmails emails, INotifier notifier, IPlatformConfiguration platform)
     : IDomainEventHandler<ClassBookingRequested>, IDomainEventHandler<ClassBookingConfirmed>, IDomainEventHandler<ClassBookingCancelled>,
       IDomainEventHandler<ClassBookingMoved>, IDomainEventHandler<ClassSessionMoved>, IDomainEventHandler<ClassSessionCancelled>,
       IDomainEventHandler<ClassMeetLinkSet>, IDomainEventHandler<ClassReminderDue>, IDomainEventHandler<ClassAttendanceMarked>,
@@ -85,6 +87,9 @@ internal sealed class TellPeopleAboutClasses(
     /// <summary>The event being handled; notices are keyed by it.</summary>
     private IDomainEvent? _cause;
 
+    /// <summary>The wording in force while handling the event.</summary>
+    private NoticeWordings _words = NoticeWordings.BuiltIn;
+
     /// <summary>"Tuesday 16 December at 16:00 (Nairobi time)".</summary>
     internal static string When(DateTimeOffset at) => $"{Day(at)} (Nairobi time)";
 
@@ -92,7 +97,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassBookingRequested domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         // Group places are confirmed at once; only one-to-one requests wait for the teacher.
         if (domainEvent.Kind != ClassKind.OneToOne
             || await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { Status: BookingStatus.Requested } booking)
@@ -103,8 +108,7 @@ internal sealed class TellPeopleAboutClasses(
         var title = await TitleAsync(booking.OfferingId, cancellationToken);
         var learner = await NameAsync(booking.LearnerUserId, cancellationToken);
         await ToAsync(booking.TeacherUserId, new ClassNotice(
-            $"Class request: {title}",
-            $"{learner} would like a one-to-one class, {title}, on {When(booking.StartsAt)}.",
+            _words.Of(NoticeTemplates.ClassRequested, ("class", title), ("learner", learner), ("when", When(booking.StartsAt))),
             booking.ExpiresAt is { } by ? $"Confirm or decline it by {When(by)}, or the request lapses." : null,
             booking.Note is null ? null : "They would like to cover:",
             booking.Note,
@@ -115,7 +119,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassBookingConfirmed domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { IsActive: true } booking)
         {
             return;
@@ -131,8 +135,7 @@ internal sealed class TellPeopleAboutClasses(
             ? "The joining link is ready on the class page."
             : "The joining link will be on the class page once the teacher adds it.";
         await ToLearnerSideAsync(booking, (r, page) => new ClassNotice(
-            $"Class confirmed: {title}",
-            $"{r.Whose} place in {title} on {When(booking.StartsAt)} is confirmed.",
+            _words.Of(NoticeTemplates.ClassConfirmed, ("class", title), ("Whose", r.Whose), ("when", When(booking.StartsAt))),
             $"{after} {link}",
             null,
             null,
@@ -143,7 +146,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassBookingCancelled domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { } booking)
         {
             return;
@@ -160,8 +163,7 @@ internal sealed class TellPeopleAboutClasses(
             await ToLearnerSideAsync(booking, (r, page) => domainEvent.By switch
             {
                 BookingParty.System => new ClassNotice(
-                    $"Request lapsed: {title}",
-                    $"{teacher} didn't confirm {r.WhoseMid} request for {title} on {when} in time, so it has lapsed.",
+                    _words.Of(NoticeTemplates.RequestLapsed, ("class", title), ("teacher", teacher), ("whose", r.WhoseMid), ("when", when)),
                     $"{credit} You can ask for another time.".Trim(),
                     null,
                     null,
@@ -169,8 +171,7 @@ internal sealed class TellPeopleAboutClasses(
                     page,
                     booking.Id),
                 _ when booking.TeacherNoShow => new ClassNotice(
-                    $"Class not held: {title}",
-                    $"{r.Whose} class, {title}, on {when} is recorded as not held by the teacher.",
+                    _words.Of(NoticeTemplates.ClassNotHeld, ("class", title), ("Whose", r.Whose), ("when", when)),
                     credit,
                     null,
                     null,
@@ -178,8 +179,7 @@ internal sealed class TellPeopleAboutClasses(
                     page,
                     booking.Id),
                 BookingParty.Teacher when !domainEvent.WasConfirmed => new ClassNotice(
-                    $"Request declined: {title}",
-                    $"{teacher} can't take {r.WhoseMid} class, {title}, on {when}.",
+                    _words.Of(NoticeTemplates.RequestDeclined, ("class", title), ("teacher", teacher), ("whose", r.WhoseMid), ("when", when)),
                     credit,
                     $"{teacher} wrote:",
                     domainEvent.Reason,
@@ -187,8 +187,7 @@ internal sealed class TellPeopleAboutClasses(
                     page,
                     booking.Id),
                 _ => new ClassNotice(
-                    $"Class cancelled: {title}",
-                    $"{r.Whose} class, {title}, on {when} has been cancelled by {(domainEvent.By == BookingParty.Teacher ? teacher : Staff)}.",
+                    _words.Of(NoticeTemplates.ClassCancelled, ("class", title), ("Whose", r.Whose), ("when", when), ("by", domainEvent.By == BookingParty.Teacher ? teacher : Staff)),
                     credit,
                     "The reason given:",
                     domainEvent.Reason,
@@ -208,8 +207,7 @@ internal sealed class TellPeopleAboutClasses(
         var notice = domainEvent.By switch
         {
             BookingParty.System => new ClassNotice(
-                $"Request lapsed: {title}",
-                $"The request from {learner} for {title} on {when} lapsed because it wasn't confirmed in time.",
+                _words.Of(NoticeTemplates.RequestLapsedForTeacher, ("class", title), ("learner", learner), ("when", when)),
                 "The time is free again.",
                 null,
                 null,
@@ -217,8 +215,7 @@ internal sealed class TellPeopleAboutClasses(
                 ClassPageFor.Teacher,
                 booking.Id),
             BookingParty.Staff => new ClassNotice(
-                $"Class cancelled: {title}",
-                $"{Staff} cancelled {title} with {learner} on {when}.",
+                _words.Of(NoticeTemplates.ClassCancelledByStaff, ("class", title), ("by", Staff), ("learner", learner), ("when", when)),
                 "The time is free again.",
                 "The reason given:",
                 domainEvent.Reason,
@@ -226,8 +223,7 @@ internal sealed class TellPeopleAboutClasses(
                 ClassPageFor.Teacher,
                 booking.Id),
             _ when !domainEvent.WasConfirmed => new ClassNotice(
-                $"Request withdrawn: {title}",
-                $"{learner} withdrew the request for {title} on {when}.",
+                _words.Of(NoticeTemplates.RequestWithdrawn, ("class", title), ("learner", learner), ("when", when)),
                 "The time is free again.",
                 own is null ? null : "Their reason:",
                 own,
@@ -235,8 +231,7 @@ internal sealed class TellPeopleAboutClasses(
                 ClassPageFor.Teacher,
                 booking.Id),
             _ => new ClassNotice(
-                $"Class cancelled: {title}",
-                $"{learner} cancelled {title} on {when}.",
+                _words.Of(NoticeTemplates.ClassCancelledByLearner, ("class", title), ("learner", learner), ("when", when)),
                 "The time is free again.",
                 own is null ? null : "Their reason:",
                 own,
@@ -249,7 +244,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassBookingMoved domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { IsActive: true } booking)
         {
             return;
@@ -261,8 +256,7 @@ internal sealed class TellPeopleAboutClasses(
         {
             var by = domainEvent.By == BookingParty.Teacher ? await NameAsync(booking.TeacherUserId, cancellationToken) : Staff;
             await ToLearnerSideAsync(booking, (r, page) => new ClassNotice(
-                $"Class moved: {title}",
-                $"{by} moved {r.WhoseMid} class, {title}, from {from} to {to}.",
+                _words.Of(NoticeTemplates.ClassMoved, ("class", title), ("by", by), ("whose", r.WhoseMid), ("from", from), ("to", to)),
                 "Your credit and place are kept. If the new time doesn't suit you, you can cancel it from the class page.",
                 null,
                 null,
@@ -276,8 +270,7 @@ internal sealed class TellPeopleAboutClasses(
             var learner = await NameAsync(booking.LearnerUserId, cancellationToken);
             var by = domainEvent.By == BookingParty.Staff ? Staff : learner;
             await ToAsync(booking.TeacherUserId, new ClassNotice(
-                $"Class moved: {title}",
-                $"{by} moved {title} with {learner} from {from} to {to}.",
+                _words.Of(NoticeTemplates.ClassMovedForTeacher, ("class", title), ("by", by), ("learner", learner), ("from", from), ("to", to)),
                 "The old time is free again.",
                 null,
                 null,
@@ -289,7 +282,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassSessionMoved domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         // A one-to-one session moves with its booking, which says so itself.
         if (domainEvent.Kind != ClassKind.Group)
         {
@@ -302,8 +295,7 @@ internal sealed class TellPeopleAboutClasses(
         foreach (var booking in held)
         {
             await ToLearnerSideAsync(booking, (r, page) => new ClassNotice(
-                $"Class moved: {title}",
-                $"{Staff} moved the {title} session {r.WhoIs} booked into from {from} to {to}.",
+                _words.Of(NoticeTemplates.SessionMoved, ("class", title), ("by", Staff), ("whoIs", r.WhoIs), ("from", from), ("to", to)),
                 "Your place is kept. If the new time doesn't suit you, you can cancel it from the class page.",
                 null,
                 null,
@@ -313,8 +305,7 @@ internal sealed class TellPeopleAboutClasses(
         }
 
         await ToAsync(domainEvent.TeacherUserId, new ClassNotice(
-            $"Session moved: {title}",
-            $"{Staff} moved your {title} session from {from} to {to}.",
+            _words.Of(NoticeTemplates.SessionMovedForTeacher, ("class", title), ("by", Staff), ("from", from), ("to", to)),
             held.Count == 1 ? "The learner booked in has been told." : $"The {held.Count} learners booked in have been told.",
             null,
             null,
@@ -325,7 +316,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassSessionCancelled domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         // Learners hear through their own cancelled bookings; a one-to-one teacher hears through the booking too.
         if (domainEvent.Kind != ClassKind.Group)
         {
@@ -334,8 +325,7 @@ internal sealed class TellPeopleAboutClasses(
 
         var title = await TitleAsync(domainEvent.OfferingId, cancellationToken);
         await ToAsync(domainEvent.TeacherUserId, new ClassNotice(
-            $"Session cancelled: {title}",
-            $"{Staff} cancelled your {title} session on {When(domainEvent.StartsAt)}.",
+            _words.Of(NoticeTemplates.SessionCancelled, ("class", title), ("by", Staff), ("when", When(domainEvent.StartsAt))),
             "Everyone booked in has been told, and their places have ended.",
             "The reason given:",
             domainEvent.Reason,
@@ -346,7 +336,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassMeetLinkSet domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         if (await sessions.FindAsync(domainEvent.SessionId, cancellationToken) is not { Status: ClassSessionStatus.Open, MeetLink: not null } session)
         {
             return;
@@ -357,10 +347,7 @@ internal sealed class TellPeopleAboutClasses(
         foreach (var booking in await HeldAsync(session.Id, cancellationToken))
         {
             await ToLearnerSideAsync(booking, (r, page) => new ClassNotice(
-                domainEvent.First ? $"Joining link ready: {title}" : $"Joining link changed: {title}",
-                domainEvent.First
-                    ? $"The joining link for {r.WhoseMid} class, {title}, on {when} is ready."
-                    : $"The joining link for {r.WhoseMid} class, {title}, on {when} has changed.",
+                _words.Of(domainEvent.First ? NoticeTemplates.LinkReady : NoticeTemplates.LinkChanged, ("class", title), ("whose", r.WhoseMid), ("when", when)),
                 "Join from the class page when it's time.",
                 null,
                 null,
@@ -372,8 +359,7 @@ internal sealed class TellPeopleAboutClasses(
         if (domainEvent.By != session.TeacherUserId)
         {
             await ToAsync(session.TeacherUserId, new ClassNotice(
-                $"Meet link {(domainEvent.First ? "added" : "changed")}: {title}",
-                $"{Staff} {(domainEvent.First ? "added" : "changed")} the Meet link for your {title} session on {when}.",
+                _words.Of(domainEvent.First ? NoticeTemplates.LinkReadyForTeacher : NoticeTemplates.LinkChangedForTeacher, ("class", title), ("by", Staff), ("when", when)),
                 "Use this link when you teach the session.",
                 null,
                 null,
@@ -385,7 +371,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassReminderDue domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         // A session moved or reminded again since is reminded for its new time instead.
         if (await sessions.FindAsync(domainEvent.SessionId, cancellationToken) is not { Status: ClassSessionStatus.Open } session
             || session.LastReminder != domainEvent.Stage
@@ -407,8 +393,7 @@ internal sealed class TellPeopleAboutClasses(
         foreach (var booking in held)
         {
             await ToLearnerSideAsync(booking, (r, page) => new ClassNotice(
-                $"Reminder: {title}, {Day(session.StartsAt)}",
-                $"{r.Whose} class, {title} with {teacher}, starts on {when}.",
+                _words.Of(NoticeTemplates.Reminder, ("class", title), ("day", Day(session.StartsAt)), ("Whose", r.Whose), ("teacher", teacher), ("when", when)),
                 missing
                     ? "The teacher hasn't added the joining link yet. It will be on the class page as soon as they do."
                     : "Join from the class page when it's time.",
@@ -422,8 +407,7 @@ internal sealed class TellPeopleAboutClasses(
         var booked = held.Count == 1 ? "1 learner is" : $"{held.Count} learners are";
         await ToAsync(session.TeacherUserId, missing
             ? new ClassNotice(
-                $"Add the Meet link: {title}, {Day(session.StartsAt)}",
-                $"{title} starts on {when} and has no Meet link yet. {booked} booked in and can't join until you add one.",
+                _words.Of(NoticeTemplates.ReminderNoLink, ("class", title), ("day", Day(session.StartsAt)), ("when", when), ("booked", booked)),
                 "Create a Google Meet and paste its link on the session page.",
                 null,
                 null,
@@ -431,8 +415,7 @@ internal sealed class TellPeopleAboutClasses(
                 ClassPageFor.TeacherSession,
                 session.Id)
             : new ClassNotice(
-                $"Reminder: {title}, {Day(session.StartsAt)}",
-                $"{title} starts on {when}. {booked} booked in.",
+                _words.Of(NoticeTemplates.ReminderForTeacher, ("class", title), ("day", Day(session.StartsAt)), ("when", when), ("booked", booked)),
                 "Join from the session page when it's time.",
                 null,
                 null,
@@ -443,7 +426,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassAttendanceMarked domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         if (await bookings.FindAsync(domainEvent.BookingId, cancellationToken) is not { Attendance: not null } booking)
         {
             return;
@@ -455,8 +438,7 @@ internal sealed class TellPeopleAboutClasses(
         await ToLearnerSideAsync(booking, (r, page) => domainEvent.Attendance switch
         {
             Attendance.Absent => new ClassNotice(
-                $"Marked absent: {title}",
-                $"{r.Whose} class, {title}, on {when} was marked as missed.",
+                _words.Of(NoticeTemplates.MarkedAbsent, ("class", title), ("Whose", r.Whose), ("when", when)),
                 $"Under the class rules the session credit is used. If the teacher didn't hold the class, report it from the class page by {reportUntil}.",
                 null,
                 null,
@@ -464,8 +446,7 @@ internal sealed class TellPeopleAboutClasses(
                 page,
                 booking.Id),
             Attendance.Excused => new ClassNotice(
-                $"Absence excused: {title}",
-                $"The teacher excused {r.WhoseMid} absence from {title} on {when}.",
+                _words.Of(NoticeTemplates.AbsenceExcused, ("class", title), ("whose", r.WhoseMid), ("when", when)),
                 domainEvent.CreditReturned ? "The session credit has been returned." : null,
                 null,
                 null,
@@ -473,8 +454,7 @@ internal sealed class TellPeopleAboutClasses(
                 page,
                 booking.Id),
             _ => new ClassNotice(
-                $"How was it? {title}",
-                $"{r.Whose} class, {title}, on {when} is marked as attended.",
+                _words.Of(NoticeTemplates.Attended, ("class", title), ("Whose", r.Whose), ("when", when)),
                 $"You can rate it until {When(booking.EndsAt + ClassBooking.FeedbackWindow)}. Ratings go to the teacher and Phronesis, and are never published. The teacher's notes, if any, are on the class page.",
                 null,
                 null,
@@ -486,7 +466,7 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassIncidentRaised domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         if (await incidents.FindAsync(domainEvent.IncidentId, cancellationToken) is not { } incident)
         {
             return;
@@ -496,12 +476,11 @@ internal sealed class TellPeopleAboutClasses(
         var teacher = await NameAsync(incident.TeacherUserId, cancellationToken);
         var raiser = await NameAsync(incident.RaisedByUserId, cancellationToken);
         var starts = (await sessions.FindAsync(incident.SessionId, cancellationToken))?.StartsAt;
-        var on = starts is { } at ? $" on {When(at)}" : string.Empty;
+        var when = starts is { } at ? When(at) : "an earlier date";
         var who = incident.RaisedBy == BookingParty.Teacher ? $"{raiser}, the teacher," : $"{raiser}, for the learner,";
         var notice = incident.Kind == ClassIncidentKind.TeacherNoShow
             ? new ClassNotice(
-                $"Missed class reported: {title}",
-                $"{who} reports that {teacher} didn't hold {title}{on}.",
+                _words.Of(NoticeTemplates.MissedClassReported, ("class", title), ("reporter", who), ("teacher", teacher), ("when", when)),
                 "Check who joined, then uphold the report (the learners' credits come back) or dismiss it.",
                 "They wrote:",
                 incident.Description,
@@ -509,8 +488,7 @@ internal sealed class TellPeopleAboutClasses(
                 ClassPageFor.StaffIncident,
                 incident.Id)
             : new ClassNotice(
-                $"Class concern raised: {title}",
-                $"{who} raised a concern about {title} with {teacher}{on}.",
+                _words.Of(NoticeTemplates.ConcernRaised, ("class", title), ("reporter", who), ("teacher", teacher), ("when", when)),
                 "Look into it and record what you find.",
                 "They wrote:",
                 incident.Description,
@@ -525,19 +503,17 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(ClassIncidentResolved domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         if (await incidents.FindAsync(domainEvent.IncidentId, cancellationToken) is not { ResolutionNote: { } note } incident)
         {
             return;
         }
 
         var title = await TitleAsync(incident.OfferingId, cancellationToken);
-        var what = incident.Kind == ClassIncidentKind.TeacherNoShow ? "missed class" : "concern";
-        var outcome = domainEvent.Upheld
-            ? incident.Kind == ClassIncidentKind.TeacherNoShow
-                ? "We upheld it: the class is recorded as not held, and any session credits used for it have been returned."
-                : "We looked into it and upheld it."
-            : "We looked into it and closed it without further action.";
+        var missed = incident.Kind == ClassIncidentKind.TeacherNoShow;
+        var outcome = !domainEvent.Upheld ? _words.Of(NoticeTemplates.ReportClosed, ("class", title), ("report", missed ? "missed class" : "concern"))
+            : missed ? _words.Of(NoticeTemplates.MissedClassUpheld, ("class", title))
+            : _words.Of(NoticeTemplates.ConcernUpheld, ("class", title));
         var (page, pageId) = incident.BookingId is { } booking ? (ClassPageFor.Learner, booking) : (ClassPageFor.TeacherSession, incident.SessionId);
         if (incident.BookingId is { } id && await bookings.FindAsync(id, cancellationToken) is { } b && b.LearnerUserId != incident.RaisedByUserId)
         {
@@ -545,8 +521,7 @@ internal sealed class TellPeopleAboutClasses(
         }
 
         await ToAsync(incident.RaisedByUserId, new ClassNotice(
-            $"Your {what} report: {title}",
-            $"Thank you for reporting the {what} about {title}. {outcome}",
+            outcome,
             null,
             "Our note:",
             note,
@@ -557,8 +532,7 @@ internal sealed class TellPeopleAboutClasses(
         if (domainEvent.Upheld && incident.Kind == ClassIncidentKind.TeacherNoShow)
         {
             await ToAsync(incident.TeacherUserId, new ClassNotice(
-                $"Missed class recorded: {title}",
-                $"A report that you didn't hold {title} was upheld after review. The class is recorded as not held and the learners' credits have been returned.",
+                _words.Of(NoticeTemplates.MissedClassRecorded, ("class", title)),
                 "If you think this is wrong, contact Phronesis support.",
                 "The reviewer's note:",
                 note,
@@ -570,10 +544,9 @@ internal sealed class TellPeopleAboutClasses(
 
     public async Task Handle(TeacherPayoutRecorded domainEvent, CancellationToken cancellationToken)
     {
-        _cause = domainEvent;
+        await BeginAsync(domainEvent, cancellationToken);
         await ToAsync(domainEvent.TeacherUserId, new ClassNotice(
-            $"Payout recorded: KES {domainEvent.Amount.ToString("#,##0.00", CultureInfo.InvariantCulture)}",
-            $"Phronesis finance has recorded a payment to you of KES {domainEvent.Amount.ToString("#,##0.00", CultureInfo.InvariantCulture)} for your classes.",
+            _words.Of(NoticeTemplates.PayoutRecorded, ("amount", "KES " + domainEvent.Amount.ToString("#,##0.00", CultureInfo.InvariantCulture))),
             "The classes it covers are marked as paid in your earnings, with the payment reference.",
             null,
             null,
@@ -583,6 +556,12 @@ internal sealed class TellPeopleAboutClasses(
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private async Task BeginAsync(IDomainEvent cause, CancellationToken cancellationToken)
+    {
+        _cause = cause;
+        _words = await platform.WordingsAsync(cancellationToken);
+    }
 
     private async Task<string> TitleAsync(Guid offeringId, CancellationToken cancellationToken) =>
         (await offerings.FindAsync(offeringId, cancellationToken))?.Title ?? "your class";
@@ -640,7 +619,7 @@ internal sealed class TellPeopleAboutClasses(
             _ => NotificationTopic.Classes,
         };
         return notifier.NotifyAsync(
-            new UserNotice(userId, topic, name, $"{UserNotice.KeyFor(cause, name)}:{notice.PageId:N}", notice.Subject, notice.Message, notice.Path),
+            new UserNotice(userId, topic, name, $"{UserNotice.KeyFor(cause, name)}:{notice.PageId:N}", notice.Text.Title, notice.Text.Message, notice.Path),
             ct => emails.SendAsync(to, notice, ct),
             cancellationToken);
     }

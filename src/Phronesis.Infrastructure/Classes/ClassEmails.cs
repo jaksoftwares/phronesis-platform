@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Classes;
+using Phronesis.Application.Notifications;
 using Phronesis.Infrastructure.Email.Templates;
 using Phronesis.Infrastructure.Identity;
 
@@ -13,11 +14,11 @@ internal sealed class RazorClassEmails(IEmailRenderer renderer, IEmailSender sen
     {
         ArgumentNullException.ThrowIfNull(to);
         ArgumentNullException.ThrowIfNull(notice);
-        await sender.SendAsync(await renderer.RenderAsync<ClassNoticeTemplate>(to, notice.Subject, new Dictionary<string, object?>
+        await sender.SendAsync(await renderer.RenderAsync<ClassNoticeTemplate>(to, notice.Text.Title, new Dictionary<string, object?>
         {
             [nameof(ClassNoticeTemplate.Name)] = to.DisplayName,
-            [nameof(ClassNoticeTemplate.Title)] = notice.Subject,
-            [nameof(ClassNoticeTemplate.Message)] = notice.Message,
+            [nameof(ClassNoticeTemplate.Title)] = notice.Text.Title,
+            [nameof(ClassNoticeTemplate.Message)] = notice.Text.Email,
             [nameof(ClassNoticeTemplate.After)] = notice.After,
             [nameof(ClassNoticeTemplate.NoteIntro)] = notice.NoteIntro,
             [nameof(ClassNoticeTemplate.Note)] = notice.Note,

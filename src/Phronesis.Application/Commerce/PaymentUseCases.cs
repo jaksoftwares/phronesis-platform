@@ -1,6 +1,7 @@
 using Phronesis.Application.Abstractions;
-using Phronesis.Application.Notifications;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Authorization;
+using Phronesis.Application.Notifications;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.Notifications;
@@ -36,23 +37,28 @@ public interface IFinanceContacts
 public static class CommerceText
 {
     public static string Kes(decimal amount) => "KES " + amount.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>"16 Dec 2026, 4:00 pm EAT".</summary>
+    public static string When(DateTimeOffset at) =>
+        at.ToOffset(TimeSpan.FromHours(3)).ToString("d MMM yyyy, h:mm tt", System.Globalization.CultureInfo.InvariantCulture)
+            .Replace("AM", "am", StringComparison.Ordinal).Replace("PM", "pm", StringComparison.Ordinal) + " EAT";
 }
 
 public interface ICommerceEmails
 {
-    Task SendPaymentToCheckAsync(EmailAddress to, string reference, decimal amount, string payerName, string code, Guid orderId, CancellationToken cancellationToken);
+    Task SendPaymentToCheckAsync(EmailAddress to, NoticeText text, Guid orderId, CancellationToken cancellationToken);
 
-    Task SendPaymentOverdueAsync(EmailAddress to, string reference, decimal amount, string code, DateTimeOffset checkBy, Guid orderId, CancellationToken cancellationToken);
+    Task SendPaymentOverdueAsync(EmailAddress to, NoticeText text, Guid orderId, CancellationToken cancellationToken);
 
-    /// <param name="balance">What is still owed after a part payment; null once paid in full.</param>
-    Task SendPaymentConfirmedAsync(EmailAddress to, string reference, decimal amount, decimal? balance, Guid orderId, CancellationToken cancellationToken);
+    /// <param name="paidInFull">False after a part payment.</param>
+    Task SendPaymentConfirmedAsync(EmailAddress to, NoticeText text, bool paidInFull, Guid orderId, CancellationToken cancellationToken);
 
-    Task SendPaymentRejectedAsync(EmailAddress to, string reference, string code, string reason, Guid orderId, CancellationToken cancellationToken);
+    Task SendPaymentRejectedAsync(EmailAddress to, NoticeText text, string reason, Guid orderId, CancellationToken cancellationToken);
 
     /// <summary>Store papers bought on an order are ready in the buyer's purchases (P7.14).</summary>
-    Task SendPapersReadyAsync(EmailAddress to, string reference, IReadOnlyList<string> products, bool boughtForThem, CancellationToken cancellationToken);
+    Task SendPapersReadyAsync(EmailAddress to, NoticeText text, IReadOnlyList<string> products, CancellationToken cancellationToken);
 
-    Task SendRefundAsync(EmailAddress to, string reference, decimal amount, string code, string reason, Guid orderId, CancellationToken cancellationToken);
+    Task SendRefundAsync(EmailAddress to, NoticeText text, string reason, Guid orderId, CancellationToken cancellationToken);
 
     /// <summary>A subscription notice to its holder or payer; the button opens <paramref name="path"/> in the web app.</summary>
     Task SendSubscriptionNoticeAsync(EmailAddress to, string subject, string message, string? note, string button, string path, CancellationToken cancellationToken);
@@ -202,7 +208,8 @@ internal sealed class OpenPaymentProofHandler(IPaymentSubmissionRepository payme
 
 /// <summary>After commit: every reported payment is emailed to the people who check payments (P7.4), never to the reporter.</summary>
 internal sealed class TellFinanceAboutPayment(
-    IPaymentSubmissionRepository payments, IOrderReader orders, IFinanceContacts finance, ICommerceEmails emails, INotifier notifier)
+    IPaymentSubmissionRepository payments, IOrderReader orders, IFinanceContacts finance, ICommerceEmails emails, INotifier notifier,
+    IPlatformConfiguration platform)
     : IDomainEventHandler<PaymentSubmitted>
 {
     public async Task Handle(PaymentSubmitted domainEvent, CancellationToken cancellationToken)
@@ -213,15 +220,16 @@ internal sealed class TellFinanceAboutPayment(
             return;
         }
 
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(
+            NoticeTemplates.PaymentSubmitted, ("reference", order.Order.Reference), ("amount", CommerceText.Kes(submission.Amount)), ("payer", order.Payer.Name),
+            ("code", submission.Code));
         foreach (var (userId, email) in await finance.PaymentCheckersAsync(cancellationToken))
         {
             if (userId != submission.SubmittedBy)
             {
                 await notifier.TellAsync(
-                    domainEvent, "payments.payment_submitted", userId, NotificationTopic.Payments,
-                    $"Payment to check: {order.Order.Reference}, {CommerceText.Kes(submission.Amount)}",
-                    $"{order.Payer.Name} reports paying {CommerceText.Kes(submission.Amount)} on M-PESA with code {submission.Code}.", $"/staff/orders/{order.Order.Id}",
-                    ct => emails.SendPaymentToCheckAsync(email, order.Order.Reference, submission.Amount, order.Payer.Name, submission.Code, order.Order.Id, ct),
+                    domainEvent, "payments.payment_submitted", userId, NotificationTopic.Payments, text.Title, text.Message, $"/staff/orders/{order.Order.Id}",
+                    ct => emails.SendPaymentToCheckAsync(email, text, order.Order.Id, ct),
                     cancellationToken);
             }
         }

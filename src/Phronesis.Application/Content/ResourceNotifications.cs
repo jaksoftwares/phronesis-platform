@@ -1,4 +1,5 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Identity;
 using Phronesis.Application.Notifications;
@@ -21,7 +22,8 @@ public interface IContentEmails
 /// hear about new resources through announcements and notifications (Phase 9); the library reads live data, so
 /// there is nothing else to bring up to date when a resource is published.
 /// </summary>
-internal sealed class TellAuthorAboutResource(IResourceRepository resources, IIdentityRepository identity, IAccessGrantsReader grants, IContentEmails emails, INotifier notifier)
+internal sealed class TellAuthorAboutResource(
+    IResourceRepository resources, IIdentityRepository identity, IAccessGrantsReader grants, IContentEmails emails, INotifier notifier, IPlatformConfiguration platform)
     : IDomainEventHandler<ResourceReviewDecided>, IDomainEventHandler<ResourcePublished>, IDomainEventHandler<ResourceCoAuthorAdded>
 {
     public async Task Handle(ResourceCoAuthorAdded domainEvent, CancellationToken cancellationToken)
@@ -33,10 +35,10 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
             return;
         }
 
-        var who = inviter?.DisplayName ?? "The lead author";
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(
+            NoticeTemplates.CoAuthorAdded, ("by", inviter?.DisplayName ?? "The lead author"), ("resource", resource.Title), ("reference", resource.Reference));
         await SendToAsync(
-            domainEvent, "content.co_author_added", domainEvent.UserId, resource, $"You're a co-author of {resource.Title}",
-            $"{who} added you as a co-author of “{resource.Title}” ({resource.Reference}). You can edit its draft and join the review conversation; the lead author sends it for review.",
+            domainEvent, "content.co_author_added", domainEvent.UserId, resource, text,
             null, cancellationToken);
     }
 
@@ -55,23 +57,17 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
             _ => CommentKind.Approved,
         };
         var note = resource.Comments.LastOrDefault(c => c.VersionNumber == domainEvent.Version && c.Kind == kind)?.Body;
-        var name = $"“{resource.Title}” ({resource.Reference})";
-        var (subject, message) = domainEvent.Outcome switch
+        var words = await platform.WordingsAsync(cancellationToken);
+        var text = domainEvent.Outcome switch
         {
-            VersionStatus.ChangesRequested => (
-                $"Changes requested: {resource.Title}",
-                $"Our reviewer has asked for some changes to {name} before it can be published. Make them, then send it for review again."),
-            VersionStatus.Rejected => (
-                $"Not approved: {resource.Title}",
-                domainEvent.Version > 1
-                    ? $"Version {domainEvent.Version} of {name} was not approved. The version already published stays live."
-                    : $"After review, {name} was not approved for publishing."),
-            _ => (
-                $"Approved: {resource.Title}",
-                $"{name} has passed review. It will be published, or is being published now."),
+            VersionStatus.ChangesRequested => words.Of(NoticeTemplates.ReviewChangesRequested, ("resource", resource.Title), ("reference", resource.Reference)),
+            VersionStatus.Rejected when domainEvent.Version > 1 => words.Of(
+                NoticeTemplates.ReviewRejectedUpdate, ("resource", resource.Title), ("reference", resource.Reference), ("version", Number(domainEvent.Version))),
+            VersionStatus.Rejected => words.Of(NoticeTemplates.ReviewRejected, ("resource", resource.Title), ("reference", resource.Reference)),
+            _ => words.Of(NoticeTemplates.ReviewApproved, ("resource", resource.Title), ("reference", resource.Reference)),
         };
 
-        await SendAsync(domainEvent, "content.review_" + domainEvent.Outcome.ToString().ToLowerInvariant(), resource, subject, message, note, cancellationToken);
+        await SendAsync(domainEvent, "content.review_" + domainEvent.Outcome.ToString().ToLowerInvariant(), resource, text, note, cancellationToken);
     }
 
     public async Task Handle(ResourcePublished domainEvent, CancellationToken cancellationToken)
@@ -83,23 +79,26 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
             return;
         }
 
-        var message = domainEvent.Version > 1
-            ? $"Version {domainEvent.Version} of “{resource.Title}” ({resource.Reference}) is now live in the Phronesis library, replacing the earlier version."
-            : $"“{resource.Title}” ({resource.Reference}) is now live in the Phronesis library. Thank you for your work.";
+        var words = await platform.WordingsAsync(cancellationToken);
+        var text = domainEvent.Version > 1
+            ? words.Of(NoticeTemplates.PublishedUpdate, ("resource", resource.Title), ("reference", resource.Reference), ("version", Number(domainEvent.Version)))
+            : words.Of(NoticeTemplates.Published, ("resource", resource.Title), ("reference", resource.Reference));
         // Whoever published it doesn't need telling.
-        await SendAsync(domainEvent, "content.published", resource, $"Published: {resource.Title}", message, null, cancellationToken, skip: domainEvent.PublishedBy);
+        await SendAsync(domainEvent, "content.published", resource, text, null, cancellationToken, skip: domainEvent.PublishedBy);
     }
 
+    private static string Number(int version) => version.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>Tells the lead author and every co-author.</summary>
-    private async Task SendAsync(IDomainEvent cause, string eventName, Resource resource, string subject, string message, string? note, CancellationToken cancellationToken, Guid? skip = null)
+    private async Task SendAsync(IDomainEvent cause, string eventName, Resource resource, NoticeText text, string? note, CancellationToken cancellationToken, Guid? skip = null)
     {
         foreach (var userId in resource.CoAuthors.Select(c => c.UserId).Prepend(resource.AuthorUserId).Where(u => u != skip))
         {
-            await SendToAsync(cause, eventName, userId, resource, subject, message, note, cancellationToken);
+            await SendToAsync(cause, eventName, userId, resource, text, note, cancellationToken);
         }
     }
 
-    private async Task SendToAsync(IDomainEvent cause, string eventName, Guid userId, Resource resource, string subject, string message, string? note, CancellationToken cancellationToken)
+    private async Task SendToAsync(IDomainEvent cause, string eventName, Guid userId, Resource resource, NoticeText text, string? note, CancellationToken cancellationToken)
     {
         var author = await identity.FindUserAsync(userId, cancellationToken);
         if (author is null)
@@ -109,9 +108,9 @@ internal sealed class TellAuthorAboutResource(IResourceRepository resources, IId
 
         var forStaff = (await grants.ForUserAsync(author.Id, includeStaffRoles: true, cancellationToken)).Permissions.Contains(Permissions.Content.Manage);
         await notifier.TellAsync(
-            cause, eventName, author.Id, NotificationTopic.Content, subject, message,
+            cause, eventName, author.Id, NotificationTopic.Content, text.Title, text.Message,
             forStaff ? $"/staff/content/{resource.Id}" : $"/teach/resources/{resource.Id}",
-            ct => emails.SendResourceUpdateAsync(new EmailAddress(author.Email, author.DisplayName), subject, message, note, resource.Id, forStaff, ct),
+            ct => emails.SendResourceUpdateAsync(new EmailAddress(author.Email, author.DisplayName), text.Title, text.Email, note, resource.Id, forStaff, ct),
             cancellationToken);
     }
 }

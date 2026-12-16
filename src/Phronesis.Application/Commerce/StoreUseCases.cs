@@ -1,5 +1,6 @@
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Academic;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Content;
 using Phronesis.Application.Identity;
 using Phronesis.Domain.Commerce;
@@ -480,20 +481,20 @@ internal sealed class ChangeStoreProductHandler(IStoreProductRepository products
 
 /// <summary>
 /// The public catalogue (P7.12): listed products matching the search, recommended (featured first, then newest),
-/// newest, or popular (most preview viewers in the last 30 days). Anyone may browse once the store is released.
+/// newest, or popular (most preview viewers lately; staff set how many days count). Anyone may browse once the store is released.
 /// </summary>
 public sealed record BrowseStore(StoreQuery Query, StoreSort Sort = StoreSort.Recommended, bool FeaturedOnly = false, int Page = 1, int Size = PageRequest.DefaultSize)
     : IQuery<PagedResult<StoreListing>>;
 
-internal sealed class BrowseStoreHandler(IStoreProductRepository products, StoreCatalogue catalogue, IClock clock) : IQueryHandler<BrowseStore, PagedResult<StoreListing>>
+internal sealed class BrowseStoreHandler(IStoreProductRepository products, StoreCatalogue catalogue, IPlatformConfiguration platform, IClock clock)
+    : IQueryHandler<BrowseStore, PagedResult<StoreListing>>
 {
-    public static readonly TimeSpan PopularOver = TimeSpan.FromDays(30);
-
     public async Task<Result<PagedResult<StoreListing>>> Handle(BrowseStore query, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
+        var popularSince = now.AddDays(-await platform.SettingAsync(SystemSettings.PopularDays, cancellationToken));
         var page = await products.CatalogueAsync(
-            query.Query.Normalised(), query.Sort, query.FeaturedOnly, now - PopularOver, new PageRequest(query.Page, query.Size), cancellationToken);
+            query.Query.Normalised(), query.Sort, query.FeaturedOnly, popularSince, new PageRequest(query.Page, query.Size), cancellationToken);
         var items = new List<StoreListing>();
         foreach (var p in page.Items)
         {

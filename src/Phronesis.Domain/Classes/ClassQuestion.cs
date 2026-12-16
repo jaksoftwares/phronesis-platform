@@ -28,9 +28,6 @@ public sealed class ClassQuestion : AggregateRoot
     public const int MaxBodyLength = 2000;
     public const int MaxHideReasonLength = 500;
 
-    /// <summary>Unanswered questions one person may have open in a class at once.</summary>
-    public const int MaxOpenPerPerson = 5;
-
     private readonly List<ClassAnswer> _answers = [];
 
     private ClassQuestion()
@@ -229,8 +226,8 @@ public static class ClassQaErrors
 
     public static readonly Error NoSuchAnswer = Error.NotFound("classes.answer_not_found", "There is no such answer to this question.");
 
-    public static readonly Error TooManyOpen = Error.Conflict(
-        "classes.too_many_questions", $"You have {ClassQuestion.MaxOpenPerPerson} questions waiting for an answer in this class. Wait for the teacher to answer before asking more.");
+    public static Error TooManyOpen(int limit) => Error.Conflict(
+        "classes.too_many_questions", $"You have {limit} {(limit == 1 ? "question" : "questions")} waiting for an answer in this class. Wait for the teacher to answer before asking more.");
 }
 
 /// <summary>A learner or guardian asked in a class; the teacher is told.</summary>

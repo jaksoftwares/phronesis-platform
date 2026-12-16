@@ -1,5 +1,6 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Notifications;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.Notifications;
@@ -114,7 +115,8 @@ internal sealed class ChangeTeacherStandingHandler(
 }
 
 /// <summary>After commit: tells the teacher about a change to their standing.</summary>
-internal sealed class TellTeacherAboutStanding(ITeacherReviewDirectory directory, ITeacherEmails emails, INotifier notifier)
+internal sealed class TellTeacherAboutStanding(
+    ITeacherReviewDirectory directory, ITeacherEmails emails, INotifier notifier, IPlatformConfiguration platform)
     : IDomainEventHandler<TeacherStandingChanged>
 {
     public async Task Handle(TeacherStandingChanged domainEvent, CancellationToken cancellationToken)
@@ -125,25 +127,17 @@ internal sealed class TellTeacherAboutStanding(ITeacherReviewDirectory directory
         }
 
         var lifted = domainEvent.From == TeacherStatus.Suspended && domainEvent.To != TeacherStatus.Revoked;
-        var (subject, message) = (lifted ? TeacherStatus.Verified : domainEvent.To) switch
+        var text = (await platform.WordingsAsync(cancellationToken)).Of((lifted ? TeacherStatus.Verified : domainEvent.To) switch
         {
-            TeacherStatus.Suspended => (
-                "Your teaching on Phronesis is suspended",
-                "Your teaching account on Phronesis Homeschool has been suspended. You can still sign in, but you can't teach or change your teacher details until the suspension is lifted."),
-            TeacherStatus.Revoked => (
-                "Your approval to teach on Phronesis has been revoked",
-                "Your approval to teach on Phronesis Homeschool has been revoked. You can still sign in to your account, but you can no longer teach on Phronesis."),
-            TeacherStatus.Active => (
-                "You're ready to teach on Phronesis",
-                "Your onboarding is complete and you can now teach on Phronesis Homeschool."),
-            _ => (
-                "Your suspension has been lifted",
-                "The suspension on your teaching account has been lifted. You can carry on where you left off."),
-        };
+            TeacherStatus.Suspended => NoticeTemplates.StandingSuspended,
+            TeacherStatus.Revoked => NoticeTemplates.StandingRevoked,
+            TeacherStatus.Active => NoticeTemplates.StandingActive,
+            _ => NoticeTemplates.StandingReinstated,
+        });
         await notifier.TellAsync(
-            domainEvent, lifted ? "teaching.standing_reinstated" : "teaching.standing_" + domainEvent.To.ToString().ToLowerInvariant(), domainEvent.TeacherUserId, NotificationTopic.Teaching, subject,
-            string.IsNullOrWhiteSpace(domainEvent.Reason) ? message : $"{message} {domainEvent.Reason}", "/teach",
-            ct => emails.SendApplicationUpdateAsync(new EmailRecipient(person.Email, person.Name), subject, message, domainEvent.Reason, null, null, ct),
+            domainEvent, lifted ? "teaching.standing_reinstated" : "teaching.standing_" + domainEvent.To.ToString().ToLowerInvariant(), domainEvent.TeacherUserId, NotificationTopic.Teaching, text.Title,
+            string.IsNullOrWhiteSpace(domainEvent.Reason) ? text.Message : $"{text.Message} {domainEvent.Reason}", "/teach",
+            ct => emails.SendApplicationUpdateAsync(new EmailRecipient(person.Email, person.Name), text.Title, text.Email, domainEvent.Reason, null, null, ct),
             cancellationToken);
     }
 }

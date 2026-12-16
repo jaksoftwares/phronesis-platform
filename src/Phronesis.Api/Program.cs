@@ -65,12 +65,13 @@ if (!app.Environment.IsDevelopment())
 app.UseCors(EdgeSecurity.CorsPolicy);
 app.UseFeatureGate();
 app.UseAuthentication();
+app.UseMaintenanceGate();
 app.UseRateLimiter();
 app.UseAuthorization();
 
 // Liveness: the process is up (no dependencies). Readiness: PostgreSQL, storage and jobs are usable.
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting();
-app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains(HealthTags.Ready) }).AllowAnonymous().DisableRateLimiting();
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting().StaysOpenDuringMaintenance();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = c => c.Tags.Contains(HealthTags.Ready) }).AllowAnonymous().DisableRateLimiting().StaysOpenDuringMaintenance();
 
 app.MapJobsDashboard().RequirePermission(Permissions.Admin.Jobs);
 app.MapPhronesisOpenApi();

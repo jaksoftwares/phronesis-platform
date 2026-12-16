@@ -1,4 +1,5 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Content;
 using Phronesis.Application.Identity;
 using Phronesis.Application.Notifications;
@@ -304,7 +305,8 @@ internal sealed class ListStoreSalesHandler(IOrderReader reader, IPaymentProvide
 /// view or download is the new edition.
 /// </summary>
 internal sealed class TellBuyersPaperRevised(
-    IEntitlementRepository entitlements, IStorePapers papers, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier, IClock clock)
+    IEntitlementRepository entitlements, IStorePapers papers, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier, IClock clock,
+    IPlatformConfiguration platform)
     : IDomainEventHandler<ResourcePublished>
 {
     public async Task Handle(ResourcePublished domainEvent, CancellationToken cancellationToken)
@@ -320,16 +322,16 @@ internal sealed class TellBuyersPaperRevised(
             return;
         }
 
-        var title = StorePurchases.LiveFile(paper)?.Title ?? paper.Title;
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(
+            NoticeTemplates.PaperRevised, ("paper", StorePurchases.LiveFile(paper)?.Title ?? paper.Title), ("reference", paper.Reference));
         foreach (var userId in holders)
         {
             if (await identity.FindUserAsync(userId, cancellationToken) is { } person)
             {
-                const string subject = "A paper you bought has been updated";
-                var message = $"{title} ({paper.Reference}) has a new edition. The next time you open or download it from your purchases, you get the updated paper.";
                 await notifier.TellAsync(
-                    domainEvent, "store.paper_revised", person.Id, NotificationTopic.Store, subject, message, "/account/purchases",
-                    ct => emails.SendSubscriptionNoticeAsync(new EmailAddress(person.Email, person.DisplayName), subject, message, null, "Open my purchases", "/account/purchases", ct),
+                    domainEvent, "store.paper_revised", person.Id, NotificationTopic.Store, text.Title, text.Message, "/account/purchases",
+                    ct => emails.SendSubscriptionNoticeAsync(
+                        new EmailAddress(person.Email, person.DisplayName), text.Title, text.Email, null, "Open my purchases", "/account/purchases", ct),
                     cancellationToken);
             }
         }

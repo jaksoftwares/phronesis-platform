@@ -17,7 +17,7 @@ internal sealed class PasswordEndpoints : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
-        var password = api.MapGroup("/auth/password").WithTags("Authentication");
+        var password = api.MapGroup("/auth/password").WithTags("Authentication").StaysOpenDuringMaintenance();
 
         password.MapPost("/forgot", async (ForgotPasswordRequest body, ICommandHandler<RequestPasswordReset, Unit> handler, CancellationToken ct) =>
             {

@@ -1,6 +1,7 @@
 using Phronesis.Application.Abstractions;
-using Phronesis.Application.Notifications;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Identity;
+using Phronesis.Application.Notifications;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.Notifications;
@@ -121,7 +122,8 @@ internal sealed class ListOrderRefundsHandler(IOrderRepository orders, IRefundRe
 }
 
 /// <summary>After commit: tells the payer about the refund, with the M-PESA code to look for.</summary>
-internal sealed class TellPayerAboutRefund(IRefundRepository refunds, IOrderRepository orders, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier)
+internal sealed class TellPayerAboutRefund(
+    IRefundRepository refunds, IOrderRepository orders, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier, IPlatformConfiguration platform)
     : IDomainEventHandler<RefundRecorded>
 {
     public async Task Handle(RefundRecorded domainEvent, CancellationToken cancellationToken)
@@ -133,10 +135,11 @@ internal sealed class TellPayerAboutRefund(IRefundRepository refunds, IOrderRepo
             return;
         }
 
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(
+            NoticeTemplates.RefundSent, ("reference", order.Reference), ("amount", CommerceText.Kes(refund.Amount)), ("code", refund.Code));
         await notifier.TellAsync(
-            domainEvent, "payments.refund_recorded", payer.Id, NotificationTopic.Payments, $"Refund for {order.Reference}",
-            $"We refunded {CommerceText.Kes(refund.Amount)} on M-PESA. The M-PESA code is {refund.Code}.", $"/account/orders/{order.Id}",
-            ct => emails.SendRefundAsync(new EmailAddress(payer.Email, payer.DisplayName), order.Reference, refund.Amount, refund.Code, refund.Reason, order.Id, ct),
+            domainEvent, "payments.refund_recorded", payer.Id, NotificationTopic.Payments, text.Title, text.Message, $"/account/orders/{order.Id}",
+            ct => emails.SendRefundAsync(new EmailAddress(payer.Email, payer.DisplayName), text, refund.Reason, order.Id, ct),
             cancellationToken);
     }
 }

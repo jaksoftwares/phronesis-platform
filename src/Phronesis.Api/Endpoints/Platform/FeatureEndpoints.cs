@@ -19,6 +19,7 @@ internal sealed class FeatureEndpoints : IEndpointModule
                 return (await handler.Handle(new GetEnabledFeatures(), ct)).ToOk();
             })
             .AllowAnonymous()
+            .StaysOpenDuringMaintenance()
             .WithTags("Platform")
             .WithName("GetEnabledFeatures")
             .WithSummary("Keys of the modules that are released")

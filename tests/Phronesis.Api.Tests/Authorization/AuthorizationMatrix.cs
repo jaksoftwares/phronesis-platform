@@ -96,6 +96,21 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/admin/feature-flags/", "/api/v1/admin/feature-flags", [Roles.SuperAdmin]),
         Staff("PUT", "/api/v1/admin/feature-flags/{key}", "/api/v1/admin/feature-flags/support", [Roles.SuperAdmin], body: new { enabled = true }),
 
+        // Admin: settings, organisation, maintenance and wording (P10.1). Bodies are invalid, so nothing changes.
+        Public("GET", "/api/v1/organisation"),
+        Public("GET", "/api/v1/maintenance"),
+        Staff("GET", "/api/v1/admin/settings/", "/api/v1/admin/settings", StaffManage),
+        Staff("PUT", "/api/v1/admin/settings/{key}", "/api/v1/admin/settings/payments.invoice_days", StaffManage, body: new { value = 0 }),
+        Staff("DELETE", "/api/v1/admin/settings/{key}", "/api/v1/admin/settings/unknown", StaffManage),
+        Staff("GET", "/api/v1/admin/organisation/", "/api/v1/admin/organisation", StaffManage),
+        Staff("PUT", "/api/v1/admin/organisation/", "/api/v1/admin/organisation", StaffManage, body: new { name = "" }),
+        Staff("GET", "/api/v1/admin/maintenance/", "/api/v1/admin/maintenance", [Roles.SuperAdmin]),
+        Staff("PUT", "/api/v1/admin/maintenance/", "/api/v1/admin/maintenance", [Roles.SuperAdmin], body: new { active = true, message = "" }),
+        Staff("GET", "/api/v1/admin/notification-templates/", "/api/v1/admin/notification-templates", StaffManage),
+        Staff("PUT", "/api/v1/admin/notification-templates/{code}", "/api/v1/admin/notification-templates/support.reply", StaffManage, body: new { title = "", message = "" }),
+        Staff("DELETE", "/api/v1/admin/notification-templates/{code}", "/api/v1/admin/notification-templates/unknown", StaffManage),
+        Staff("POST", "/api/v1/admin/notification-templates/{code}/preview", "/api/v1/admin/notification-templates/support.reply/preview", StaffManage, body: new { title = "", message = "" }),
+
         // Authentication
         // An empty form (400): reaching validation proves the endpoint is open. Wrong passwords answer 401 by design.
         Public("POST", "/api/v1/auth/sign-in", body: new { email = "", password = "" }),

@@ -21,7 +21,7 @@ internal sealed class MfaEndpoints : IEndpointModule
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
         // ----- the second step of signing in (no session yet; the challenge token is the credential) -----
-        var signIn = api.MapGroup("/auth/mfa").WithTags("Authentication").AllowAnonymous().RequireRateLimiting(RateLimits.Auth);
+        var signIn = api.MapGroup("/auth/mfa").WithTags("Authentication").StaysOpenDuringMaintenance().AllowAnonymous().RequireRateLimiting(RateLimits.Auth);
 
         signIn.MapPost("/verify", async (MfaVerifyRequest body, HttpResponse response, ICommandHandler<VerifyMfaChallenge, AuthOutcome> handler, CancellationToken ct) =>
                 AuthEndpoints.Respond(await handler.Handle(new VerifyMfaChallenge(body.ChallengeToken, body.Code), ct), response, clearCookieOnRefusal: false))

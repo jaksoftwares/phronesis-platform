@@ -44,9 +44,10 @@ public sealed partial class CatalogueTests
     }
 
     [Fact]
-    public void Module_releases_and_the_jobs_dashboard_stay_with_super_admin_only() =>
+    public void Module_releases_maintenance_mode_and_the_jobs_dashboard_stay_with_super_admin_only() =>
         Roles.All.Where(r => r != Roles.SuperAdmin)
-            .ShouldAllBe(r => !r.Permissions.Contains(Permissions.Admin.FeatureFlags) && !r.Permissions.Contains(Permissions.Admin.Jobs));
+            .ShouldAllBe(r => !r.Permissions.Contains(Permissions.Admin.FeatureFlags) && !r.Permissions.Contains(Permissions.Admin.Maintenance)
+                && !r.Permissions.Contains(Permissions.Admin.Jobs));
 
     [Fact]
     public void Staff_roles_require_mfa_and_member_roles_do_not()

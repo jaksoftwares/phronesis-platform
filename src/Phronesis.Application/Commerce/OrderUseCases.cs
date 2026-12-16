@@ -1,7 +1,9 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.People;
 using Phronesis.Application.Staff;
+using Phronesis.Domain.Admin;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
 
@@ -43,18 +45,19 @@ public interface IOrderReader
         string? search, OrderStatus? status, DateTimeOffset at, PageRequest page, CancellationToken cancellationToken, bool storeOnly = false);
 }
 
-/// <summary>How invoices are paid (O-09): the business's M-PESA Paybill, and how long an invoice stays open.</summary>
+/// <summary>
+/// How invoices are paid (O-09): the business's M-PESA Paybill. Set on the server, never in the Staff Console: whoever
+/// could change it could send the platform's income elsewhere.
+/// </summary>
 public interface IPaybillSettings
 {
     /// <summary>The Paybill number, or null while it isn't set up (nothing can be sold then).</summary>
     string? PaybillNumber { get; }
-
-    TimeSpan InvoiceValidity { get; }
 }
 
 /// <summary>What an invoice PDF shows.</summary>
 /// <summary>What an invoice or receipt PDF shows. A receipt lists the confirmed payments.</summary>
-public sealed record InvoiceDocument(OrderView Order, string PayerEmail, DateTimeOffset At, bool Receipt = false, IReadOnlyList<PaymentSubmissionView>? Payments = null);
+public sealed record InvoiceDocument(OrganisationDetails From, OrderView Order, string PayerEmail, DateTimeOffset At, bool Receipt = false, IReadOnlyList<PaymentSubmissionView>? Payments = null);
 
 public interface IInvoicePdf
 {
@@ -113,7 +116,7 @@ public sealed record PlaceOrder(Guid PlanId, Guid? ForLearnerId) : ICommand<Orde
 
 internal sealed class PlaceOrderHandler(
     IOrderRepository orders, IOrderReader reader, IPlanRepository plans, IGuardianLinkRepository links, IRoleAssignmentRepository roles,
-    People.ITeacherRepository teachers, IPaybillSettings paybill, IPaymentProvider provider, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    People.ITeacherRepository teachers, IPlatformConfiguration platform, IPaymentProvider provider, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<PlaceOrder, OrderView>
 {
     public async Task<Result<OrderView>> Handle(PlaceOrder command, CancellationToken cancellationToken)
@@ -161,7 +164,7 @@ internal sealed class PlaceOrderHandler(
             return OrderView.Of((await reader.FindAsync(open.Id, cancellationToken))!, now, provider);
         }
 
-        var placed = Order.ForPlan(plan, me, forUser, await orders.NextInvoiceNumberAsync(cancellationToken), now, paybill.InvoiceValidity);
+        var placed = Order.ForPlan(plan, me, forUser, await orders.NextInvoiceNumberAsync(cancellationToken), now, await platform.InvoiceValidityAsync(cancellationToken));
         if (placed.IsFailure)
         {
             return placed.Error;
@@ -256,7 +259,8 @@ internal sealed class GetMyOrderHandler(IOrderReader reader, IPaymentProvider pr
 /// <summary>An invoice as a PDF: the payer's own, the recipient's, or any for staff with orders.view.</summary>
 public sealed record GetInvoicePdf(Guid Id) : IQuery<InvoicePdf>;
 
-internal sealed class GetInvoicePdfHandler(IOrderReader reader, IPaymentProvider provider, IInvoicePdf pdf, ICurrentUser user, IClock clock)
+internal sealed class GetInvoicePdfHandler(
+    IOrderReader reader, IPaymentProvider provider, IInvoicePdf pdf, IPlatformConfiguration platform, ICurrentUser user, IClock clock)
     : IQueryHandler<GetInvoicePdf, InvoicePdf>
 {
     public async Task<Result<InvoicePdf>> Handle(GetInvoicePdf query, CancellationToken cancellationToken)
@@ -270,7 +274,8 @@ internal sealed class GetInvoicePdfHandler(IOrderReader reader, IPaymentProvider
 
         var now = clock.UtcNow;
         var view = OrderView.Of(o, now, provider);
-        return new InvoicePdf(pdf.Render(new InvoiceDocument(view, o.Payer.Email, now)), $"Phronesis invoice {view.Reference}.pdf");
+        var from = (await platform.CurrentAsync(cancellationToken)).Organisation;
+        return new InvoicePdf(pdf.Render(new InvoiceDocument(from, view, o.Payer.Email, now)), $"Phronesis invoice {view.Reference}.pdf");
     }
 }
 

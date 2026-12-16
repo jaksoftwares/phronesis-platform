@@ -22,6 +22,12 @@ public static class Permissions
 
         [Description("Release or withdraw platform modules.")]
         public const string FeatureFlags = "admin.feature_flags";
+
+        [Description("Change system settings, within their limits, and the organisation profile printed on emails, invoices and receipts.")]
+        public const string Settings = "admin.settings";
+
+        [Description("Close the platform for maintenance and open it again, and keep using it while it is closed to everyone else.")]
+        public const string Maintenance = "admin.maintenance";
     }
 
     public static class Learner
@@ -169,6 +175,12 @@ public static class Permissions
     {
         [Description("Edit the curriculum: levels, grades, subjects, strands, sub-strands and learning outcomes; import and export it. Every change is audited.")]
         public const string Manage = "curriculum.manage";
+    }
+
+    public static class Notifications
+    {
+        [Description("Change the wording of the notices and emails the platform sends, and go back to the built-in wording.")]
+        public const string Templates = "notifications.templates";
     }
 
     public static class Announcements

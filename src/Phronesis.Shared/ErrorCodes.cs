@@ -18,4 +18,7 @@ public static class ErrorCodes
     public const string Forbidden = "auth.forbidden";
 
     public const string Unexpected = "server.unexpected";
+
+    /// <summary>503 while staff have closed the platform for maintenance.</summary>
+    public const string Maintenance = "platform.maintenance";
 }

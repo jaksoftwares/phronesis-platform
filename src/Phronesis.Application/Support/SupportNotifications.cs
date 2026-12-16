@@ -1,4 +1,5 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Notifications;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.Notifications;
@@ -17,7 +18,8 @@ public interface ISupportEmails
 /// After commit (P9.3): tells requesters when their request is received, answered and resolved, and tells the help
 /// desk about new requests, replies, assignments and escalations. Internal notes are never sent to requesters.
 /// </summary>
-internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISupportDirectory directory, ISupportEmails emails, INotifier notifier)
+internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISupportDirectory directory, ISupportEmails emails, INotifier notifier,
+    IPlatformConfiguration platform)
     : IDomainEventHandler<TicketRaised>, IDomainEventHandler<TicketReplied>, IDomainEventHandler<TicketAssigned>,
       IDomainEventHandler<TicketEscalated>, IDomainEventHandler<TicketResolved>
 {
@@ -28,17 +30,19 @@ internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISu
             return;
         }
 
+        var words = await platform.WordingsAsync(cancellationToken);
         await TellAsync(
-            domainEvent, "support.ticket_received", requester, $"We've received your request {t.Reference}",
-            $"Thank you. Your request \"{t.Subject}\" is with our help desk. We'll reply here and by email.", null, "See your request",
+            domainEvent, "support.ticket_received", requester, words.Of(NoticeTemplates.TicketReceived, ("reference", t.Reference), ("subject", t.Subject)), null, "See your request",
             SupportErrors.RequesterPath(t.Id), cancellationToken);
         foreach (var agent in await SupportTeam.FirstLineAsync(directory, cancellationToken))
         {
             if (agent.Id != t.RequesterUserId)
             {
                 await TellAsync(
-                    domainEvent, "support.ticket_raised", agent, $"New support request {t.Reference}: {t.Subject}",
-                    $"{requester.Name} asked for help ({t.Category}, {t.Priority.ToString().ToLowerInvariant()} priority).",
+                    domainEvent, "support.ticket_raised", agent,
+                    words.Of(
+                        NoticeTemplates.TicketRaised, ("reference", t.Reference), ("subject", t.Subject), ("person", requester.Name),
+                        ("category", t.Category.ToString()), ("priority", t.Priority.ToString().ToLowerInvariant())),
                     t.Messages.Count > 0 ? t.Messages[0].Body : null, "Open the request", SupportErrors.StaffPath(t.Id), cancellationToken);
             }
         }
@@ -52,13 +56,14 @@ internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISu
             return;
         }
 
+        var words = await platform.WordingsAsync(cancellationToken);
         if (domainEvent.ByStaff)
         {
             if (Requester(t, people) is { } requester)
             {
                 await TellAsync(
-                    domainEvent, "support.reply", requester, $"Reply on your request {t.Reference}",
-                    $"Our help desk has replied about \"{t.Subject}\".", message.Body, "Reply or see your request",
+                    domainEvent, "support.reply", requester,
+                    words.Of(NoticeTemplates.TicketReply, ("reference", t.Reference), ("subject", t.Subject)), message.Body, "Reply or see your request",
                     SupportErrors.RequesterPath(t.Id), cancellationToken);
             }
 
@@ -69,8 +74,8 @@ internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISu
         foreach (var person in await HandlersAsync(t, cancellationToken))
         {
             await TellAsync(
-                domainEvent, "support.requester_reply", person, $"{t.Reference}: {name} replied",
-                $"{name} replied on \"{t.Subject}\".", message.Body, "Open the request", SupportErrors.StaffPath(t.Id), cancellationToken);
+                domainEvent, "support.requester_reply", person,
+                words.Of(NoticeTemplates.TicketRequesterReply, ("reference", t.Reference), ("person", name), ("subject", t.Subject)), message.Body, "Open the request", SupportErrors.StaffPath(t.Id), cancellationToken);
         }
     }
 
@@ -84,8 +89,10 @@ internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISu
         }
 
         await TellAsync(
-            domainEvent, "support.assigned", assignee, $"{t.Reference} assigned to you",
-            $"\"{t.Subject}\" is yours. Reply by {Nairobi(t.FirstRespondedAt is null ? t.FirstResponseDue : t.ResolveDue)}.", null, "Open the request",
+            domainEvent, "support.assigned", assignee,
+            (await platform.WordingsAsync(cancellationToken)).Of(
+                NoticeTemplates.TicketAssigned, ("reference", t.Reference), ("subject", t.Subject),
+                ("due", Nairobi(t.FirstRespondedAt is null ? t.FirstResponseDue : t.ResolveDue))), null, "Open the request",
             SupportErrors.StaffPath(t.Id), cancellationToken);
     }
 
@@ -102,12 +109,12 @@ internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISu
             recipients.Add(assignee);
         }
 
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(
+            domainEvent.Automatic ? NoticeTemplates.TicketEscalatedLate : NoticeTemplates.TicketEscalated, ("reference", t.Reference), ("subject", t.Subject));
         foreach (var person in recipients)
         {
             await TellAsync(
-                domainEvent, "support.escalated", person, $"Escalated: {t.Reference} {t.Subject}",
-                domainEvent.Automatic ? "Nobody has replied to this request within its target time." : "A member of the help desk escalated this request.",
-                t.EscalationReason, "Open the request", SupportErrors.StaffPath(t.Id), cancellationToken);
+                domainEvent, "support.escalated", person, text, t.EscalationReason, "Open the request", SupportErrors.StaffPath(t.Id), cancellationToken);
         }
     }
 
@@ -120,9 +127,10 @@ internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISu
         }
 
         await TellAsync(
-            domainEvent, "support.resolved", requester, $"Your request {t.Reference} is resolved",
-            $"Our help desk has resolved \"{t.Subject}\". If you still need help, reply within {SupportTicket.ReopenWindow.Days} days to reopen it. "
-            + "You can also rate the help you got.",
+            domainEvent, "support.resolved", requester,
+            (await platform.WordingsAsync(cancellationToken)).Of(
+                NoticeTemplates.TicketResolved, ("reference", t.Reference), ("subject", t.Subject),
+                ("days", SupportTicket.ReopenWindow.Days.ToString(System.Globalization.CultureInfo.InvariantCulture))),
             null, "See your request", SupportErrors.RequesterPath(t.Id), cancellationToken);
     }
 
@@ -142,9 +150,9 @@ internal sealed class SupportNotifications(ISupportTicketRepository tickets, ISu
             .Replace("AM", "am", StringComparison.Ordinal).Replace("PM", "pm", StringComparison.Ordinal) + " EAT";
 
     private Task TellAsync(
-        IDomainEvent cause, string eventName, SupportPerson to, string title, string message, string? quote, string button, string path,
+        IDomainEvent cause, string eventName, SupportPerson to, NoticeText text, string? quote, string button, string path,
         CancellationToken cancellationToken) =>
         notifier.TellAsync(
-            cause, eventName, to.Id, NotificationTopic.Support, title, message, path,
-            ct => emails.SendAsync(new EmailAddress(to.Email, to.Name), title, message, quote, button, path, ct), cancellationToken);
+            cause, eventName, to.Id, NotificationTopic.Support, text.Title, text.Message, path,
+            ct => emails.SendAsync(new EmailAddress(to.Email, to.Name), text.Title, text.Email, quote, button, path, ct), cancellationToken);
 }

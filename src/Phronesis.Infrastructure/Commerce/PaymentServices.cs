@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Commerce;
+using Phronesis.Application.Notifications;
 using Phronesis.Domain.Access;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Identity;
@@ -169,8 +170,6 @@ internal sealed class EfFinanceContacts(PhronesisDbContext db) : IFinanceContact
 /// <summary>Commerce emails from the Razor templates; the button opens the order in the Staff Console.</summary>
 internal sealed class RazorCommerceEmails(IEmailRenderer renderer, IEmailSender sender, IOptions<WebOptions> web) : ICommerceEmails
 {
-    private static string Kes(decimal amount) => "KES " + amount.ToString("#,##0", CultureInfo.InvariantCulture);
-
     private string StaffOrder(Guid orderId) => $"{web.Value.BaseUrl}/staff/orders/{orderId}";
 
     private string MyOrder(Guid orderId) => $"{web.Value.BaseUrl}/account/orders/{orderId}";
@@ -189,64 +188,44 @@ internal sealed class RazorCommerceEmails(IEmailRenderer renderer, IEmailSender 
             [nameof(CommerceNoticeTemplate.Link)] = link,
         }), cancellationToken);
 
-    public Task SendPaymentOverdueAsync(EmailAddress to, string reference, decimal amount, string code, DateTimeOffset checkBy, Guid orderId, CancellationToken cancellationToken) =>
+    public Task SendPaymentOverdueAsync(EmailAddress to, NoticeText text, Guid orderId, CancellationToken cancellationToken) =>
         NoticeAsync(
-            to, $"Overdue: payment to check for {reference}",
-            $"The {Kes(amount)} payment reported for invoice {reference} (M-PESA code {code}) was due to be checked by {PdfSharpInvoices.When(checkBy)} and is still waiting.",
-            null, null, "Please confirm or reject it now; the payer is waiting for access.", "Open the order", StaffOrder(orderId), cancellationToken);
+            to, text.Title, text.Email, null, null, "Please confirm or reject it now; the payer is waiting for access.", "Open the order", StaffOrder(orderId),
+            cancellationToken);
 
-    public Task SendPaymentConfirmedAsync(EmailAddress to, string reference, decimal amount, decimal? balance, Guid orderId, CancellationToken cancellationToken) =>
-        balance is { } left
-            ? NoticeAsync(
-                to, $"Part payment received for {reference}",
-                $"We have confirmed your payment of {Kes(amount)} for invoice {reference}. {Kes(left)} is still to pay, with the same Paybill and account number.",
-                null, null, null, "See your order", MyOrder(orderId), cancellationToken)
-            : NoticeAsync(
-                to, $"Payment confirmed: {reference}",
-                $"Thank you. We have confirmed your payment of {Kes(amount)} for invoice {reference}. It is paid in full and what you bought is ready to use now.",
-                null, null, "Your receipt is on your order.", "See your order and receipt", MyOrder(orderId), cancellationToken);
-
-    public Task SendPaymentRejectedAsync(EmailAddress to, string reference, string code, string reason, Guid orderId, CancellationToken cancellationToken) =>
+    public Task SendPaymentConfirmedAsync(EmailAddress to, NoticeText text, bool paidInFull, Guid orderId, CancellationToken cancellationToken) =>
         NoticeAsync(
-            to, $"We couldn't confirm your payment for {reference}",
-            $"We couldn't confirm the payment you reported for invoice {reference} with M-PESA code {code}.",
-            "Our finance team wrote:", reason,
+            to, text.Title, text.Email, null, null, paidInFull ? "Your receipt is on your order." : null,
+            paidInFull ? "See your order and receipt" : "See your order", MyOrder(orderId), cancellationToken);
+
+    public Task SendPaymentRejectedAsync(EmailAddress to, NoticeText text, string reason, Guid orderId, CancellationToken cancellationToken) =>
+        NoticeAsync(
+            to, text.Title, text.Email, "Our finance team wrote:", reason,
             "If you did pay, check the code and amount on your M-PESA message and report it again. Contact support if you need help.",
             "See your order", MyOrder(orderId), cancellationToken);
 
-    public Task SendPapersReadyAsync(EmailAddress to, string reference, IReadOnlyList<string> products, bool boughtForThem, CancellationToken cancellationToken) =>
+    public Task SendPapersReadyAsync(EmailAddress to, NoticeText text, IReadOnlyList<string> products, CancellationToken cancellationToken) =>
         NoticeAsync(
-            to, "Your papers are ready",
-            boughtForThem
-                ? $"Exam papers bought for you on invoice {reference} are ready in your purchases."
-                : $"Your payment for invoice {reference} is confirmed and your exam papers are ready in your purchases.",
-            "Bought:", string.Join('\n', products),
+            to, text.Title, text.Email, "Bought:", string.Join('\n', products),
             "Each copy you download carries your name and order number.", "Open your purchases", $"{web.Value.BaseUrl}/account/purchases", cancellationToken);
 
-    public Task SendRefundAsync(EmailAddress to, string reference, decimal amount, string code, string reason, Guid orderId, CancellationToken cancellationToken) =>
+    public Task SendRefundAsync(EmailAddress to, NoticeText text, string reason, Guid orderId, CancellationToken cancellationToken) =>
         NoticeAsync(
-            to, $"Refund for {reference}",
-            $"We have refunded {Kes(amount)} for invoice {reference} on M-PESA. The M-PESA code is {code}.",
-            "Our finance team wrote:", reason,
+            to, text.Title, text.Email, "Our finance team wrote:", reason,
             "Contact support if you haven't received it within a day.", "See your order", MyOrder(orderId), cancellationToken);
 
     public Task SendSubscriptionNoticeAsync(
         EmailAddress to, string subject, string message, string? note, string button, string path, CancellationToken cancellationToken) =>
         NoticeAsync(to, subject, message, note is null ? null : "Our team wrote:", note, null, button, web.Value.BaseUrl + path, cancellationToken);
 
-    public async Task SendPaymentToCheckAsync(
-        EmailAddress to, string reference, decimal amount, string payerName, string code, Guid orderId, CancellationToken cancellationToken)
-    {
-        var money = "KES " + amount.ToString("#,##0", CultureInfo.InvariantCulture);
-        var subject = $"Payment to check: {reference}, {money}";
-        await sender.SendAsync(await renderer.RenderAsync<PaymentToCheckTemplate>(to, subject, new Dictionary<string, object?>
+    public async Task SendPaymentToCheckAsync(EmailAddress to, NoticeText text, Guid orderId, CancellationToken cancellationToken) =>
+        await sender.SendAsync(await renderer.RenderAsync<PaymentToCheckTemplate>(to, text.Title, new Dictionary<string, object?>
         {
             [nameof(PaymentToCheckTemplate.Name)] = to.DisplayName,
-            [nameof(PaymentToCheckTemplate.Title)] = subject,
-            [nameof(PaymentToCheckTemplate.Summary)] = $"{payerName} reports paying {money} on M-PESA for invoice {reference}, with code {code}.",
-            [nameof(PaymentToCheckTemplate.Link)] = $"{web.Value.BaseUrl}/staff/orders/{orderId}",
+            [nameof(PaymentToCheckTemplate.Title)] = text.Title,
+            [nameof(PaymentToCheckTemplate.Summary)] = text.Email,
+            [nameof(PaymentToCheckTemplate.Link)] = StaffOrder(orderId),
         }), cancellationToken);
-    }
 }
 
 internal sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subscription>

@@ -1,4 +1,5 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.People;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
@@ -106,7 +107,7 @@ public sealed record PayOnboardingFee : ICommand<OrderView>;
 
 internal sealed class PayOnboardingFeeHandler(
     IFeeRepository fees, OnboardingFees onboarding, ITeacherRepository teachers, IOrderRepository orders, IOrderReader reader,
-    IPaybillSettings paybill, IPaymentProvider provider, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
+    IPlatformConfiguration platform, IPaymentProvider provider, IUnitOfWork unitOfWork, IAuditTrail audit, ICurrentUser user, IClock clock)
     : ICommandHandler<PayOnboardingFee, OrderView>
 {
     public async Task<Result<OrderView>> Handle(PayOnboardingFee command, CancellationToken cancellationToken)
@@ -133,7 +134,7 @@ internal sealed class PayOnboardingFeeHandler(
             return OrderView.Of((await reader.FindAsync(open.Id, cancellationToken))!, now, provider);
         }
 
-        var order = Order.ForFee(fee, me, await orders.NextInvoiceNumberAsync(cancellationToken), now, paybill.InvoiceValidity);
+        var order = Order.ForFee(fee, me, await orders.NextInvoiceNumberAsync(cancellationToken), now, await platform.InvoiceValidityAsync(cancellationToken));
         orders.Add(order);
         audit.Record("orders.place", nameof(Order), order.Id.ToString(), after: new { order.Reference, Fee = fee.Kind, order.Total, order.DueAt });
         await unitOfWork.FlushAsync(cancellationToken);

@@ -1,4 +1,5 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Domain.Commerce;
 using Phronesis.Domain.Common;
 
@@ -74,7 +75,7 @@ public static class PaymentProviderErrors
 /// </summary>
 public sealed class PaymentSettlement(
     IPaymentSubmissionRepository payments, ISubscriptionRepository subscriptions, EntitlementLedger ledger, People.ITeacherRepository teachers,
-    IPaybillSettings settings, IMarkingSchemeRequestRepository schemeRequests)
+    IPlatformConfiguration platform, IMarkingSchemeRequestRepository schemeRequests)
 {
     public async Task<Result<IReadOnlyList<object>>> ConfirmAsync(
         PaymentSubmission payment, Order order, decimal amount, string? differenceReason, Guid confirmedBy, DateTimeOffset now,
@@ -92,7 +93,8 @@ public sealed class PaymentSettlement(
         }
 
         var recorded = order.RecordPayment(
-            amount, differenceReason, await payments.OthersPendingAsync(order.Id, payment.Id, cancellationToken), now, settings.InvoiceValidity);
+            amount, differenceReason, await payments.OthersPendingAsync(order.Id, payment.Id, cancellationToken), now,
+            await platform.InvoiceValidityAsync(cancellationToken));
         if (recorded.IsFailure)
         {
             return recorded.Error;

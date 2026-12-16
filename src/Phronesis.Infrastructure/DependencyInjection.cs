@@ -3,16 +3,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Phronesis.Application.Abstractions;
 using Phronesis.Application.Access;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Features;
 using Phronesis.Application.Identity;
 using Phronesis.Infrastructure.Access;
-using Phronesis.Infrastructure.Identity;
-using Phronesis.Infrastructure.Features;
-using Phronesis.Infrastructure.Persistence.Seeding;
 using Phronesis.Infrastructure.Email;
+using Phronesis.Infrastructure.Features;
 using Phronesis.Infrastructure.Health;
+using Phronesis.Infrastructure.Identity;
 using Phronesis.Infrastructure.Jobs;
 using Phronesis.Infrastructure.Persistence;
+using Phronesis.Infrastructure.Persistence.Seeding;
 using Phronesis.Infrastructure.Storage;
 using Phronesis.Infrastructure.Time;
 
@@ -41,6 +42,8 @@ public static class DependencyInjection
         services.AddScoped<IFeatureFlagRepository, EfFeatureFlagRepository>();
         services.AddSingleton<IFeatureFlags, CachedFeatureFlags>();
         services.AddScoped<ISeeder, FeatureFlagSeeder>();
+        services.AddScoped<Application.Administration.IPlatformConfigurationRepository, Administration.EfPlatformConfigurationRepository>();
+        services.AddSingleton<Application.Administration.IPlatformConfiguration, Administration.CachedPlatformConfiguration>();
 
         services.AddScoped<IRoleReadRepository, EfRoleReadRepository>();
         services.AddScoped<ISeeder, AccessCatalogueSeeder>();

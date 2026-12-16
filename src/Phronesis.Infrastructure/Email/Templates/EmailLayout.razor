@@ -7,7 +7,9 @@
             <p style="@EmailLayout.Paragraph">…</p>
             <EmailButton Href="@Link">Verify email</EmailButton>
         </EmailLayout>
+    The organisation's name and contact details come from its profile (P10.1).
 *@
+@inject IPlatformConfiguration Platform
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -26,7 +28,7 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #E7E1D6;">
                     <tr>
                         <td style="background-color:#C01B22;padding:20px 32px;">
-                            <span style="font-family:Georgia,'Times New Roman',serif;font-size:18px;letter-spacing:3px;color:#FFFFFF;">PHRONESIS HOMESCHOOL</span>
+                            <span style="font-family:Georgia,'Times New Roman',serif;font-size:18px;letter-spacing:3px;color:#FFFFFF;">@_organisation.Name.ToUpperInvariant()</span>
                         </td>
                     </tr>
                     <tr>
@@ -41,7 +43,7 @@
                     <tr>
                         <td style="padding:20px 32px;border-top:1px solid #E7E1D6;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#5C5852;">
                             @(FooterNote ?? "You received this email because of activity on your Phronesis Homeschool account.")<br />
-                            Phronesis Homeschool, Kenya
+                            @_signature
                         </td>
                     </tr>
                 </table>
@@ -63,4 +65,14 @@
     [Parameter] public string? FooterNote { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private OrganisationDetails _organisation = OrganisationDetails.Default;
+
+    private string _signature = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _organisation = (await Platform.CurrentAsync(CancellationToken.None)).Organisation;
+        _signature = string.Join(", ", new[] { _organisation.Name, _organisation.Address, _organisation.Phone, _organisation.Email }.Where(d => d is not null));
+    }
 }

@@ -113,6 +113,7 @@ public sealed class OrderTests(IdentityFactory factory) : IClassFixture<Identity
         text.ShouldContain(reference);
         text.ShouldContain("Business number: 123456");
         text.ShouldContain("KES 8,000.00");
+        text.ShouldContain("Phronesis Homeschool", customMessage: "the organisation profile heads it");
 
         var (stranger, _) = await factory.SignInAsAsync(Roles.Guardian);
         (await stranger.GetAsync($"{Mine}/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -123,6 +124,38 @@ public sealed class OrderTests(IdentityFactory factory) : IClassFixture<Identity
         var found = await Body(await finance.GetAsync($"{Admin}?search={reference.ToLowerInvariant()}", Ct));
         found.GetProperty("data").EnumerateArray().Single().GetProperty("payerName").GetString().ShouldBe(family.GuardianUser.DisplayName);
         (await finance.GetAsync($"{Admin}/{id}/invoice", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Invoices_follow_the_time_to_pay_and_the_organisation_profile_staff_set()
+    {
+        var plan = await PlanAsync();
+        var family = await FamilyAsync();
+        var (admin, _) = await factory.SignInAsAsync(Roles.Admin);
+        try
+        {
+            (await admin.PutAsJsonAsync("/api/v1/admin/settings/payments.invoice_days", new { value = 9 }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await admin.PutAsJsonAsync("/api/v1/admin/organisation", new
+            {
+                name = "Phronesis Academy", legalName = "Phronesis Learning Ltd", kraPin = "P051234567X", email = "pay@example.com", phone = "0712345678", address = "Ngong Road, Nairobi",
+            }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+            var order = await Body(await family.Guardian.PostAsJsonAsync(Mine, new { planId = plan, forLearnerId = family.LearnerId }, Ct));
+            (order.GetProperty("dueAt").GetDateTimeOffset() - order.GetProperty("issuedAt").GetDateTimeOffset()).ShouldBe(TimeSpan.FromDays(9));
+
+            var pdf = await family.Guardian.GetAsync($"{Mine}/{order.GetProperty("id").GetGuid()}/invoice", Ct);
+            var text = Pdfs.Text(await pdf.Content.ReadAsByteArrayAsync(Ct));
+            foreach (var line in new[] { "Phronesis Academy", "Phronesis Learning Ltd", "Ngong Road, Nairobi", "+254712345678, pay@example.com", "KRA PIN: P051234567X" })
+            {
+                text.ShouldContain(line);
+            }
+        }
+        finally
+        {
+            // The database is shared with other tests.
+            await InDb(db => db.Database.ExecuteSqlRawAsync("DELETE FROM admin.system_settings; DELETE FROM admin.organisation_profile;"));
+            factory.Services.GetRequiredService<Phronesis.Application.Administration.IPlatformConfiguration>().Invalidate();
+        }
     }
 
     [Fact]
@@ -150,7 +183,7 @@ public sealed class OrderTests(IdentityFactory factory) : IClassFixture<Identity
 
         var second = (await Body(await learner.PostAsJsonAsync(Mine, new { planId = plan }, Ct))).GetProperty("id").GetGuid();
         second.ShouldNotBe(first);
-        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE commerce.orders SET due_at = now() - interval '1 minute' WHERE id = {second}", Ct));
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE commerce.orders SET due_at = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE id = {second}", Ct));
 
         var seen = await Body(await learner.GetAsync($"{Mine}/{second}", Ct));
         (seen.GetProperty("status").GetString(), Payable(seen)).ShouldBe(("Expired", false), "expired as soon as its time passes");

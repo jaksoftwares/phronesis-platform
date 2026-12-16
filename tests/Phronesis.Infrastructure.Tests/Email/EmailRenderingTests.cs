@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
+using Phronesis.Domain.Admin;
 using Phronesis.Infrastructure.Email;
 using Phronesis.Infrastructure.Email.Templates;
 
@@ -38,9 +40,19 @@ public sealed class WelcomeTemplate : ComponentBase
 
 public sealed class EmailRenderingTests
 {
-    private static async Task<EmailMessage> Render(string name)
+    private sealed class Configured(PlatformSnapshot snapshot) : IPlatformConfiguration
     {
-        await using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        public Task<PlatformSnapshot> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(snapshot);
+
+        public void Invalidate()
+        {
+        }
+    }
+
+    private static async Task<EmailMessage> Render(string name, OrganisationDetails? organisation = null)
+    {
+        var snapshot = organisation is null ? PlatformSnapshot.Default : PlatformSnapshot.Default with { Organisation = organisation };
+        await using var services = new ServiceCollection().AddLogging().AddSingleton<IPlatformConfiguration>(new Configured(snapshot)).BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
         var subject = new RazorEmailRenderer(renderer);
         return await subject.RenderAsync<WelcomeTemplate>(
@@ -64,6 +76,17 @@ public sealed class EmailRenderingTests
         message.TextBody.ShouldContain("Hello Amani,");
         message.TextBody.ShouldContain("Open Phronesis (https://phronesishomeschool.com/start)");
         message.TextBody.ShouldNotContain("<");
+    }
+
+    [Fact]
+    public async Task The_organisation_profile_heads_and_signs_every_email()
+    {
+        (await Render("Amani")).TextBody.ShouldContain("Phronesis Homeschool, Kenya");
+
+        var message = await Render("Amani", new OrganisationDetails("Phronesis Academy", Email: "hello@example.com", Phone: "+254712345678", Address: "Ngong Road, Nairobi"));
+        message.HtmlBody.ShouldContain("PHRONESIS ACADEMY");
+        message.TextBody.ShouldContain("Phronesis Academy, Ngong Road, Nairobi, +254712345678, hello@example.com");
+        message.TextBody.ShouldNotContain("Phronesis Homeschool, Kenya");
     }
 
     [Fact]

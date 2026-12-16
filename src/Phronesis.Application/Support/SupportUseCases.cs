@@ -1,4 +1,5 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Authorization;
 using Phronesis.Domain.Common;
 using Phronesis.Domain.Support;
@@ -103,14 +104,12 @@ public sealed record TicketFile(string Key, string ContentType, string FileName)
 
 public static class SupportErrors
 {
-    public const int MaxOpenTickets = 10;
-
     public static readonly Error NotFound = Error.NotFound("support.not_found", "There is no such support request.");
 
     public static readonly Error AttachmentNotFound = Error.NotFound("support.attachment_not_found", "There is no such attachment.");
 
-    public static readonly Error TooManyOpen = Error.Conflict(
-        "support.too_many_open", $"You have {MaxOpenTickets} requests still open. Close any you no longer need, or reply on an existing one.");
+    public static Error TooManyOpen(int limit) => Error.Conflict(
+        "support.too_many_open", $"You have {limit} {(limit == 1 ? "request" : "requests")} still open. Close any you no longer need, or reply on an existing one.");
 
     public static readonly Error NotAgent = new ValidationError(new Dictionary<string, string[]>
     {
@@ -216,15 +215,17 @@ internal sealed class TicketFiles(IFileStorage storage)
 /// <param name="PagePath">The page they were on when they asked for help.</param>
 public sealed record SubmitTicket(TicketCategory Category, string Subject, string Body, string? PagePath, IReadOnlyList<UploadedFile>? Files) : ICommand<MyTicketView>;
 
-internal sealed class SubmitTicketHandler(ISupportTicketRepository tickets, ISupportDirectory directory, TicketFiles files, ICurrentUser user, IClock clock)
+internal sealed class SubmitTicketHandler(
+    ISupportTicketRepository tickets, ISupportDirectory directory, TicketFiles files, Administration.IPlatformConfiguration platform, ICurrentUser user, IClock clock)
     : ICommandHandler<SubmitTicket, MyTicketView>
 {
     public async Task<Result<MyTicketView>> Handle(SubmitTicket command, CancellationToken cancellationToken)
     {
         var me = user.RequiredUserId;
-        if (await tickets.OpenCountAsync(me, cancellationToken) >= SupportErrors.MaxOpenTickets)
+        var limit = (await platform.CurrentAsync(cancellationToken))[Administration.SystemSettings.OpenSupportRequests];
+        if (await tickets.OpenCountAsync(me, cancellationToken) >= limit)
         {
-            return SupportErrors.TooManyOpen;
+            return SupportErrors.TooManyOpen(limit);
         }
 
         var precheck = SupportTicket.Submit(0, me, command.Category, command.Subject, command.Body, command.PagePath, [], clock.UtcNow);

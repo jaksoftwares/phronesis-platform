@@ -1,4 +1,5 @@
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Identity;
 using Phronesis.Application.Notifications;
@@ -113,7 +114,8 @@ internal sealed class GetClassQuestionsHandler(ClassQa qa, IClassMembership memb
 [Audited("classes.question_ask")]
 public sealed record AskClassQuestion(Guid ClassId, string Body) : ICommand<ClassQuestionView>;
 
-internal sealed class AskClassQuestionHandler(ClassQa qa, IClassQuestionRepository questions, IAuditTrail audit, IUnitOfWork unitOfWork, IClock clock)
+internal sealed class AskClassQuestionHandler(
+    ClassQa qa, IClassQuestionRepository questions, IPlatformConfiguration platform, IAuditTrail audit, IUnitOfWork unitOfWork, IClock clock)
     : ICommandHandler<AskClassQuestion, ClassQuestionView>
 {
     public async Task<Result<ClassQuestionView>> Handle(AskClassQuestion command, CancellationToken ct)
@@ -124,9 +126,10 @@ internal sealed class AskClassQuestionHandler(ClassQa qa, IClassQuestionReposito
             return ClassQaErrors.NotFound;
         }
 
-        if (role is ClassQaRole.Learner or ClassQaRole.Guardian && await questions.OpenCountAsync(command.ClassId, qa.Me, ct) >= ClassQuestion.MaxOpenPerPerson)
+        var limit = await platform.SettingAsync(SystemSettings.OpenClassQuestions, ct);
+        if (role is ClassQaRole.Learner or ClassQaRole.Guardian && await questions.OpenCountAsync(command.ClassId, qa.Me, ct) >= limit)
         {
-            return ClassQaErrors.TooManyOpen;
+            return ClassQaErrors.TooManyOpen(limit);
         }
 
         var asked = ClassQuestion.Ask(command.ClassId, qa.Me, role.Value, command.Body, clock.UtcNow);
@@ -215,7 +218,8 @@ internal sealed class ModerateClassQuestionHandler(ClassQa qa, IClassQuestionRep
 // ---------------------------------------------------------------- notifications
 
 /// <summary>After commit: a new question goes to the class's teachers; an answer goes to whoever asked.</summary>
-internal sealed class ClassQaNotifications(IClassQuestionRepository questions, IClassMembership membership, IIdentityRepository identity, IClassEmails emails, INotifier notifier)
+internal sealed class ClassQaNotifications(IClassQuestionRepository questions, IClassMembership membership, IIdentityRepository identity, IClassEmails emails, INotifier notifier,
+    IPlatformConfiguration platform)
     : IDomainEventHandler<ClassQuestionAsked>, IDomainEventHandler<ClassQuestionAnswered>
 {
     public async Task Handle(ClassQuestionAsked domainEvent, CancellationToken cancellationToken)
@@ -227,10 +231,11 @@ internal sealed class ClassQaNotifications(IClassQuestionRepository questions, I
             return;
         }
 
+        var words = await platform.WordingsAsync(cancellationToken);
         foreach (var teacherId in await membership.TeachersAsync(domainEvent.OfferingId, cancellationToken))
         {
             var notice = new ClassNotice(
-                $"New question in {title}", $"Someone in your class “{title}” asked a question. Everyone in the class will see your answer.",
+                words.Of(NoticeTemplates.QuestionAsked, ("class", title)),
                 null, "The question", question.Body, "Answer it", ClassPageFor.TeacherQuestions, domainEvent.OfferingId);
             await TellAsync(domainEvent, "classes.question_asked", teacherId, notice, cancellationToken);
         }
@@ -248,7 +253,7 @@ internal sealed class ClassQaNotifications(IClassQuestionRepository questions, I
 
         var page = question.AskedAs == ClassQaRole.Guardian ? ClassPageFor.GuardianQuestions : ClassPageFor.LearnerQuestions;
         var notice = new ClassNotice(
-            $"Your question in {title} was answered", $"The teacher answered your question in “{title}”.",
+            (await platform.WordingsAsync(cancellationToken)).Of(NoticeTemplates.QuestionAnswered, ("class", title)),
             null, "The answer", answer.Body, "See the answer", page, domainEvent.OfferingId);
         await TellAsync(domainEvent, "classes.question_answered", question.AskedByUserId, notice, cancellationToken);
     }
@@ -261,7 +266,7 @@ internal sealed class ClassQaNotifications(IClassQuestionRepository questions, I
         }
 
         await notifier.TellAsync(
-            cause, eventName, user.Id, NotificationTopic.Classes, notice.Subject, notice.Message, notice.Path,
+            cause, eventName, user.Id, NotificationTopic.Classes, notice.Text.Title, notice.Text.Message, notice.Path,
             ct => emails.SendAsync(new EmailAddress(user.Email, user.DisplayName), notice, ct),
             cancellationToken);
     }

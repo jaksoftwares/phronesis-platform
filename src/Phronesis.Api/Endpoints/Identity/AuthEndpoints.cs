@@ -25,7 +25,7 @@ internal sealed class AuthEndpoints : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
-        var auth = api.MapGroup("/auth").WithTags("Authentication");
+        var auth = api.MapGroup("/auth").WithTags("Authentication").StaysOpenDuringMaintenance();
 
         auth.MapPost("/sign-in", async (SignInRequest body, HttpResponse response, ICommandHandler<SignIn, AuthOutcome> handler, CancellationToken ct) =>
                 Respond(await handler.Handle(new SignIn(body.Email, body.Password), ct), response, clearCookieOnRefusal: false))

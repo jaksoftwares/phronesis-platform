@@ -1,5 +1,6 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Identity;
 using Phronesis.Application.Notifications;
 using Phronesis.Domain.Common;
@@ -83,8 +84,6 @@ public interface IPeopleLinks
 
 public static class LinkUseCaseErrors
 {
-    public const int MaxOpenInvitations = 10;
-
     public static readonly Error NotFound = Error.NotFound("people.link_not_found", "There is no such link.");
 
     public static readonly Error NoLearnerProfile =
@@ -98,9 +97,9 @@ public static class LinkUseCaseErrors
         ["email"] = ["Enter the other person's email address, not your own."],
     });
 
-    public static readonly Error TooManyOpen = Error.Conflict(
+    public static Error TooManyOpen(int limit) => Error.Conflict(
         "people.too_many_invitations",
-        $"You have {MaxOpenInvitations} invitations waiting. Withdraw some, or wait for them to be accepted.");
+        $"You have {limit} {(limit == 1 ? "invitation" : "invitations")} waiting. Withdraw some, or wait for them to be accepted.");
 
     public static readonly Error WrongAccount = Error.Forbidden(
         "people.link_wrong_account",
@@ -176,7 +175,7 @@ internal sealed class InviteLearnerValidator : AbstractValidator<InviteLearner>
 }
 
 internal sealed class InviteLearnerHandler(
-    ICurrentUser current, IIdentityRepository identity, IPeopleRepository people, IGuardianLinkRepository links, IClock clock)
+    ICurrentUser current, IIdentityRepository identity, IPeopleRepository people, IGuardianLinkRepository links, IPlatformConfiguration platform, IClock clock)
     : ICommandHandler<InviteLearner, Unit>
 {
     public async Task<Result<Unit>> Handle(InviteLearner command, CancellationToken cancellationToken)
@@ -194,9 +193,10 @@ internal sealed class InviteLearnerHandler(
             return LinkUseCaseErrors.OwnAddress;
         }
 
-        if (await links.PendingSentByGuardianAsync(me.Id, now, cancellationToken) >= LinkUseCaseErrors.MaxOpenInvitations)
+        var limit = await platform.SettingAsync(SystemSettings.OpenInvitations, cancellationToken);
+        if (await links.PendingSentByGuardianAsync(me.Id, now, cancellationToken) >= limit)
         {
-            return LinkUseCaseErrors.TooManyOpen;
+            return LinkUseCaseErrors.TooManyOpen(limit);
         }
 
         links.Add(GuardianLink.InviteLearner(me.Id, email.Value, command.Relationship, command.IsPrimaryPayer, now));
@@ -263,7 +263,7 @@ internal sealed class InviteGuardianValidator : AbstractValidator<InviteGuardian
 }
 
 internal sealed class InviteGuardianHandler(
-    ICurrentUser current, IIdentityRepository identity, IPeopleRepository people, IGuardianLinkRepository links, IClock clock)
+    ICurrentUser current, IIdentityRepository identity, IPeopleRepository people, IGuardianLinkRepository links, IPlatformConfiguration platform, IClock clock)
     : ICommandHandler<InviteGuardian, Unit>
 {
     public async Task<Result<Unit>> Handle(InviteGuardian command, CancellationToken cancellationToken)
@@ -282,9 +282,10 @@ internal sealed class InviteGuardianHandler(
             return LinkUseCaseErrors.OwnAddress;
         }
 
-        if (await links.PendingSentByLearnerAsync(learner.Id, now, cancellationToken) >= LinkUseCaseErrors.MaxOpenInvitations)
+        var limit = await platform.SettingAsync(SystemSettings.OpenInvitations, cancellationToken);
+        if (await links.PendingSentByLearnerAsync(learner.Id, now, cancellationToken) >= limit)
         {
-            return LinkUseCaseErrors.TooManyOpen;
+            return LinkUseCaseErrors.TooManyOpen(limit);
         }
 
         links.Add(GuardianLink.InviteGuardian(learner.Id, email.Value, now));
@@ -547,7 +548,8 @@ internal sealed class SendLinkInvitation(
 
 /// <summary>Tells both sides when a link starts or ends, so a change nobody expected is noticed.</summary>
 internal sealed class TellBothSidesAboutLinks(
-    IGuardianLinkRepository links, IIdentityRepository identity, ILinkEmails emails, IPeopleLinks webLinks, INotifier notifier)
+    IGuardianLinkRepository links, IIdentityRepository identity, ILinkEmails emails, IPeopleLinks webLinks, INotifier notifier,
+    IPlatformConfiguration platform)
     : IDomainEventHandler<GuardianLinkAccepted>, IDomainEventHandler<GuardianLinkEnded>
 {
     public async Task Handle(GuardianLinkAccepted domainEvent, CancellationToken cancellationToken)
@@ -558,10 +560,8 @@ internal sealed class TellBothSidesAboutLinks(
             return;
         }
 
-        await TellAsync(domainEvent, "family.link_started", guardian, LinkInitiator.Guardian, $"You're now linked to {learner.DisplayName}",
-            $"{learner.DisplayName} and you are now linked on Phronesis Homeschool.", cancellationToken);
-        await TellAsync(domainEvent, "family.link_started", learner, LinkInitiator.Learner, $"You're now linked to {guardian.DisplayName}",
-            $"{guardian.DisplayName} is now linked to your Phronesis Homeschool account as your parent or guardian.", cancellationToken);
+        await TellAsync(domainEvent, "family.link_started", guardian, LinkInitiator.Guardian, NoticeTemplates.LinkStartedForGuardian, learner, cancellationToken);
+        await TellAsync(domainEvent, "family.link_started", learner, LinkInitiator.Learner, NoticeTemplates.LinkStartedForLearner, guardian, cancellationToken);
     }
 
     public async Task Handle(GuardianLinkEnded domainEvent, CancellationToken cancellationToken)
@@ -583,19 +583,18 @@ internal sealed class TellBothSidesAboutLinks(
             return;
         }
 
-        await TellAsync(domainEvent, "family.link_ended", guardian, LinkInitiator.Guardian, $"You're no longer linked to {learner.DisplayName}",
-            $"The link between you and {learner.DisplayName} on Phronesis Homeschool has ended.", cancellationToken);
-        await TellAsync(domainEvent, "family.link_ended", learner, LinkInitiator.Learner, $"{guardian.DisplayName} is no longer linked to you",
-            $"The link between you and {guardian.DisplayName} on Phronesis Homeschool has ended.", cancellationToken);
+        await TellAsync(domainEvent, "family.link_ended", guardian, LinkInitiator.Guardian, NoticeTemplates.LinkEndedForGuardian, learner, cancellationToken);
+        await TellAsync(domainEvent, "family.link_ended", learner, LinkInitiator.Learner, NoticeTemplates.LinkEndedForLearner, guardian, cancellationToken);
     }
 
-    private Task TellAsync(
-        IDomainEvent cause, string eventName, Domain.Identity.User to, LinkInitiator side, string subject, string message, CancellationToken cancellationToken)
+    private async Task TellAsync(
+        IDomainEvent cause, string eventName, Domain.Identity.User to, LinkInitiator side, NoticeTemplate template, Domain.Identity.User other, CancellationToken cancellationToken)
     {
         var page = webLinks.ManageLinks(side);
-        return notifier.TellAsync(
-            cause, eventName, to.Id, NotificationTopic.Family, subject, message, page.AbsolutePath,
-            ct => emails.SendNoticeAsync(new EmailRecipient(to.Email, to.DisplayName), subject, message, page, ct),
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(template, ("person", other.DisplayName));
+        await notifier.TellAsync(
+            cause, eventName, to.Id, NotificationTopic.Family, text.Title, text.Message, page.AbsolutePath,
+            ct => emails.SendNoticeAsync(new EmailRecipient(to.Email, to.DisplayName), text.Title, text.Email, page, ct),
             cancellationToken);
     }
 

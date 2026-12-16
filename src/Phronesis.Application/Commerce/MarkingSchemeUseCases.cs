@@ -1,5 +1,6 @@
 using FluentValidation;
 using Phronesis.Application.Abstractions;
+using Phronesis.Application.Administration;
 using Phronesis.Application.Authorization;
 using Phronesis.Application.Identity;
 using Phronesis.Application.Notifications;
@@ -49,7 +50,7 @@ public static class MarkingSchemeErrors
 /// product prices schemes, otherwise the scheme goes straight into the requester's purchases.
 /// </summary>
 public sealed class MarkingSchemeRelease(
-    IOrderRepository orders, IPaybillSettings paybill, IPaymentProvider provider, EntitlementLedger ledger)
+    IOrderRepository orders, IPlatformConfiguration platform, IPaymentProvider provider, EntitlementLedger ledger)
 {
     /// <summary>Guardians and verified teachers are approved at once; others are reviewed (O-16). Products that include schemes release them to everyone.</summary>
     public static MarkingSchemeApproval? AutoApproval(StoreProduct? product, IReadOnlySet<string> roles, bool verifiedTeacher) =>
@@ -76,7 +77,7 @@ public sealed class MarkingSchemeRelease(
 
             var order = Order.ForMarkingScheme(
                 request.Id, request.MarkingSchemeId, $"Marking scheme: {schemeTitle}", amount, request.RequesterId,
-                await orders.NextInvoiceNumberAsync(cancellationToken), now, paybill.InvoiceValidity);
+                await orders.NextInvoiceNumberAsync(cancellationToken), now, await platform.InvoiceValidityAsync(cancellationToken));
             orders.Add(order);
             request.Approved(amount, order.Id, now);
             return Result.Success();
@@ -347,7 +348,8 @@ internal sealed class DeclineMarkingSchemeRequestHandler(
 
 /// <summary>Every change is told to the requester (decisions §7.6).</summary>
 internal sealed class TellRequesterAboutMarkingScheme(
-    IMarkingSchemeRequestRepository requests, IStorePapers papers, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier)
+    IMarkingSchemeRequestRepository requests, IStorePapers papers, IIdentityRepository identity, ICommerceEmails emails, INotifier notifier,
+    IPlatformConfiguration platform)
     : IDomainEventHandler<MarkingSchemeRequestChanged>
 {
     public async Task Handle(MarkingSchemeRequestChanged domainEvent, CancellationToken cancellationToken)
@@ -360,33 +362,20 @@ internal sealed class TellRequesterAboutMarkingScheme(
 
         var paper = (await papers.FindAsync([r.PaperId], cancellationToken)).SingleOrDefault();
         var title = paper is null ? "your paper" : StoreCatalogue.Live(paper).Title;
-        var (subject, message, note, button, path) = domainEvent.Status switch
+        var (template, note, button, path) = domainEvent.Status switch
         {
-            MarkingSchemeRequestStatus.UnderReview => (
-                "We've received your marking-scheme request",
-                $"Your request for the marking scheme of {title} is with our academic team. We'll tell you as soon as it is decided.",
-                (string?)null, "See your requests", "/account/purchases"),
+            MarkingSchemeRequestStatus.UnderReview => (NoticeTemplates.SchemeUnderReview, (string?)null, "See your requests", "/account/purchases"),
             MarkingSchemeRequestStatus.AwaitingPayment => (
-                "Your marking scheme is approved: pay to receive it",
-                $"Your request for the marking scheme of {title} is approved. Pay the invoice on M-PESA and it will be in your purchases as soon as the payment is confirmed.",
-                null, "See the invoice", r.OrderId is { } o ? $"/account/orders/{o}" : "/account/orders"),
-            MarkingSchemeRequestStatus.Fulfilled => (
-                "Your marking scheme is ready",
-                $"The marking scheme of {title} is in your purchases. Each copy you open carries your name.",
-                null, "Open your purchases", "/account/purchases"),
-            MarkingSchemeRequestStatus.Declined => (
-                "About your marking-scheme request",
-                $"We couldn't release the marking scheme of {title} this time.",
-                r.DeclineReason, "See your requests", "/account/purchases"),
-            _ => (
-                "Your marking-scheme request is cancelled",
-                $"Your request for the marking scheme of {title} is cancelled. You can ask again at any time.",
-                null, "See your purchases", "/account/purchases"),
+                NoticeTemplates.SchemeAwaitingPayment, null, "See the invoice", r.OrderId is { } o ? $"/account/orders/{o}" : "/account/orders"),
+            MarkingSchemeRequestStatus.Fulfilled => (NoticeTemplates.SchemeReady, null, "Open your purchases", "/account/purchases"),
+            MarkingSchemeRequestStatus.Declined => (NoticeTemplates.SchemeDeclined, r.DeclineReason, "See your requests", "/account/purchases"),
+            _ => (NoticeTemplates.SchemeCancelled, null, "See your purchases", "/account/purchases"),
         };
+        var text = (await platform.WordingsAsync(cancellationToken)).Of(template, ("paper", title));
         await notifier.TellAsync(
-            domainEvent, "store.marking_scheme_" + domainEvent.Status.ToString().ToLowerInvariant(), requester.Id, NotificationTopic.Store, subject,
-            note is null ? message : $"{message} {note}", path,
-            ct => emails.SendSubscriptionNoticeAsync(new EmailAddress(requester.Email, requester.DisplayName), subject, message, note, button, path, ct),
+            domainEvent, "store.marking_scheme_" + domainEvent.Status.ToString().ToLowerInvariant(), requester.Id, NotificationTopic.Store, text.Title,
+            note is null ? text.Message : $"{text.Message} {note}", path,
+            ct => emails.SendSubscriptionNoticeAsync(new EmailAddress(requester.Email, requester.DisplayName), text.Title, text.Email, note, button, path, ct),
             cancellationToken);
     }
 }

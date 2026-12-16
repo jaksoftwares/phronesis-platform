@@ -8,8 +8,6 @@ public sealed class ManualPaybillProviderTests : PaymentProviderContract
     private sealed class Settings(string? paybill) : IPaybillSettings
     {
         public string? PaybillNumber => paybill;
-
-        public TimeSpan InvoiceValidity => TimeSpan.FromDays(3);
     }
 
     protected override IPaymentProvider Create(string? paybill) => new ManualPaybillProvider(new Settings(paybill));
