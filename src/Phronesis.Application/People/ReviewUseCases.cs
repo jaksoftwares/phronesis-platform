@@ -98,6 +98,7 @@ public sealed record ReviewHistoryItem(ApplicationStatus Status, DateTimeOffset 
 public sealed record TeacherApplicationReview(
     Guid Id,
     ApplicationStatus Status,
+    Guid ApplicantUserId,
     PersonName Applicant,
     DateTimeOffset? SubmittedAt,
     int Submissions,
@@ -190,6 +191,7 @@ internal static class Reviews
         return new TeacherApplicationReview(
             application.Id,
             application.Status,
+            application.TeacherUserId,
             applicant,
             application.SubmittedAt,
             application.Submissions,

@@ -40579,6 +40579,7 @@
         "required": [
           "id",
           "status",
+          "applicantUserId",
           "applicant",
           "submittedAt",
           "submissions",
@@ -40605,6 +40606,10 @@
           },
           "status": {
             "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "applicantUserId": {
+            "type": "string",
+            "format": "uuid"
           },
           "applicant": {
             "$ref": "#/components/schemas/PersonName"

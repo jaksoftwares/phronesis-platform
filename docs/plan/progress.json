@@ -1,11 +1,11 @@
 {
-  "overallPercent": 88.4,
+  "overallPercent": 89.4,
   "totalWeeks": 44,
   "totals": {
-    "done": 137,
+    "done": 138,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 15
+    "todo": 14
   },
   "currentPhase": 0,
   "phases": [
@@ -891,15 +891,15 @@
       "title": "Administration, reporting, audit & safeguarding",
       "weeks": 3,
       "counts": {
-        "done": 6,
+        "done": 7,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 1
+        "todo": 0
       },
       "total": 7,
-      "percent": 85.7,
+      "percent": 100,
       "exited": false,
-      "state": "In progress",
+      "state": "Awaiting exit review",
       "items": [
         {
           "id": "P10.1",
@@ -934,7 +934,7 @@
         {
           "id": "P10.6",
           "title": "Frontend: Staff Console dashboard and reports, audit explorer, safeguarding workspace (`/staff/concerns`, restrictions, takedowns), \"Report a concern\" on learner, guardian and teacher pages, blocked teachers, the person's concerns and restrictions (`/account/concerns`, `/account/restrictions`), settings, data requests (`/staff/privacy`); members' privacy page for a copy of their data and account deletion (`/account/privacy`).",
-          "status": "todo"
+          "status": "done"
         }
       ]
     },
