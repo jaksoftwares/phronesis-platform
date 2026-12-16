@@ -81,6 +81,7 @@ services:
     environment:
       NODE_ENV: production
       API_ORIGIN: "https://api.${DOMAIN}"
+      SITE_ORIGIN: "https://${DOMAIN}"
     networks:
       edge:
         aliases: [prod-web]

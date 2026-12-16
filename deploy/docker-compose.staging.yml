@@ -34,6 +34,7 @@ services:
     environment:
       NODE_ENV: production
       API_ORIGIN: "https://api.staging.${DOMAIN:?}"
+      SITE_ORIGIN: "https://staging.${DOMAIN:?}"
     networks:
       edge:
         aliases: [staging-web]
