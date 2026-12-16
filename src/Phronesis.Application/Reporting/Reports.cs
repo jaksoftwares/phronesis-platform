@@ -50,7 +50,8 @@ public sealed record ReportView(
     IReadOnlyList<ReportTable> Breakdowns);
 
 /// <summary>The period and filters as the database reads them. <paramref name="To"/> is the first moment after the last day.</summary>
-public sealed record ReportScope(DateTimeOffset From, DateTimeOffset To, DateTimeOffset Now, int? Grade = null, string? Subject = null, string? Plan = null);
+public sealed record ReportScope(DateTimeOffset From, DateTimeOffset To, DateTimeOffset Now, int? Grade = null, string? Subject = null, string? Plan = null,
+    int? CountyCode = null);
 
 /// <summary>A dashboard figure, with the same figure for the period before when it is about the period.</summary>
 public sealed record DashboardFigure(string Key, string Name, ReportUnit Unit, bool Now, string? Note, decimal? Value, decimal? Previous);

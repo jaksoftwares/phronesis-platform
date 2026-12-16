@@ -88,7 +88,7 @@ internal sealed class SqlReportData(PhronesisDbContext db) : IReportData
         return new ReportTable(query.Key, query.Name, query.Columns, rows);
     }
 
-    private static decimal? Number(DbDataReader reader, int column, ReportUnit unit)
+    internal static decimal? Number(DbDataReader reader, int column, ReportUnit unit)
     {
         if (reader.IsDBNull(column))
         {
@@ -104,8 +104,8 @@ internal sealed class SqlReportData(PhronesisDbContext db) : IReportData
         };
     }
 
-    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Every statement is a constant in ReportQueries; values are parameters.")]
-    private async IAsyncEnumerable<DbDataReader> ReadAsync(
+    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Every statement is a constant in ReportQueries or NationalQueries; values are parameters.")]
+    internal async IAsyncEnumerable<DbDataReader> ReadAsync(
         string sql, ReportScope scope, ReportGrouping groupBy, int? limit, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await db.Database.OpenConnectionAsync(cancellationToken);
@@ -121,6 +121,7 @@ internal sealed class SqlReportData(PhronesisDbContext db) : IReportData
             Add(command, "grade", NpgsqlDbType.Integer, scope.Grade);
             Add(command, "subject", NpgsqlDbType.Text, scope.Subject);
             Add(command, "plan", NpgsqlDbType.Text, scope.Plan);
+            Add(command, "county", NpgsqlDbType.Integer, scope.CountyCode);
             Add(command, "unit", NpgsqlDbType.Text, groupBy.ToString().ToLowerInvariant());
             Add(command, "limit", NpgsqlDbType.Bigint, (long?)limit);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);

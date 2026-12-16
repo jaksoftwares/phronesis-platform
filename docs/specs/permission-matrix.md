@@ -56,7 +56,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `payments.confirm` | Check reported M-PESA payments against the Paybill statement and confirm or reject them. Told by email of every payment reported. Never for your own orders. | ✓ | | ✓ | | | | | | | | |
 | `plans.manage` | Set up the plans people buy: price, length and what each grants; put them on sale and withdraw them. | ✓ | | ✓ | | | | | | | | |
 | `refunds.record` | Record a refund made on M-PESA against an order, optionally ending what it bought. Never for your own orders. | ✓ | | ✓ | | | | | | | | |
-| `reports.view` | See the management dashboard and the reports on learners, teachers, content, assessments, classes and subscriptions, and download their rows (teachers by name, learners by admission number only). Amounts of money need finance reports as well. | ✓ | ✓ | ✓ | | | | | | | | |
+| `reports.view` | See the management dashboard and the reports on learners, teachers, content, assessments, classes and subscriptions, activity by county, teacher coverage and how quickly work is done, and download their rows (teachers by name, learners by admission number only). Amounts of money need finance reports as well. | ✓ | ✓ | ✓ | | | | | | | | |
 | `roles.assign` | Give staff roles to staff members and take them away. Only Super Admins can give or remove the Super Admin and Admin roles. | ✓ | ✓ | | | | | | | | | |
 | `roles.view` | See roles, the permissions each one grants and how many people hold it. | ✓ | ✓ | | | | | | | | | |
 | `safeguarding.incidents` | See concerns and incidents raised from classes, including reported teacher no-shows, with who joined; uphold or dismiss them (upholding a no-show returns the learners' credits). | ✓ | ✓ | | | | | ✓ | | | | |

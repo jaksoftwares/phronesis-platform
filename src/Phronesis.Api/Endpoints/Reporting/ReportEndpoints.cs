@@ -21,8 +21,6 @@ public sealed record RequestReportExportRequest(ReportKind Kind, DateOnly From, 
 /// </summary>
 internal sealed class ReportEndpoints : IEndpointModule
 {
-    private const string CsvType = "text/csv";
-
     private sealed record Filters(
         [FromQuery(Name = "from")] DateOnly From, [FromQuery(Name = "to")] DateOnly To, [FromQuery(Name = "grade")] int? Grade,
         [FromQuery(Name = "subject")] string? Subject, [FromQuery(Name = "plan")] string? Plan)
@@ -65,14 +63,11 @@ internal sealed class ReportEndpoints : IEndpointModule
             .ProducesValidationProblem();
 
         reports.MapGet(path + "/csv", async ([AsParameters] Filters filters, ICommandHandler<ExportReport, CsvFile> handler, HttpContext http, CancellationToken ct) =>
-            {
-                var file = await handler.Handle(new ExportReport(filters.For(kind)), ct);
-                return file.IsFailure ? file.ToProblem() : Private(http, Results.File(file.Value.Content, CsvType + "; charset=utf-8", file.Value.FileName));
-            })
+                (await handler.Handle(new ExportReport(filters.For(kind)), ct)).ToCsv(http))
             .RequirePermission(permission)
             .WithName($"Download{name}Report")
             .WithSummary($"The rows behind the {name.ToLowerInvariant()} report as CSV, up to {ReportRules.MaxDirectRows:N0}; ask for a file beyond that (409 reports.too_large). Recorded")
-            .Produces(StatusCodes.Status200OK, contentType: CsvType)
+            .Produces(StatusCodes.Status200OK, contentType: ReportFiles.CsvType)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
     }
@@ -102,19 +97,12 @@ internal sealed class ReportEndpoints : IEndpointModule
         exports.MapGet("/{id:guid}/file", async (Guid id, ICommandHandler<DownloadReportExport, ReportExportFile> handler, HttpContext http, CancellationToken ct) =>
             {
                 var file = await handler.Handle(new DownloadReportExport(id), ct);
-                return file.IsFailure ? file.ToProblem() : Private(http, Results.Stream(file.Value.Content, CsvType + "; charset=utf-8", file.Value.FileName));
+                return file.IsFailure ? file.ToProblem() : ReportFiles.Private(http, Results.Stream(file.Value.Content, ReportFiles.CsvType + "; charset=utf-8", file.Value.FileName));
             })
             .WithName("DownloadReportExport")
             .WithSummary("Download a file you asked for. Recorded")
-            .Produces(StatusCodes.Status200OK, contentType: CsvType)
+            .Produces(StatusCodes.Status200OK, contentType: ReportFiles.CsvType)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
-    }
-
-    private static IResult Private(HttpContext http, IResult file)
-    {
-        http.Response.Headers.CacheControl = "no-store, private";
-        http.Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return file;
     }
 }

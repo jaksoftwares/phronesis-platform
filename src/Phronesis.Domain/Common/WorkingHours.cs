@@ -38,4 +38,27 @@ public static class WorkingHours
 
         return t.ToUniversalTime();
     }
+
+    /// <summary>The working time between two moments; zero when <paramref name="to"/> isn't after <paramref name="from"/>.</summary>
+    public static TimeSpan Between(DateTimeOffset from, DateTimeOffset to)
+    {
+        var (start, end) = (from.ToOffset(Eat).DateTime, to.ToOffset(Eat).DateTime);
+        var total = TimeSpan.Zero;
+        for (var day = start.Date; day <= end.Date; day = day.AddDays(1))
+        {
+            if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            {
+                continue;
+            }
+
+            var opens = start > day + DayStarts ? start : day + DayStarts;
+            var closes = end < day + DayEnds ? end : day + DayEnds;
+            if (closes > opens)
+            {
+                total += closes - opens;
+            }
+        }
+
+        return total;
+    }
 }

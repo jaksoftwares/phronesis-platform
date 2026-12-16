@@ -101,7 +101,9 @@ public static class DependencyInjection
         services.AddScoped<Application.Notifications.IAnnouncementAudience, Notifications.EfAnnouncementAudience>();
         services.AddScoped<Application.Notifications.IAnnouncementEmails, Notifications.RazorAnnouncementEmails>();
         services.AddScoped<Application.Support.ISupportTicketRepository, Support.EfSupportTicketRepository>();
-        services.AddScoped<Application.Reporting.IReportData, Reporting.SqlReportData>();
+        services.AddScoped<Reporting.SqlReportData>();
+        services.AddScoped<Application.Reporting.IReportData>(sp => sp.GetRequiredService<Reporting.SqlReportData>());
+        services.AddScoped<Application.Reporting.INationalData, Reporting.SqlNationalData>();
         services.AddScoped<Application.Reporting.IReportExportRepository, Reporting.EfReportExportRepository>();
         services.AddSingleton<Reporting.ReportExportWriter>();
         services.AddScoped<Application.Support.ISupportDirectory, Support.EfSupportDirectory>();

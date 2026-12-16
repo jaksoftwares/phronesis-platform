@@ -101,7 +101,7 @@ public static class Permissions
 
     public static class Reports
     {
-        [Description("See the management dashboard and the reports on learners, teachers, content, assessments, classes and subscriptions, and download their rows (teachers by name, learners by admission number only). Amounts of money need finance reports as well.")]
+        [Description("See the management dashboard and the reports on learners, teachers, content, assessments, classes and subscriptions, activity by county, teacher coverage and how quickly work is done, and download their rows (teachers by name, learners by admission number only). Amounts of money need finance reports as well.")]
         public const string View = "reports.view";
     }
 

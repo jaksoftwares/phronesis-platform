@@ -57,6 +57,14 @@ internal static class ReportQueries
 
     private static TableQuery Periods(string sql, params ReportColumn[] columns) => new("periods", "Over time", sql, columns);
 
+    /// <summary>Whether someone is on a learner plan now that money was paid for; a free or gifted plan isn't.</summary>
+    internal static string OnPaidPlan(string userId) => $"""
+        EXISTS (SELECT 1 FROM commerce.subscriptions s
+                JOIN commerce.plans p ON p.id = s.plan_id AND p.audience = 'Learner'
+                JOIN commerce.orders o ON o.id = s.order_id AND o.amount_paid > 0
+                WHERE s.user_id = {userId} AND s.status = 'Active' AND s.starts_at <= @now AND s.ends_at > @now)
+        """;
+
     // ---------------------------------------------------------------- learners
 
     private static ReportDefinition Learners()
@@ -65,11 +73,7 @@ internal static class ReportQueries
         var l = $"""
             WITH l AS (
                 SELECT l.*, (l.status = 'Active' AND u.status = 'Active') AS active,
-                       (l.status = 'Active' AND u.status = 'Active' AND EXISTS (
-                           SELECT 1 FROM commerce.subscriptions s
-                           JOIN commerce.plans p ON p.id = s.plan_id AND p.audience = 'Learner'
-                           JOIN commerce.orders o ON o.id = s.order_id AND o.amount_paid > 0
-                           WHERE s.user_id = l.user_id AND s.status = 'Active' AND s.starts_at <= @now AND s.ends_at > @now)) AS paying
+                       (l.status = 'Active' AND u.status = 'Active' AND {OnPaidPlan("l.user_id")}) AS paying
                 FROM people.learners l JOIN identity.users u ON u.id = l.user_id
                 WHERE (@grade IS NULL OR l.grade = @grade) AND (@subject IS NULL OR @subject = ANY(l.subject_codes))
             ),

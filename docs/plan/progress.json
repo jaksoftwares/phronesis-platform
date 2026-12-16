@@ -1,11 +1,11 @@
 {
-  "overallPercent": 84.6,
+  "overallPercent": 85.5,
   "totalWeeks": 44,
   "totals": {
-    "done": 133,
+    "done": 134,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 19
+    "todo": 18
   },
   "currentPhase": 0,
   "phases": [
@@ -891,13 +891,13 @@
       "title": "Administration, reporting, audit & safeguarding",
       "weeks": 3,
       "counts": {
-        "done": 2,
+        "done": 3,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 5
+        "todo": 4
       },
       "total": 7,
-      "percent": 28.6,
+      "percent": 42.9,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -914,7 +914,7 @@
         {
           "id": "P10.7",
           "title": "National operations view: learners, guardians, teachers, buyers, sales and class activity by county (from profile county), teacher coverage per subject and county, service-level indicators (payment confirmation time, review turnaround, support response) so Phronesis can run and grow operations across Kenya.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P10.3",
