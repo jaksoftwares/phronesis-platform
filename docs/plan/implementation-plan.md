@@ -404,9 +404,9 @@ How it is enforced:
 - [x] P10.2 Reporting: management dashboard (learners, teachers, content, subscriptions, revenue, exam paper sales, classes, attendance, assessments), report pages with filters and CSV export, export jobs for large reports; read models where queries are heavy.
 - [x] P10.7 National operations view: learners, guardians, teachers, buyers, sales and class activity **by county** (from profile county), teacher coverage per subject and county, service-level indicators (payment confirmation time, review turnaround, support response) so Phronesis can run and grow operations across Kenya.
 - [x] P10.3 Audit explorer: search by actor, entity, action, date; entity history views (teacher, resource, payment); retention policy job.
-- [ ] P10.4 Data-subject rights (Kenya Data Protection Act): access/export and deletion requests workflow with approval, anonymisation strategy that preserves financial/audit records.
+- [x] P10.4 Data-subject rights (Kenya Data Protection Act): access/export and deletion requests workflow with approval, anonymisation strategy that preserves financial/audit records.
 - [ ] P10.5 Safeguarding: "Report a concern" on learner/teacher surfaces, concern triage by Safeguarding Lead, user restrictions and blocks, content takedown, incident records, escalation rules; security incident workflow runbook.
-- [ ] P10.6 Frontend: Staff Console dashboard and reports, audit explorer, safeguarding workspace, settings.
+- [ ] P10.6 Frontend: Staff Console dashboard and reports, audit explorer, safeguarding workspace, settings, data requests (`/staff/privacy`); members' privacy page for a copy of their data and account deletion (`/account/privacy`).
 
 **Exit criteria (Milestone M6):** management can answer "how many active paying learners, revenue this month, classes delivered, content published, open concerns" from the console without developer help; a concern can be raised, triaged and actioned with full audit.
 

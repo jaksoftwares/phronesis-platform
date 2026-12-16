@@ -101,6 +101,7 @@ public static class NoticeTemplates
     private const string Requester = "Requester";
     private const string Agents = "Help desk";
     private const string Exporter = "Staff member who asked for it";
+    private const string DataSubject = "The person who asked";
 
     // ---------------------------------------------------------------- classes
 
@@ -403,6 +404,28 @@ public static class NoticeTemplates
 
     public static readonly NoticeTemplate ExportFailed = new("reports.export_failed", NotificationTopic.Account, Exporter, "Report file couldn't be made",
         new("Your report file couldn't be made", "{export} couldn't be made. Open your report files to see why."));
+
+    // ---------------------------------------------------------------- personal data
+
+    public static readonly NoticeTemplate DataCopyReady = new("privacy.copy_ready", NotificationTopic.Account, DataSubject, "Copy of your data ready",
+        new("The copy of your data is ready", "You can download the copy of your data. It is deleted after {days} days."));
+
+    public static readonly NoticeTemplate DataCopyFailed = new("privacy.copy_failed", NotificationTopic.Account, DataSubject, "Copy of your data couldn't be made",
+        new("The copy of your data couldn't be made", "Something went wrong while we made the copy of your data. Please ask for it again, or contact our help desk."));
+
+    public static readonly NoticeTemplate DeletionRequested = new("privacy.deletion_requested", NotificationTopic.Account, "The person, and the guardian who asked", "Account deletion requested",
+        new("We received a request to delete an account",
+            "We received a request to delete {person}'s account. Our staff check it first, and nothing is deleted until they approve it. If this is a mistake, take the request back from your privacy page."));
+
+    public static readonly NoticeTemplate DeletionWaiting = new("privacy.deletion_waiting", NotificationTopic.Account, "Staff who decide on data requests", "Deletion request waiting",
+        new("Deletion request from {person}", "A request to delete {person}'s account is waiting for a decision."));
+
+    public static readonly NoticeTemplate DeletionRefused = new("privacy.deletion_refused", NotificationTopic.Account, "The person, and the guardian who asked", "Account deletion refused",
+        new("The account wasn't deleted", "We looked at the request to delete {person}'s account and couldn't approve it. Your privacy page says why."));
+
+    public static readonly NoticeTemplate DeletionDone = new("privacy.deletion_done", NotificationTopic.Account, "The person by email, and the guardian who asked", "Account deleted",
+        new("The account has been deleted",
+            "The account you asked us to delete has been deleted, and its personal details with it. We keep only the records we must, such as payments and classes held."));
 
     // ---------------------------------------------------------------- catalogue
 

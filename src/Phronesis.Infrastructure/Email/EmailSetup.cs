@@ -115,6 +115,12 @@ internal sealed partial class SmtpEmailSender(IOptions<EmailOptions> options, IL
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
+        if (Domain.Identity.User.IsErasedAddress(message.To.Address))
+        {
+            // The account was deleted after this was queued.
+            return;
+        }
+
         var o = options.Value;
 
         using var mime = new MimeMessage();

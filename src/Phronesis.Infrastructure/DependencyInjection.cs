@@ -111,6 +111,10 @@ public static class DependencyInjection
         services.AddScoped<Application.Reporting.INationalData, Reporting.SqlNationalData>();
         services.AddScoped<Application.Reporting.IReportExportRepository, Reporting.EfReportExportRepository>();
         services.AddSingleton<Reporting.ReportExportWriter>();
+        services.AddScoped<Application.Compliance.IDataRequestRepository, Compliance.EfDataRequestRepository>();
+        services.AddScoped<Application.Compliance.IAccountEraser, Compliance.AccountEraser>();
+        services.AddScoped<Compliance.PersonalDataCopy>();
+        services.AddSingleton<Compliance.DataRequestRunner>();
         services.AddScoped<Application.Support.ISupportDirectory, Support.EfSupportDirectory>();
         services.AddScoped<Application.Support.ISupportEmails, Support.RazorSupportEmails>();
         services.AddSingleton<Application.Notifications.ISmsSender, Notifications.DisabledSmsSender>();

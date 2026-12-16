@@ -29,6 +29,7 @@ public static class DependencyInjection
         {
             services.AddScoped<Identity.SessionIssuer>();
             services.AddScoped<Compliance.AgreementStatus>();
+            services.AddScoped<Compliance.DataRequestDesk>();
             services.AddScoped<People.GuardianConsent>();
             services.AddScoped<Academic.CurriculumEditing>();
             services.AddScoped<Academic.CurriculumImporter>();

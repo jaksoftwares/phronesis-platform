@@ -95,6 +95,13 @@ internal sealed class Notifier(PhronesisDbContext db, IClock clock) : INotifier
         var saved = await db.Set<Notification>().FirstOrDefaultAsync(n => n.UserId == notice.UserId && n.Key == notice.Key, cancellationToken);
         if (saved is null)
         {
+            var address = await db.Set<User>().Where(u => u.Id == notice.UserId).Select(u => u.Email).FirstOrDefaultAsync(cancellationToken);
+            if (address is null || User.IsErasedAddress(address))
+            {
+                // The account was deleted: it has no inbox.
+                return;
+            }
+
             var chosen = await db.Set<NotificationPreference>().AsNoTracking()
                 .Where(p => p.UserId == notice.UserId && p.Topic == notice.Topic)
                 .Select(p => (EmailMode?)p.Mode)

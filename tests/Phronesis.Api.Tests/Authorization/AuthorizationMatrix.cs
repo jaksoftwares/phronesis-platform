@@ -167,6 +167,11 @@ public static class AuthorizationMatrix
         SignedIn("PATCH", "/api/v1/me/profile", body: new { displayName = "" }),
         SignedIn("POST", "/api/v1/me/email", body: new { newEmail = "", currentPassword = "" }),
         SignedIn("GET", "/api/v1/me/sessions"),
+        SignedIn("GET", "/api/v1/me/data-requests/", "/api/v1/me/data-requests"),
+        SignedIn("POST", "/api/v1/me/data-requests/copy"),
+        SignedIn("POST", "/api/v1/me/data-requests/deletion", body: new { learnerId = Nobody, reason = "" }),
+        SignedIn("DELETE", "/api/v1/me/data-requests/{id:guid}", $"/api/v1/me/data-requests/{Nobody}"),
+        SignedIn("GET", "/api/v1/me/data-requests/{id:guid}/file", $"/api/v1/me/data-requests/{Nobody}/file"),
         SignedIn("DELETE", "/api/v1/me/sessions/{id:guid}", "/api/v1/me/sessions/00000000-0000-0000-0000-000000000001"),
         SignedIn("POST", "/api/v1/me/sessions/end-others"),
         Public("POST", "/api/v1/auth/email/confirm", body: new { token = "" }),
@@ -198,6 +203,12 @@ public static class AuthorizationMatrix
         Staff("GET", "/api/v1/admin/payments/{id:guid}/audit", $"/api/v1/admin/payments/{Nobody}/audit", [Roles.SuperAdmin, Roles.Admin, Roles.FinanceAdmin]),
         Staff("GET", "/api/v1/admin/retention/", "/api/v1/admin/retention", [Roles.SuperAdmin]),
         Staff("PUT", "/api/v1/admin/retention/", "/api/v1/admin/retention", [Roles.SuperAdmin], body: new { enabled = false }),
+
+        // Staff Console: requests for a copy of one's data or for deletion
+        Staff("GET", "/api/v1/admin/data-requests/", "/api/v1/admin/data-requests", StaffManage),
+        Staff("GET", "/api/v1/admin/data-requests/{id:guid}", $"/api/v1/admin/data-requests/{Nobody}", StaffManage),
+        Staff("POST", "/api/v1/admin/data-requests/{id:guid}/approve", $"/api/v1/admin/data-requests/{Nobody}/approve", StaffManage, body: new { guardianAgreement = (string?)null }),
+        Staff("POST", "/api/v1/admin/data-requests/{id:guid}/refuse", $"/api/v1/admin/data-requests/{Nobody}/refuse", StaffManage, body: new { reason = "" }),
 
         // Staff Console: security events
         Staff("GET", "/api/v1/admin/security-events/", "/api/v1/admin/security-events", StaffManage),

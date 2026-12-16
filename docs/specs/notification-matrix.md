@@ -12,7 +12,7 @@ twice. A failed email is retried by the outbox without a second inbox entry.
 ## Wording
 
 The built-in wording of every event below is in one place, `NoticeTemplates` in the application. An event that says
-different things to different people has several templates (86 in all), coded as the event plus a variant, e.g.
+different things to different people has several templates (92 in all), coded as the event plus a variant, e.g.
 `classes.booking_moved` for the learner's side and `classes.booking_moved.teacher`. Staff with `notifications.templates`
 can change a template's title (also the email's subject), its message and the email's opening paragraph, preview it with
 sample details, and go back to the built-in wording (P10.1). They can only fill in the placeholders the built-in wording
@@ -155,6 +155,19 @@ the rest normal.
 | `reports.export_failed`  | The staff member who asked for it  | Staff Console: files   |
 
 A failed run is tried three times before the person is told. Files are deleted after 7 days.
+
+### Personal data (topic: Account)
+
+| Event                        | Recipients                                                              | Opens                  |
+| ---------------------------- | ----------------------------------------------------------------------- | ---------------------- |
+| `privacy.copy_ready`         | The person who asked                                                    | Their privacy page     |
+| `privacy.copy_failed`        | The person who asked                                                    | Their privacy page     |
+| `privacy.deletion_requested` | The person, and the guardian who asked                                  | Their privacy page     |
+| `privacy.deletion_waiting`   | Super Admins and Admins, except the person and whoever asked            | Staff Console request  |
+| `privacy.deletion_refused`   | The person, and the guardian who asked, with the reason                 | Their privacy page     |
+| `privacy.deletion_done`      | The person's former address (email only), and the guardian who asked    | The guardian's page    |
+
+A deleted account gets no more notices or emails.
 
 ## Email only (not in the inbox)
 

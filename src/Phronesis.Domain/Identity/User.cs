@@ -221,6 +221,25 @@ public sealed class User : AggregateRoot
             : ChangeStatus(AccountStatus.Deactivated, reason.Trim(), by, at);
     }
 
+    /// <summary>The name shown wherever a deleted account is still mentioned.</summary>
+    public const string ErasedName = "Deleted user";
+
+    private const string ErasedDomain = "@deleted.invalid";
+
+    /// <summary>An address made up for a deleted account: it must never be written to.</summary>
+    public static bool IsErasedAddress(string email) => email?.EndsWith(ErasedDomain, StringComparison.OrdinalIgnoreCase) ?? false;
+
+    /// <summary>
+    /// Deletes the person from the account (P10.4). The row stays, as payments, classes and the audit trail point at it,
+    /// but holds nothing about them, and it can never be used again.
+    /// </summary>
+    public void Erase(DateTimeOffset at)
+    {
+        Email = NormalizedEmail = $"deleted-{Id}{ErasedDomain}";
+        (DisplayName, Status, StatusReason, StatusChangedAt, StatusChangedBy) = (ErasedName, AccountStatus.Deactivated, "Deleted at the person's request.", at, null);
+        (EmailVerifiedAt, LastSignInAt) = (null, null);
+    }
+
     private static Error? RequireReason(string? reason) =>
         string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > MaxReasonLength ? UserErrors.ReasonRequired : null;
 

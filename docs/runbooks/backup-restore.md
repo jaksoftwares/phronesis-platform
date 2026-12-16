@@ -36,6 +36,32 @@ scripts/restore.sh <snapshot-id> production # real recovery (asks you to type "p
 
 The restore loads the database into a temporary database first, then swaps it in. It replaces the files volume, runs `migrate` and starts the API and web again.
 
+### Accounts deleted since the backup
+
+A restore brings back accounts that people had deleted after the backup was made. They must be deleted again.
+
+1. **Before restoring**, if the current database can still be read, list them and keep the list off the server:
+
+   ```sql
+   SELECT user_id FROM compliance.data_requests WHERE kind = 'Deletion' AND erased_at > '<time of the backup>';
+   ```
+
+2. **After restoring**, queue each one again. The platform deletes them within a few minutes:
+
+   ```sql
+   DELETE FROM compliance.data_requests WHERE user_id = '<id>' AND kind = 'Deletion' AND status IN ('Requested', 'Queued', 'Running');
+   INSERT INTO compliance.data_requests (id, user_id, requested_by, kind, status, requested_at, attempts, files_to_delete, created_at, updated_at)
+   VALUES (gen_random_uuid(), '<id>', '<id>', 'Deletion', 'Queued', now(), 0, '[]', now(), now());
+   ```
+
+3. Check that each is `Completed`. One that went back to `Requested` says why in `problem`, and is decided in the Staff Console.
+
+If the current database can't be read, the list is lost with it: compare the "account has been deleted" emails in the mail
+provider's log with the restored accounts.
+
+Until a backup is thrown away (at most 6 months), it still holds the details of people deleted since. Backups are encrypted
+and only used to recover.
+
 ## Monthly restore drill
 
 1. `scripts/restore.sh latest staging`

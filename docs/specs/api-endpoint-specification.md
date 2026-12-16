@@ -1482,22 +1482,26 @@ GET
 /api/v1/payments/{paymentId}/audit
 Finance/Admin
 Payment audit
-POST
-/api/v1/me/data-export
-Authenticated
-Request data export
 GET
-/api/v1/me/data-export/{jobId}
+/api/v1/me/data-requests
 Authenticated
-Export status
+Own requests and their status
 POST
-/api/v1/me/deletion-request
+/api/v1/me/data-requests/copy
 Authenticated
-Request deletion
+Request a copy of one's data
 GET
-/api/v1/me/deletion-request
+/api/v1/me/data-requests/{requestId}/file
 Authenticated
-Deletion status
+Download the copy
+POST
+/api/v1/me/data-requests/deletion
+Authenticated
+Request deletion (own account, or a learner under 18 as their guardian)
+DELETE
+/api/v1/me/data-requests/{requestId}
+Authenticated
+Withdraw a deletion request
 GET
 /api/v1/admin/data-requests
 Privacy/Admin
@@ -1507,9 +1511,9 @@ POST
 Authorized
 Approve request
 POST
-/api/v1/admin/data-requests/{requestId}/reject
+/api/v1/admin/data-requests/{requestId}/refuse
 Authorized
-Reject request
+Refuse request
 
 
 31. Phase 9 — M31 Security, Safeguarding & Abuse

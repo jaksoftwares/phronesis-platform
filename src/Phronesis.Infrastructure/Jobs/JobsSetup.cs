@@ -62,6 +62,7 @@ internal static class JobsSetup
             services.AddHostedService<Support.SupportSchedule>();
             services.AddHostedService<Reporting.ReportExportSchedule>();
             services.AddHostedService<Administration.RetentionSchedule>();
+            services.AddHostedService<Compliance.DataRequestSchedule>();
         }
 
         return services;

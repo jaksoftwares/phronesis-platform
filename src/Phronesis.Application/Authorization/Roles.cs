@@ -50,6 +50,7 @@ public static class Roles
             Authorization.Permissions.Learners.AssignTeachers,
             Authorization.Permissions.Learners.ViewProgress,
             Authorization.Permissions.Notifications.Templates,
+            Authorization.Permissions.Privacy.Requests,
             Authorization.Permissions.Reports.View,
             Authorization.Permissions.Roles.Assign,
             Authorization.Permissions.Roles.View,

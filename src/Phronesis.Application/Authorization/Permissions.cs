@@ -117,6 +117,12 @@ public static class Permissions
         public const string View = "finance.reports";
     }
 
+    public static class Privacy
+    {
+        [Description("See requests to delete an account or get a copy of one's data, and approve or refuse deletions. Never one's own.")]
+        public const string Requests = "privacy.requests";
+    }
+
     public static class Reports
     {
         [Description("See the management dashboard and the reports on learners, teachers, content, assessments, classes and subscriptions, activity by county, teacher coverage and how quickly work is done, and download their rows (teachers by name, learners by admission number only). Amounts of money need finance reports as well.")]

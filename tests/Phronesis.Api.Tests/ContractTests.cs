@@ -79,6 +79,14 @@ public sealed class ContractTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
+    public async Task Personal_data_inventory_matches_the_map_that_deletions_follow()
+    {
+        var actual = Phronesis.Infrastructure.Compliance.PersonalData.Inventory();
+        var committed = await Snapshots.CommittedAsync("docs/specs/data-inventory.md", actual, TestContext.Current.CancellationToken);
+        committed.ShouldBe(actual, "The personal-data map changed. Run the tests with UPDATE_SNAPSHOTS=1 and commit docs/specs/data-inventory.md.");
+    }
+
+    [Fact]
     public void Startup_fails_fast_without_a_signing_key()
     {
         using var broken = factory.WithWebHostBuilder(b => b.UseSetting("Auth:Jwt:SigningKey", ""));
