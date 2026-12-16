@@ -254,6 +254,7 @@ internal sealed class PaymentSubmissionConfiguration : IEntityTypeConfiguration<
     public void Configure(EntityTypeBuilder<PaymentSubmission> builder)
     {
         builder.ToTable("payment_submissions", Schemas.Commerce);
+        builder.HasIndex(p => new { p.Status, p.PaidAt });
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Code).HasMaxLength(10);
 

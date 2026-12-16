@@ -99,6 +99,12 @@ public static class Permissions
         public const string View = "finance.reports";
     }
 
+    public static class Reports
+    {
+        [Description("See the management dashboard and the reports on learners, teachers, content, assessments, classes and subscriptions, and download their rows (teachers by name, learners by admission number only). Amounts of money need finance reports as well.")]
+        public const string View = "reports.view";
+    }
+
     public static class Store
     {
         [Description("Set up the exam papers store: products and bundles over papers that may be sold, prices and sales, listing, unlisting, retiring and featuring; the store's orders and the downloads log with its abuse flags.")]

@@ -12,7 +12,7 @@ twice. A failed email is retried by the outbox without a second inbox entry.
 ## Wording
 
 The built-in wording of every event below is in one place, `NoticeTemplates` in the application. An event that says
-different things to different people has several templates (84 in all), coded as the event plus a variant, e.g.
+different things to different people has several templates (86 in all), coded as the event plus a variant, e.g.
 `classes.booking_moved` for the learner's side and `classes.booking_moved.teacher`. Staff with `notifications.templates`
 can change a template's title (also the email's subject), its message and the email's opening paragraph, preview it with
 sample details, and go back to the built-in wording (P10.1). They can only fill in the placeholders the built-in wording
@@ -146,6 +146,15 @@ Requests nobody answers within the first-response target for their priority are 
 in working time (Monday to Friday, 08:00 to 17:00 Nairobi time): first reply within 1, 2, 4 or 9 working hours and
 resolution within 1, 2, 3 or 5 working days for urgent, high, normal and low priority. Payment requests start high;
 the rest normal.
+
+### Report files (topic: Account)
+
+| Event                    | Recipients                         | Opens                  |
+| ------------------------ | ---------------------------------- | ---------------------- |
+| `reports.export_ready`   | The staff member who asked for it  | Staff Console: files   |
+| `reports.export_failed`  | The staff member who asked for it  | Staff Console: files   |
+
+A failed run is tried three times before the person is told. Files are deleted after 7 days.
 
 ## Email only (not in the inbox)
 

@@ -34,6 +34,9 @@ internal sealed class AttemptConfiguration : IEntityTypeConfiguration<Attempt>
     public void Configure(EntityTypeBuilder<Attempt> builder)
     {
         builder.ToTable("attempts", Schemas.Assessment);
+        builder.HasIndex(a => a.StartedAt);
+        builder.HasIndex(a => a.SubmittedAt);
+        builder.HasIndex(a => a.CompletedAt);
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.Score).HasPrecision(8, 2);

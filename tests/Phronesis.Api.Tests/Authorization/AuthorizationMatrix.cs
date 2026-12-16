@@ -74,6 +74,8 @@ public static class AuthorizationMatrix
     private static readonly RoleDefinition[] IncidentHandlers = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
     private static readonly RoleDefinition[] EarningsManagers = [Roles.SuperAdmin, Roles.FinanceAdmin];
 
+    private static readonly RoleDefinition[] ReportReaders = [Roles.SuperAdmin, Roles.Admin, Roles.FinanceAdmin];
+
     private static readonly RoleDefinition[] TeachersManage = [Roles.SuperAdmin, Roles.Admin, Roles.SafeguardingLead];
 
     public static readonly IReadOnlyList<EndpointExpectation> Rows =
@@ -99,6 +101,24 @@ public static class AuthorizationMatrix
         // Admin: settings, organisation, maintenance and wording (P10.1). Bodies are invalid, so nothing changes.
         Public("GET", "/api/v1/organisation"),
         Public("GET", "/api/v1/maintenance"),
+        Staff("GET", "/api/v1/reports/dashboard", "/api/v1/reports/dashboard", ReportReaders),
+        Staff("GET", "/api/v1/reports/learners", "/api/v1/reports/learners?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/learners/csv", "/api/v1/reports/learners/csv?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/teachers", "/api/v1/reports/teachers?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/teachers/csv", "/api/v1/reports/teachers/csv?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/content", "/api/v1/reports/content?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/content/csv", "/api/v1/reports/content/csv?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/assessments", "/api/v1/reports/assessments?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/assessments/csv", "/api/v1/reports/assessments/csv?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/classes", "/api/v1/reports/classes?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/classes/csv", "/api/v1/reports/classes/csv?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/subscriptions", "/api/v1/reports/subscriptions?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/subscriptions/csv", "/api/v1/reports/subscriptions/csv?from=2026-12-01&to=2026-12-02", ReportReaders),
+        Staff("GET", "/api/v1/reports/payments", "/api/v1/reports/payments?from=2026-12-01&to=2026-12-02", PaymentCheckers),
+        Staff("GET", "/api/v1/reports/payments/csv", "/api/v1/reports/payments/csv?from=2026-12-01&to=2026-12-02", PaymentCheckers),
+        Staff("GET", "/api/v1/reports/exports/", "/api/v1/reports/exports", ReportReaders),
+        Staff("POST", "/api/v1/reports/exports/", "/api/v1/reports/exports", ReportReaders, body: new { kind = "Classes", from = "2026-12-02", to = "2026-12-01" }),
+        Staff("GET", "/api/v1/reports/exports/{id:guid}/file", "/api/v1/reports/exports/00000000-0000-0000-0000-000000000001/file", ReportReaders),
         Staff("GET", "/api/v1/admin/settings/", "/api/v1/admin/settings", StaffManage),
         Staff("PUT", "/api/v1/admin/settings/{key}", "/api/v1/admin/settings/payments.invoice_days", StaffManage, body: new { value = 0 }),
         Staff("DELETE", "/api/v1/admin/settings/{key}", "/api/v1/admin/settings/unknown", StaffManage),

@@ -52,6 +52,7 @@ public static class NoticePlaceholders
         new("day", "The day and time, without the time zone", "Tuesday 16 December at 16:00"),
         new("days", "A number of days", "7"),
         new("due", "When it was or is due", "16 Dec 2026, 4:00 pm EAT"),
+        new("export", "The report and its dates", "Classes report, 1 Dec 2026 to 31 Dec 2026"),
         new("from", "The old time", "Tuesday 16 December at 16:00 (Nairobi time)"),
         new("learner", "The learner's name", "Amina Hassan"),
         new("paper", "The exam paper's title", "Grade 7 Mathematics, Term 1"),
@@ -99,6 +100,7 @@ public static class NoticeTemplates
     private const string Authors = "Lead author and co-authors";
     private const string Requester = "Requester";
     private const string Agents = "Help desk";
+    private const string Exporter = "Staff member who asked for it";
 
     // ---------------------------------------------------------------- classes
 
@@ -393,6 +395,14 @@ public static class NoticeTemplates
     public static readonly NoticeTemplate TicketResolved = Support("support.resolved", Requester, "Request resolved",
         "Your request {reference} is resolved",
         "Our help desk has resolved \"{subject}\". If you still need help, reply within {days} days to reopen it. You can also rate the help you got.");
+
+    // ---------------------------------------------------------------- reports
+
+    public static readonly NoticeTemplate ExportReady = new("reports.export_ready", NotificationTopic.Account, Exporter, "Report file ready",
+        new("Your report file is ready", "{export} is ready to download. The file is deleted after {days} days."));
+
+    public static readonly NoticeTemplate ExportFailed = new("reports.export_failed", NotificationTopic.Account, Exporter, "Report file couldn't be made",
+        new("Your report file couldn't be made", "{export} couldn't be made. Open your report files to see why."));
 
     // ---------------------------------------------------------------- catalogue
 

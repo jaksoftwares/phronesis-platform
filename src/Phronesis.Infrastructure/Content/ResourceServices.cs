@@ -325,6 +325,7 @@ internal sealed class ResourceVersionConfiguration : IEntityTypeConfiguration<Re
     public void Configure(EntityTypeBuilder<ResourceVersion> builder)
     {
         builder.ToTable("resource_versions", Schemas.Content);
+        builder.HasIndex(v => v.PublishedAt);
         builder.HasKey(v => v.Id);
         builder.HasIndex(v => new { v.ResourceId, v.Number }).IsUnique();
         builder.Property(v => v.ChangeNote).HasMaxLength(ResourceVersion.MaxChangeNoteLength);
@@ -378,6 +379,7 @@ internal sealed class ResourceFileAccessConfiguration : IEntityTypeConfiguration
         builder.Property(a => a.IpAddress).HasMaxLength(64);
         builder.HasIndex(a => new { a.ResourceId, a.At });
         builder.HasIndex(a => new { a.UserId, a.At });
+        builder.HasIndex(a => a.At);
     }
 }
 

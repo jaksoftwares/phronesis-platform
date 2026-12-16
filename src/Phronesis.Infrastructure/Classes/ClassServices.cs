@@ -201,6 +201,7 @@ internal sealed class ClassSessionConfiguration : IEntityTypeConfiguration<Class
     {
         // The last line of defence against overbooking: no more seats than places, whatever the code does.
         builder.ToTable("class_sessions", Schemas.Classes, t => t.HasCheckConstraint("ck_class_sessions_seats", "seats_taken >= 0 AND seats_taken <= capacity"));
+        builder.HasIndex(x => x.StartsAt);
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Kind).HasConversion<string>().HasMaxLength(20);
         builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
@@ -217,6 +218,7 @@ internal sealed class ClassBookingConfiguration : IEntityTypeConfiguration<Class
     public void Configure(EntityTypeBuilder<ClassBooking> builder)
     {
         builder.ToTable("bookings", Schemas.Booking);
+        builder.HasIndex(x => x.StartsAt);
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Kind).HasConversion<string>().HasMaxLength(20);
         builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(20);

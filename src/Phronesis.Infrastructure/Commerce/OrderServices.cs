@@ -147,6 +147,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
     public void Configure(EntityTypeBuilder<Order> builder)
     {
         builder.ToTable("orders", Schemas.Commerce);
+        builder.HasIndex(o => o.PaidAt);
         builder.HasKey(o => o.Id);
         builder.HasIndex(o => o.InvoiceNumber).IsUnique();
         builder.Ignore(o => o.Reference);

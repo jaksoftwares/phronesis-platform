@@ -23,6 +23,14 @@ public static class Csv
         return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(text.ToString())];
     }
 
+    /// <summary>One line, for writing a large file a row at a time.</summary>
+    public static string Row(IReadOnlyList<string?> cells)
+    {
+        var text = new StringBuilder();
+        Line(text, cells);
+        return text.ToString();
+    }
+
     /// <summary>Makes a cell safe to open in a spreadsheet and quotes it when needed.</summary>
     public static string Cell(string? value)
     {

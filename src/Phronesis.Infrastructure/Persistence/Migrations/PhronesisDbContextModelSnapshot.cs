@@ -978,6 +978,15 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_attempts");
 
+                    b.HasIndex("CompletedAt")
+                        .HasDatabaseName("ix_attempts_completed_at");
+
+                    b.HasIndex("StartedAt")
+                        .HasDatabaseName("ix_attempts_started_at");
+
+                    b.HasIndex("SubmittedAt")
+                        .HasDatabaseName("ix_attempts_submitted_at");
+
                     b.HasIndex("Status", "Deadline")
                         .HasDatabaseName("ix_attempts_status_deadline");
 
@@ -1316,6 +1325,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_bookings");
+
+                    b.HasIndex("StartsAt")
+                        .HasDatabaseName("ix_bookings_starts_at");
 
                     b.HasIndex("BookedByUserId", "StartsAt")
                         .HasDatabaseName("ix_bookings_booked_by_user_id_starts_at");
@@ -1704,6 +1716,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_class_sessions");
+
+                    b.HasIndex("StartsAt")
+                        .HasDatabaseName("ix_class_sessions_starts_at");
 
                     b.HasIndex("OfferingId", "StartsAt")
                         .HasDatabaseName("ix_class_sessions_offering_id_starts_at");
@@ -2373,6 +2388,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_orders_invoice_number");
 
+                    b.HasIndex("PaidAt")
+                        .HasDatabaseName("ix_orders_paid_at");
+
                     b.HasIndex("ForUserId", "IssuedAt")
                         .HasDatabaseName("ix_orders_for_user_id_issued_at");
 
@@ -2476,6 +2494,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderId", "SubmittedAt")
                         .HasDatabaseName("ix_payment_submissions_order_id_submitted_at");
+
+                    b.HasIndex("Status", "PaidAt")
+                        .HasDatabaseName("ix_payment_submissions_status_paid_at");
 
                     b.HasIndex("Status", "SubmittedAt")
                         .HasDatabaseName("ix_payment_submissions_status_submitted_at");
@@ -3468,6 +3489,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_resource_file_accesses");
 
+                    b.HasIndex("At")
+                        .HasDatabaseName("ix_resource_file_accesses_at");
+
                     b.HasIndex("ResourceId", "At")
                         .HasDatabaseName("ix_resource_file_accesses_resource_id_at");
 
@@ -3663,6 +3687,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_resource_versions_grades");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Grades"), "gin");
+
+                    b.HasIndex("PublishedAt")
+                        .HasDatabaseName("ix_resource_versions_published_at");
 
                     b.HasIndex("SearchVector")
                         .HasDatabaseName("ix_resource_versions_search_vector");
@@ -5081,6 +5108,108 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.ToTable("teachers", "people");
                 });
 
+            modelBuilder.Entity("Phronesis.Domain.Reporting.ReportExport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<string>("FileKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("file_key");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date")
+                        .HasColumnName("from_date");
+
+                    b.Property<int?>("Grade")
+                        .HasColumnType("integer")
+                        .HasColumnName("grade");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Plan")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("plan");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<int?>("Rows")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows");
+
+                    b.Property<long?>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("subject");
+
+                    b.Property<DateOnly>("To")
+                        .HasColumnType("date")
+                        .HasColumnName("to_date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_report_exports");
+
+                    b.HasIndex("RequestedBy", "RequestedAt")
+                        .HasDatabaseName("ix_report_exports_requested_by_requested_at");
+
+                    b.HasIndex("Status", "RequestedAt")
+                        .HasDatabaseName("ix_report_exports_status_requested_at");
+
+                    b.ToTable("report_exports", "admin");
+                });
+
             modelBuilder.Entity("Phronesis.Domain.Staff.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6295,6 +6424,16 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.Navigation("Competences");
 
                     b.Navigation("Qualifications");
+                });
+
+            modelBuilder.Entity("Phronesis.Domain.Reporting.ReportExport", b =>
+                {
+                    b.HasOne("Phronesis.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_report_exports_users_requested_by");
                 });
 
             modelBuilder.Entity("Phronesis.Domain.Staff.StaffInvitation", b =>
