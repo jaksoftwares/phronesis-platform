@@ -497,7 +497,8 @@ internal sealed class OpenTeacherDocumentHandler(ITeacherRepository teachers, IA
 public sealed record AcceptTeacherAgreement(int Version) : ICommand<TeacherApplicationResponse>;
 
 internal sealed class AcceptTeacherAgreementHandler(
-    ICurrentUser current, ITeacherRepository teachers, AgreementStatus agreements, Commerce.OnboardingFees fees, IRequestContext request, IClock clock)
+    ICurrentUser current, ITeacherRepository teachers, AgreementStatus agreements, Commerce.OnboardingFees fees, IRequestContext request, IAuditTrail audit,
+    IClock clock)
     : ICommandHandler<AcceptTeacherAgreement, TeacherApplicationResponse>
 {
     public async Task<Result<TeacherApplicationResponse>> Handle(AcceptTeacherAgreement command, CancellationToken cancellationToken)
@@ -526,6 +527,7 @@ internal sealed class AcceptTeacherAgreementHandler(
             return error;
         }
 
+        audit.Record("teacher.agreement_accept", "Teacher", profile.UserId.ToString(), after: new { command.Version });
         var response = await TeacherApplications.ResponseAsync(teachers, profile, application, cancellationToken);
         return response with { Onboarding = await TeacherApplications.OnboardingAsync(profile, agreements, fees, cancellationToken) };
     }

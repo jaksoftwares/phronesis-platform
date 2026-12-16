@@ -180,6 +180,14 @@ public sealed class TeacherReviewTests(IdentityFactory factory) : IClassFixture<
         var decisions = await InDb(db => db.Set<AuditEntry>().Where(e => e.Action == "teachers.application_decide" && e.TargetId == id.ToString()).ToListAsync(Ct));
         decisions.Count.ShouldBe(2);
         decisions.ShouldAllBe(e => e.ActorUserId == reviewerUser.Id);
+
+        var history = (await Body(await reviewer.GetAsync($"/api/v1/admin/teachers/{user.Id}/audit?size=100", Ct))).GetProperty("data").EnumerateArray().ToList();
+        new[]
+        {
+            "teacher.application_submit", "teachers.application_assign", "teachers.interview_schedule", "teachers.application_checklist", "teachers.application_decide",
+        }.Except(history.Select(h => h.GetProperty("action").GetString()!)).ShouldBeEmpty();
+        history.ShouldContain(h => h.GetProperty("targetId").GetString() == idDoc.ToString() && h.GetProperty("action").GetString() == "teachers.document_review",
+            "the document was deleted, but not what was decided about it");
     }
 
     [Fact]
@@ -193,6 +201,8 @@ public sealed class TeacherReviewTests(IdentityFactory factory) : IClassFixture<
         (await Code(await Decide(second, id, "Reject", "No"))).ShouldBe("people.application_not_assigned_to_you");
         var noted = await Body(await second.PostAsJsonAsync($"{Queue}/{id}/notes", new { text = "Knows the applicant's school; no concerns." }, Ct));
         noted.GetProperty("notes")[0].GetProperty("author").GetString().ShouldBe(secondUser.DisplayName);
+        (await InDb(db => db.Set<AuditEntry>().SingleAsync(e => e.Action == "teachers.application_note" && e.TargetId == id.ToString(), Ct))).After
+            .ShouldBeNull("the words stay with the application");
 
         (await Body(await second.PostAsync($"{Queue}/{id}/assign", null, Ct))).GetProperty("assignedToYou").GetBoolean().ShouldBeTrue();
         (await Code(await Decide(first, id, "Reject", "No"))).ShouldBe("people.application_not_assigned_to_you");

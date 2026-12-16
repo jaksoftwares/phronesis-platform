@@ -45,6 +45,11 @@ public static class DependencyInjection
         services.AddScoped<Application.Administration.IPlatformConfigurationRepository, Administration.EfPlatformConfigurationRepository>();
         services.AddSingleton<Application.Administration.IPlatformConfiguration, Administration.CachedPlatformConfiguration>();
 
+        services.AddScoped<Administration.EfRetentionStore>();
+        services.AddScoped<Application.Administration.IRetentionStore>(sp => sp.GetRequiredService<Administration.EfRetentionStore>());
+        services.AddSingleton<Administration.RetentionCleaner>();
+        services.AddScoped<Application.Auditing.IAuditReader, Auditing.EfAuditReader>();
+
         services.AddScoped<IRoleReadRepository, EfRoleReadRepository>();
         services.AddScoped<ISeeder, AccessCatalogueSeeder>();
         services.AddSingleton<Application.Academic.ICurriculumCatalogue, Academic.CachedCurriculumCatalogue>();

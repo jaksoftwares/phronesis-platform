@@ -29,9 +29,14 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `admin.feature_flags` | Release or withdraw platform modules. | ✓ | | | | | | | | | | |
 | `admin.jobs` | Open the background jobs dashboard. | ✓ | | | | | | | | | | |
 | `admin.maintenance` | Close the platform for maintenance and open it again, and keep using it while it is closed to everyone else. | ✓ | | | | | | | | | | |
+| `admin.retention` | See how long old working records are kept, and turn the nightly clean-up that removes them on or off. | ✓ | | | | | | | | | | |
 | `admin.settings` | Change system settings, within their limits, and the organisation profile printed on emails, invoices and receipts. | ✓ | ✓ | | | | | | | | | |
 | `announcements.manage` | Write announcements for learners, guardians, teachers or staff, narrowed by grade or class; publish them now or schedule them, withdraw them, and see how many have read each one. | ✓ | ✓ | | | | | | | | | |
 | `assessments.grade` | Grade written answers (D-032): see each answer with its question and grading guide, without the learner's name, and give marks and feedback. | ✓ | | | ✓ | | | | | | | |
+| `audit.content` | See the history of a resource: edits, reviews, rights and publishing. | ✓ | ✓ | | ✓ | | | | | | | |
+| `audit.payments` | See the history of a payment and its order, with refunds. | ✓ | ✓ | ✓ | | | | | | | | |
+| `audit.teachers` | See the history of a teacher: their application, documents, agreement and standing. | ✓ | ✓ | | ✓ | | | | | | | |
+| `audit.view` | Search the audit trail: everything staff and members did that is recorded, with what changed and the address it was done from. | ✓ | ✓ | | | | | | | | | |
 | `classes.manage` | Set up classes: create one-to-one and group classes, assign approved teachers, publish, unpublish and archive any class. | ✓ | ✓ | | | | | | | | | |
 | `classes.questions` | See every class's questions and answers (O-08), answer them, and hide posts that shouldn't be there or show them again. | ✓ | ✓ | | | | | ✓ | | | | |
 | `content.contribute` | Write learning resources and questions as a teacher: create drafts, describe and classify them. Open once your onboarding is complete (teacher agreement accepted, onboarding fee paid); Phronesis reviews everything before it is published. | | | | | | | | ✓ | | | |

@@ -5639,6 +5639,9 @@ namespace Phronesis.Infrastructure.Persistence.Migrations
                     b.HasIndex("OccurredAt")
                         .HasDatabaseName("ix_entries_occurred_at");
 
+                    b.HasIndex("Action", "OccurredAt")
+                        .HasDatabaseName("ix_entries_action_occurred_at");
+
                     b.HasIndex("TargetType", "TargetId")
                         .HasDatabaseName("ix_entries_target_type_target_id");
 

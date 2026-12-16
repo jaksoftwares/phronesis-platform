@@ -47,5 +47,6 @@ internal sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEn
         builder.HasIndex(a => a.OccurredAt);
         builder.HasIndex(a => new { a.TargetType, a.TargetId });
         builder.HasIndex(a => a.ActorUserId);
+        builder.HasIndex(a => new { a.Action, a.OccurredAt });
     }
 }

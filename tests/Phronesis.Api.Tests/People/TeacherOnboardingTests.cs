@@ -111,7 +111,7 @@ public sealed class TeacherOnboardingTests(IdentityFactory factory) : IClassFixt
         (await teacher.GetFromJsonAsync<JsonElement[]>("/api/v1/me/agreements", Ct))!
             .ShouldContain(a => a.GetProperty("kind").GetString() == "TeacherAgreement" && a.GetProperty("version").GetInt32() == version);
         (await Code(await teacher.PostAsJsonAsync($"{Mine}/agreement", new { version }, Ct))).ShouldBe("people.teacher_not_awaiting_agreement");
-        (await InDb(db => db.Set<AuditEntry>().AnyAsync(e => e.Action == "teacher.agreement_accept" && e.ActorUserId == user.Id, Ct))).ShouldBeTrue();
+        (await InDb(db => db.Set<AuditEntry>().AnyAsync(e => e.Action == "teacher.agreement_accept" && e.ActorUserId == user.Id && e.TargetId == user.Id.ToString(), Ct))).ShouldBeTrue();
     }
 
     [Fact]

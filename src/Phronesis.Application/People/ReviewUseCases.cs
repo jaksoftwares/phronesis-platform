@@ -311,7 +311,7 @@ internal sealed class ReviewTeacherDocumentHandler(
             return reviewed.Error;
         }
 
-        audit.Record("teachers.document_review", nameof(TeacherDocument), document.Id.ToString(), after: new { document.Type, document.Status, document.ReviewNote });
+        audit.Record("teachers.document_review", nameof(TeacherDocument), document.Id.ToString(), after: new { document.Type, document.Status, document.ReviewNote, ApplicationId = application.Id });
         return await Reviews.BuildAsync(current.RequiredUserId, application, profile, teachers, directory, cancellationToken);
     }
 }
@@ -319,7 +319,7 @@ internal sealed class ReviewTeacherDocumentHandler(
 [Audited("teachers.application_checklist")]
 public sealed record SetTeacherApplicationChecklist(Guid ApplicationId, IReadOnlyList<ReviewCheck> Checks) : ICommand<TeacherApplicationReview>;
 
-internal sealed class SetTeacherApplicationChecklistHandler(ICurrentUser current, ITeacherRepository teachers, ITeacherReviewDirectory directory)
+internal sealed class SetTeacherApplicationChecklistHandler(ICurrentUser current, ITeacherRepository teachers, ITeacherReviewDirectory directory, IAuditTrail audit)
     : ICommandHandler<SetTeacherApplicationChecklist, TeacherApplicationReview>
 {
     public async Task<Result<TeacherApplicationReview>> Handle(SetTeacherApplicationChecklist command, CancellationToken cancellationToken)
@@ -337,7 +337,9 @@ internal sealed class SetTeacherApplicationChecklistHandler(ICurrentUser current
         }
 
         var applicable = TeacherApplication.ChecksFor(profile);
-        application.SetChecks((command.Checks ?? []).Where(applicable.Contains));
+        var checks = (command.Checks ?? []).Where(applicable.Contains).Distinct().ToList();
+        application.SetChecks(checks);
+        audit.Record("teachers.application_checklist", nameof(TeacherApplication), application.Id.ToString(), after: new { Checks = checks });
         return await Reviews.BuildAsync(current.RequiredUserId, application, profile, teachers, directory, cancellationToken);
     }
 }
@@ -347,7 +349,7 @@ internal sealed class SetTeacherApplicationChecklistHandler(ICurrentUser current
 public sealed record AddTeacherApplicationNote(Guid ApplicationId, string Text) : ICommand<TeacherApplicationReview>;
 
 internal sealed class AddTeacherApplicationNoteHandler(
-    ICurrentUser current, ITeacherRepository teachers, ITeacherReviewDirectory directory, IClock clock)
+    ICurrentUser current, ITeacherRepository teachers, ITeacherReviewDirectory directory, IAuditTrail audit, IClock clock)
     : ICommandHandler<AddTeacherApplicationNote, TeacherApplicationReview>
 {
     public async Task<Result<TeacherApplicationReview>> Handle(AddTeacherApplicationNote command, CancellationToken cancellationToken)
@@ -365,9 +367,14 @@ internal sealed class AddTeacherApplicationNoteHandler(
         }
 
         var added = application.AddNote(current.RequiredUserId, command.Text, clock.UtcNow);
-        return added.IsFailure
-            ? added.Error
-            : await Reviews.BuildAsync(current.RequiredUserId, application, profile, teachers, directory, cancellationToken);
+        if (added.IsFailure)
+        {
+            return added.Error;
+        }
+
+        // The words stay with the application, where only reviewers read them.
+        audit.Record("teachers.application_note", nameof(TeacherApplication), application.Id.ToString());
+        return await Reviews.BuildAsync(current.RequiredUserId, application, profile, teachers, directory, cancellationToken);
     }
 }
 
@@ -376,7 +383,7 @@ internal sealed class AddTeacherApplicationNoteHandler(
 public sealed record ScheduleTeacherInterview(Guid ApplicationId, DateTimeOffset At, string MeetLink) : ICommand<TeacherApplicationReview>;
 
 internal sealed class ScheduleTeacherInterviewHandler(
-    ICurrentUser current, ITeacherRepository teachers, ITeacherReviewDirectory directory, IClock clock)
+    ICurrentUser current, ITeacherRepository teachers, ITeacherReviewDirectory directory, IAuditTrail audit, IClock clock)
     : ICommandHandler<ScheduleTeacherInterview, TeacherApplicationReview>
 {
     public async Task<Result<TeacherApplicationReview>> Handle(ScheduleTeacherInterview command, CancellationToken cancellationToken)
@@ -388,10 +395,16 @@ internal sealed class ScheduleTeacherInterviewHandler(
         }
 
         var (application, profile) = found.Value;
+        var before = application.InterviewAt;
         var scheduled = application.ScheduleInterview(current.RequiredUserId, command.At, command.MeetLink, clock.UtcNow);
-        return scheduled.IsFailure
-            ? scheduled.Error
-            : await Reviews.BuildAsync(current.RequiredUserId, application, profile, teachers, directory, cancellationToken);
+        if (scheduled.IsFailure)
+        {
+            return scheduled.Error;
+        }
+
+        audit.Record(
+            "teachers.interview_schedule", nameof(TeacherApplication), application.Id.ToString(), new { InterviewAt = before }, new { application.InterviewAt });
+        return await Reviews.BuildAsync(current.RequiredUserId, application, profile, teachers, directory, cancellationToken);
     }
 }
 

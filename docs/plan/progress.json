@@ -1,11 +1,11 @@
 {
-  "overallPercent": 85.5,
+  "overallPercent": 86.5,
   "totalWeeks": 44,
   "totals": {
-    "done": 134,
+    "done": 135,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 18
+    "todo": 17
   },
   "currentPhase": 0,
   "phases": [
@@ -891,13 +891,13 @@
       "title": "Administration, reporting, audit & safeguarding",
       "weeks": 3,
       "counts": {
-        "done": 3,
+        "done": 4,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 4
+        "todo": 3
       },
       "total": 7,
-      "percent": 42.9,
+      "percent": 57.1,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -919,7 +919,7 @@
         {
           "id": "P10.3",
           "title": "Audit explorer: search by actor, entity, action, date; entity history views (teacher, resource, payment); retention policy job.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P10.4",

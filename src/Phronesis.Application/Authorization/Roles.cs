@@ -41,6 +41,10 @@ public static class Roles
         [
             Authorization.Permissions.Admin.Settings,
             Authorization.Permissions.Announcements.Manage,
+            Authorization.Permissions.Audit.Content,
+            Authorization.Permissions.Audit.Payments,
+            Authorization.Permissions.Audit.Teachers,
+            Authorization.Permissions.Audit.View,
             Authorization.Permissions.Classes.Manage,
             Authorization.Permissions.Classes.Questions,
             Authorization.Permissions.Learners.AssignTeachers,
@@ -64,7 +68,7 @@ public static class Roles
         "Payments queue, invoices, refunds, reconciliation and teacher earnings.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Earnings.Manage, Authorization.Permissions.Entitlements.Manage, Authorization.Permissions.Orders.View, Authorization.Permissions.Payments.Confirm, Authorization.Permissions.Plans.Manage, Authorization.Permissions.Subscriptions.Manage, Authorization.Permissions.Refunds.Record, Authorization.Permissions.FinanceReports.View, Authorization.Permissions.Reports.View]);
+        [Authorization.Permissions.Audit.Payments, Authorization.Permissions.Earnings.Manage, Authorization.Permissions.Entitlements.Manage, Authorization.Permissions.Orders.View, Authorization.Permissions.Payments.Confirm, Authorization.Permissions.Plans.Manage, Authorization.Permissions.Subscriptions.Manage, Authorization.Permissions.Refunds.Record, Authorization.Permissions.FinanceReports.View, Authorization.Permissions.Reports.View]);
 
     public static readonly RoleDefinition AcademicReviewer = new(
         "academic_reviewer",
@@ -72,7 +76,7 @@ public static class Roles
         "Reviews teacher applications and learning content.",
         RoleKind.Staff,
         MaxHolders: null,
-        [Authorization.Permissions.Assessments.Grade, Authorization.Permissions.Content.Review, Authorization.Permissions.Learners.ViewProgress, Authorization.Permissions.Teachers.Review, Authorization.Permissions.Store.MarkingSchemes]);
+        [Authorization.Permissions.Assessments.Grade, Authorization.Permissions.Audit.Content, Authorization.Permissions.Audit.Teachers, Authorization.Permissions.Content.Review, Authorization.Permissions.Learners.ViewProgress, Authorization.Permissions.Teachers.Review, Authorization.Permissions.Store.MarkingSchemes]);
 
     public static readonly RoleDefinition ContentManager = new(
         "content_manager",

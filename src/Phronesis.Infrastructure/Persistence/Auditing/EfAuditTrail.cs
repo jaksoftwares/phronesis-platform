@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Phronesis.Application.Abstractions;
 
@@ -15,7 +16,8 @@ internal sealed partial class EfAuditTrail(
     IRequestContext request,
     IClock clock) : IAuditTrail
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    /// <summary>Choices are stored by name: people read these, and a number would change meaning if the choices did.</summary>
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     public bool HasEntries { get; private set; }
 

@@ -45,8 +45,25 @@ public static class SystemSettings
         "notifications.digest_hour", "Notifications", "Daily digest time",
         "The hour, in Nairobi time on a 24-hour clock, from which daily notification digests are emailed.", "o'clock", 7, 5, 21);
 
+    // How long working records are kept (P10.3). The lower limits leave time to look into something that went wrong.
+    public static readonly SettingDefinition KeepSecurityEvents = new(
+        "retention.security_events_days", "Keeping records", "Sign-in and security activity",
+        "How long sign-in and security activity is kept, once the nightly clean-up is on.", "days", 730, 365, 3650);
+
+    public static readonly SettingDefinition KeepNotices = new(
+        "retention.notices_days", "Keeping records", "Inbox notices",
+        "How long notices stay in people's inboxes, once the nightly clean-up is on.", "days", 365, 90, 1825);
+
+    public static readonly SettingDefinition KeepSignIns = new(
+        "retention.sign_ins_days", "Keeping records", "Ended sign-ins and used links",
+        "How long ended sign-ins and used or expired links and codes are kept, once the nightly clean-up is on.", "days", 90, 30, 730);
+
+    public static readonly SettingDefinition KeepMessages = new(
+        "retention.messages_days", "Keeping records", "Delivered background messages",
+        "How long internal messages are kept after delivery, once the nightly clean-up is on.", "days", 30, 7, 365);
+
     public static readonly IReadOnlyList<SettingDefinition> All =
-        [InvoiceDays, PopularDays, OpenClassQuestions, OpenInvitations, OpenSupportRequests, DigestHour];
+        [InvoiceDays, PopularDays, OpenClassQuestions, OpenInvitations, OpenSupportRequests, DigestHour, KeepSecurityEvents, KeepNotices, KeepSignIns, KeepMessages];
 
     private static readonly FrozenDictionary<string, SettingDefinition> ByKey = All.ToFrozenDictionary(s => s.Key, StringComparer.Ordinal);
 

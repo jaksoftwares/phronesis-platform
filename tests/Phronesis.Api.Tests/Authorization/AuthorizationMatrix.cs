@@ -189,6 +189,16 @@ public static class AuthorizationMatrix
         Staff("DELETE", "/api/v1/admin/users/{id:guid}/roles/{role}", $"/api/v1/admin/users/{Nobody}/roles/support_agent", [Roles.SuperAdmin, Roles.Admin]),
         Staff("POST", "/api/v1/admin/users/{id:guid}/two-step/reset", $"/api/v1/admin/users/{Nobody}/two-step/reset", [Roles.SuperAdmin]),
 
+        // Staff Console: the audit trail, the history of one record, and the clean-up of old records
+        Staff("GET", "/api/v1/admin/audit-logs/", "/api/v1/admin/audit-logs", StaffManage),
+        Staff("GET", "/api/v1/admin/audit-logs/filters", "/api/v1/admin/audit-logs/filters", StaffManage),
+        Staff("GET", "/api/v1/admin/audit-logs/{id:guid}", $"/api/v1/admin/audit-logs/{Nobody}", StaffManage),
+        Staff("GET", "/api/v1/admin/teachers/{userId:guid}/audit", $"/api/v1/admin/teachers/{Nobody}/audit", [Roles.SuperAdmin, Roles.Admin, Roles.AcademicReviewer]),
+        Staff("GET", "/api/v1/admin/resources/{id:guid}/audit", $"/api/v1/admin/resources/{Nobody}/audit", [Roles.SuperAdmin, Roles.Admin, Roles.AcademicReviewer]),
+        Staff("GET", "/api/v1/admin/payments/{id:guid}/audit", $"/api/v1/admin/payments/{Nobody}/audit", [Roles.SuperAdmin, Roles.Admin, Roles.FinanceAdmin]),
+        Staff("GET", "/api/v1/admin/retention/", "/api/v1/admin/retention", [Roles.SuperAdmin]),
+        Staff("PUT", "/api/v1/admin/retention/", "/api/v1/admin/retention", [Roles.SuperAdmin], body: new { enabled = false }),
+
         // Staff Console: security events
         Staff("GET", "/api/v1/admin/security-events/", "/api/v1/admin/security-events", StaffManage),
         Staff("GET", "/api/v1/admin/security-events/types", "/api/v1/admin/security-events/types", StaffManage),

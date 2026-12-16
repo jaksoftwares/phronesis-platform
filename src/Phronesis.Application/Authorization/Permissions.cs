@@ -28,6 +28,24 @@ public static class Permissions
 
         [Description("Close the platform for maintenance and open it again, and keep using it while it is closed to everyone else.")]
         public const string Maintenance = "admin.maintenance";
+
+        [Description("See how long old working records are kept, and turn the nightly clean-up that removes them on or off.")]
+        public const string Retention = "admin.retention";
+    }
+
+    public static class Audit
+    {
+        [Description("Search the audit trail: everything staff and members did that is recorded, with what changed and the address it was done from.")]
+        public const string View = "audit.view";
+
+        [Description("See the history of a teacher: their application, documents, agreement and standing.")]
+        public const string Teachers = "audit.teachers";
+
+        [Description("See the history of a resource: edits, reviews, rights and publishing.")]
+        public const string Content = "audit.content";
+
+        [Description("See the history of a payment and its order, with refunds.")]
+        public const string Payments = "audit.payments";
     }
 
     public static class Learner
