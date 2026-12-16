@@ -202,7 +202,7 @@ public sealed class ResourceReviewTests(IdentityFactory factory) : IClassFixture
         // Nothing is due yet; then the time comes.
         (await PublishDueAsync()).ShouldBe(0);
         await InDb(db => db.Database.ExecuteSqlAsync(
-            $"UPDATE content.resource_versions SET scheduled_for = now() - interval '1 minute' WHERE resource_id = {id}", Ct));
+            $"UPDATE content.resource_versions SET scheduled_for = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE resource_id = {id}", Ct));
         (await PublishDueAsync()).ShouldBeGreaterThanOrEqualTo(1);
 
         var live = await Body(await manager.GetAsync($"{Staff}/{id}", Ct));

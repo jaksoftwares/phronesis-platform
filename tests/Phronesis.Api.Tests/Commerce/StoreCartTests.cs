@@ -433,7 +433,7 @@ public sealed class StoreCartTests(IdentityFactory factory) : IClassFixture<Iden
             .Single(r => r.GetProperty("id").GetGuid() == id).GetProperty("requesterName").GetString().ShouldBe(learnerUser.DisplayName);
         (await Code(await reviewer.PostAsync($"{Queue}/{id}/approve", null, Ct))).ShouldBe("store.scheme_not_yet");
 
-        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE store.marking_scheme_requests SET reviewable_from = now() - interval '1 minute' WHERE id = {id}", Ct));
+        await InDb(db => db.Database.ExecuteSqlAsync($"UPDATE store.marking_scheme_requests SET reviewable_from = {DateTimeOffset.UtcNow.AddMinutes(-1)} WHERE id = {id}", Ct));
         var approved = await Ok(reviewer.PostAsync($"{Queue}/{id}/approve", null, Ct));
         (approved.GetProperty("status").GetString(), approved.GetProperty("price").GetDecimal(), approved.GetProperty("approval").GetString())
             .ShouldBe(("AwaitingPayment", 50m, "Reviewed"));

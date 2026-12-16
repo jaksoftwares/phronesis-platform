@@ -291,7 +291,7 @@ public sealed class BookingTests(IdentityFactory factory) : IClassFixture<Identi
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<PhronesisDbContext>().Database
-                .ExecuteSqlAsync($"UPDATE commerce.entitlements SET revoked_at = now(), revoked_reason = 'Licence lapsed' WHERE user_id = {me.Id} AND key = 'teacher.arena_access'", Ct);
+                .ExecuteSqlAsync($"UPDATE commerce.entitlements SET revoked_at = {DateTimeOffset.UtcNow}, revoked_reason = 'Licence lapsed' WHERE user_id = {me.Id} AND key = 'teacher.arena_access'", Ct);
         }
 
         (await learner.GetAsync($"/api/v1/classes/{offering}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "an unlicensed teacher's classes drop out of discovery");
