@@ -1,11 +1,11 @@
 {
-  "overallPercent": 92.4,
+  "overallPercent": 93,
   "totalWeeks": 44,
   "totals": {
-    "done": 142,
+    "done": 143,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 10
+    "todo": 9
   },
   "currentPhase": 0,
   "phases": [
@@ -943,13 +943,13 @@
       "title": "Public website, hardening & launch",
       "weeks": 3,
       "counts": {
-        "done": 3,
+        "done": 4,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 9
+        "todo": 8
       },
       "total": 12,
-      "percent": 25,
+      "percent": 33.3,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -971,7 +971,7 @@
         {
           "id": "P11.2.1",
           "title": "Security review against OWASP ASVS L2 checklist; OWASP ZAP baseline scan; fix all high/medium findings.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P11.2.2",

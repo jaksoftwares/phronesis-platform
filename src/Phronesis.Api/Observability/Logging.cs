@@ -3,6 +3,7 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using Serilog.Formatting.Compact;
+using Phronesis.Api.Authorization;
 
 namespace Phronesis.Api.Observability;
 
@@ -69,12 +70,20 @@ internal static class LoggingSetup
             }
         }, writeToProviders: true);
 
-    /// <summary>One line per request: method, route, status, duration. No query strings, headers or bodies.</summary>
+    /// <summary>One line per request: method, route, status, duration and the account's ID. No query strings, headers or bodies.</summary>
     public static WebApplication UsePhronesisRequestLogging(this WebApplication app)
     {
         app.UseSerilogRequestLogging(o =>
         {
             o.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0} ms";
+            // Who was refused matters as much as what: a 403 can be traced to an account, never to a name or address.
+            o.EnrichDiagnosticContext = (log, ctx) =>
+            {
+                if (ctx.User.FindFirst(ClaimNames.Subject)?.Value is { } userId)
+                {
+                    log.Set("UserId", userId);
+                }
+            };
             o.GetLevel = (ctx, _, ex) => ex is not null || ctx.Response.StatusCode >= 500
                 ? LogEventLevel.Error
                 : ctx.Request.Path.StartsWithSegments("/health") ? LogEventLevel.Verbose : LogEventLevel.Information;

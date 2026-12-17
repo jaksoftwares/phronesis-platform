@@ -11,11 +11,21 @@
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Also on files the apps hand out without their own headers (the website's scripts, styles and fonts).
+		X-Content-Type-Options "nosniff"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		-Server
 	}
 	log {
 		output stdout
-		format json
+		# Links in emails carry one-time tokens (?token=…), and file links are tokens themselves: neither is logged.
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "(token=|/api/v1/files/[a-z]+/)[^&?]+" "${1}REDACTED"
+				request>headers>Referer delete
+			}
+		}
 	}
 }
 

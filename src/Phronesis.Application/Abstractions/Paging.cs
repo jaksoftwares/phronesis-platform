@@ -8,7 +8,8 @@ public sealed record PageRequest
 
     public PageRequest(int page = 1, int size = DefaultSize)
     {
-        Page = Math.Max(1, page);
+        // The upper bound keeps Skip within an int whatever page is asked for.
+        Page = Math.Clamp(page, 1, int.MaxValue / MaxSize);
         Size = Math.Clamp(size, 1, MaxSize);
     }
 

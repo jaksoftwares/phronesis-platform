@@ -10389,8 +10389,18 @@
         "tags": [
           "Account"
         ],
-        "summary": "Begin setting up an authenticator app",
+        "summary": "Begin setting up an authenticator app (asks for the password again)",
         "operationId": "StartMfaSetUp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaSetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -10398,6 +10408,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MfaSetupResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -32665,6 +32685,17 @@
         "type": "object",
         "properties": {
           "code": {
+            "type": "string"
+          }
+        }
+      },
+      "MfaSetupRequest": {
+        "required": [
+          "currentPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPassword": {
             "type": "string"
           }
         }

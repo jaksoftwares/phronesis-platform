@@ -123,7 +123,7 @@ public sealed class MfaTests(IdentityFactory factory) : IClassFixture<IdentityFa
         signIn.StatusCode.ShouldBe(HttpStatusCode.OK);
         var client = Bearer((await Body(signIn)).GetProperty("accessToken").GetString()!);
 
-        var setup = await Body(await client.PostAsync("/api/v1/me/mfa/setup", null, Ct));
+        var setup = await Body(await client.PostAsJsonAsync("/api/v1/me/mfa/setup", new { currentPassword = Password }, Ct));
         var secret = FromBase32(setup.GetProperty("secret").GetString()!);
         var confirmed = await client.PostAsJsonAsync("/api/v1/me/mfa/setup/confirm", new { code = CodeNow(secret) }, Ct);
         confirmed.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -222,6 +222,41 @@ public sealed class MfaTests(IdentityFactory factory) : IClassFixture<IdentityFa
         (await Code(fifth)).ShouldBe("auth.account_locked");
         (await Code(await Verify(challenge, CodeNow(secret)))).ShouldBe("auth.mfa_challenge_ended");
         (await Code(await SignIn(user))).ShouldBe("auth.account_locked", "the password alone can't get round it");
+    }
+
+    [Fact]
+    public async Task Entering_the_password_again_does_not_clear_wrong_codes()
+    {
+        var user = await Account(Roles.Learner);
+        await EnableFromAccount(user);
+
+        // Four wrong codes, then a fresh challenge with the right password: the fifth wrong code still locks the account.
+        var first = await Challenge(user, "Verify");
+        for (var i = 0; i < 4; i++)
+        {
+            (await Verify(first, "000000")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        }
+
+        (await Code(await Verify(await Challenge(user, "Verify"), "000000"))).ShouldBe("auth.account_locked");
+    }
+
+    [Fact]
+    public async Task Setting_it_up_needs_the_password_and_wrong_ones_lock_the_account()
+    {
+        var user = await Account(Roles.Learner);
+        var client = Bearer((await Body(await SignIn(user))).GetProperty("accessToken").GetString()!);
+
+        var wrong = await client.PostAsJsonAsync("/api/v1/me/mfa/setup", new { currentPassword = "not the password" }, Ct);
+        wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Body(wrong)).GetProperty("errors").GetProperty("currentPassword")[0].GetString().ShouldBe("Your current password is incorrect.");
+        (await client.PostAsJsonAsync("/api/v1/me/mfa/setup/confirm", new { code = "000000" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict, "nothing was started");
+
+        for (var i = 0; i < 3; i++)
+        {
+            await client.PostAsJsonAsync("/api/v1/me/mfa/setup", new { currentPassword = "not the password" }, Ct);
+        }
+
+        (await Code(await client.PostAsJsonAsync("/api/v1/me/mfa/setup", new { currentPassword = "not the password" }, Ct))).ShouldBe("auth.account_locked");
     }
 
     [Fact]
@@ -330,7 +365,7 @@ public sealed class MfaTests(IdentityFactory factory) : IClassFixture<IdentityFa
         me.GetProperty("surfaces").EnumerateArray().Select(s => s.GetString()).ShouldNotContain("staff");
         me.GetProperty("mfa").GetProperty("staffAccessNeedsSetUp").GetBoolean().ShouldBeTrue();
 
-        var setup = await Body(await client.PostAsync("/api/v1/me/mfa/setup", null, Ct));
+        var setup = await Body(await client.PostAsJsonAsync("/api/v1/me/mfa/setup", new { currentPassword = Password }, Ct));
         var secret = FromBase32(setup.GetProperty("secret").GetString()!);
         (await client.PostAsJsonAsync("/api/v1/me/mfa/setup/confirm", new { code = CodeNow(secret) }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 

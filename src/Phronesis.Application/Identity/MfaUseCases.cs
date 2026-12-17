@@ -57,10 +57,37 @@ internal sealed class MfaService(
     IIdentityRepository identity,
     IMfaRepository mfa,
     ISecretProtector protector,
+    IPasswordHasher hasher,
     IRequestContext request,
     IClock clock)
 {
     public DateTimeOffset Now => clock.UtcNow;
+
+    /// <summary>
+    /// Asks for the password again before the second step is set up, so someone who finds a signed-in device can't add
+    /// their own app. A wrong password counts like a failed sign-in. Null when it is right.
+    /// </summary>
+    public async Task<Error?> CheckPasswordAsync(Guid userId, string password, Guid? sessionId, CancellationToken cancellationToken)
+    {
+        if (await identity.FindPasswordAsync(userId, cancellationToken) is not { } credential)
+        {
+            return AuthErrors.SessionEnded;
+        }
+
+        if (credential.IsLocked(Now))
+        {
+            return AuthErrors.AccountLocked;
+        }
+
+        if (hasher.Verify(credential.Hash, password) != PasswordCheck.Failed)
+        {
+            return null;
+        }
+
+        var lockedNow = credential.RecordFailure(Now);
+        Record(lockedNow ? SecurityEventTypes.AccountLocked : SecurityEventTypes.MfaSetUpRefused, userId, sessionId);
+        return lockedNow ? AuthErrors.AccountLocked : PasswordErrors.WrongCurrentPassword;
+    }
 
     /// <summary>Accepts a current authenticator code (never the same one twice) or an unused recovery code.</summary>
     public bool AcceptCode(Authenticator authenticator, string code, Guid userId, Guid? sessionId)
@@ -305,15 +332,32 @@ internal sealed class GetMfaStatusHandler(ICurrentUser current, IMfaRepository m
     }
 }
 
-public sealed record StartMfaSetUp : ICommand<MfaSetupResponse>;
+public sealed record StartMfaSetUp(string CurrentPassword) : ICommand<MfaOutcome<MfaSetupResponse>>;
+
+internal sealed class StartMfaSetUpValidator : AbstractValidator<StartMfaSetUp>
+{
+    public StartMfaSetUpValidator() =>
+        RuleFor(c => c.CurrentPassword).NotEmpty().WithMessage("Enter your current password.").MaximumLength(1024);
+}
 
 internal sealed class StartMfaSetUpHandler(ICurrentUser current, IIdentityRepository identity, MfaService service)
-    : ICommandHandler<StartMfaSetUp, MfaSetupResponse>
+    : ICommandHandler<StartMfaSetUp, MfaOutcome<MfaSetupResponse>>
 {
-    public async Task<Result<MfaSetupResponse>> Handle(StartMfaSetUp command, CancellationToken cancellationToken) =>
-        await identity.FindUserAsync(current.RequiredUserId, cancellationToken) is { CanSignIn: true } user
-            ? await service.StartSetUpAsync(user, cancellationToken)
-            : AuthErrors.SessionEnded;
+    public async Task<Result<MfaOutcome<MfaSetupResponse>>> Handle(StartMfaSetUp command, CancellationToken cancellationToken)
+    {
+        if (await identity.FindUserAsync(current.RequiredUserId, cancellationToken) is not { CanSignIn: true } user)
+        {
+            return MfaOutcome.No<MfaSetupResponse>(AuthErrors.SessionEnded);
+        }
+
+        if (await service.CheckPasswordAsync(user.Id, command.CurrentPassword, current.SessionId, cancellationToken) is { } refused)
+        {
+            return MfaOutcome.No<MfaSetupResponse>(refused);
+        }
+
+        var started = await service.StartSetUpAsync(user, cancellationToken);
+        return started.IsSuccess ? MfaOutcome.Ok(started.Value) : MfaOutcome.No<MfaSetupResponse>(started.Error);
+    }
 }
 
 public sealed record ConfirmMfaSetUp(string Code) : ICommand<MfaOutcome<RecoveryCodesResponse>>, IHasMfaCode;

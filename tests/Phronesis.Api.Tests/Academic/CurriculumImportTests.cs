@@ -204,6 +204,28 @@ public sealed class CurriculumImportTests(IdentityFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task A_small_file_that_unpacks_to_a_huge_one_is_refused()
+    {
+        using var packed = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(packed, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            await using var part = zip.CreateEntry("xl/worksheets/sheet1.xml").Open();
+            var zeros = new byte[1024 * 1024];
+            for (var i = 0; i < 110; i++)
+            {
+                await part.WriteAsync(zeros, Ct);
+            }
+        }
+
+        packed.Length.ShouldBeLessThan(1024 * 1024);
+        var (manager, _) = await factory.SignInAsAsync(Roles.ContentManager);
+        var refused = await Preview(manager, packed.ToArray());
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain("too large once opened");
+    }
+
+    [Fact]
     public async Task A_file_that_is_not_a_spreadsheet_is_refused()
     {
         var (manager, _) = await factory.SignInAsAsync(Roles.ContentManager);

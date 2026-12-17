@@ -23,6 +23,11 @@ public sealed class PasswordPolicy(IBreachedPasswords breached)
     public const string BreachedMessage =
         "This password has appeared in a data breach on another website, so it is easy to guess. Please choose a different one.";
 
+    public const string BrandMessage = "That password is too easy to guess for a Phronesis account. Please choose a different one.";
+
+    /// <summary>Passwords made only of these words, whatever digits or symbols are added (ASVS 6.1.2).</summary>
+    private static readonly string[] BrandWords = ["phronesis", "homeschool", "school", "learning", "education", "kenya", "password"];
+
     public const string PersonalMessage = "Don't use your email address or name as your password.";
 
     /// <param name="field">The form field to attach the error to (e.g. <c>password</c>, <c>newPassword</c>).</param>
@@ -39,7 +44,19 @@ public sealed class PasswordPolicy(IBreachedPasswords breached)
             return Error(field, PersonalMessage);
         }
 
+        if (IsOnlyBrandWords(password!))
+        {
+            return Error(field, BrandMessage);
+        }
+
         return await breached.IsBreachedAsync(password!, cancellationToken) == true ? Error(field, BreachedMessage) : null;
+    }
+
+    private static bool IsOnlyBrandWords(string password)
+    {
+        var letters = new string([.. password.Where(char.IsLetter)]);
+        return letters.Length > 0
+            && BrandWords.Aggregate(letters, (left, word) => left.Replace(word, string.Empty, StringComparison.OrdinalIgnoreCase)).Length == 0;
     }
 
     private static bool IsPersonal(string password, string? email, string? displayName)

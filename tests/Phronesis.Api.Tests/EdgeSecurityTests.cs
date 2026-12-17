@@ -46,6 +46,15 @@ public sealed class EdgeSecurityTests(ApiWithTestEndpointsFactory factory) : ICl
         response.Headers.Contains("Server").ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task Answers_are_not_stored_unless_an_endpoint_says_so()
+    {
+        var client = factory.CreateClient();
+
+        (await client.GetAsync("/api/v1/plans", Ct)).Headers.CacheControl!.NoStore.ShouldBeTrue();
+        (await client.GetAsync("/api/v1/organisation", Ct)).Headers.CacheControl!.Public.ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData(ApiFactory.WebOrigin, true)]
     [InlineData("https://evil.example", false)]

@@ -50,6 +50,9 @@ public static class SecurityEventTypes
 
     public const string MfaDisabled = "auth.mfa_disabled";
 
+    /// <summary>A wrong password when starting to set up two-step verification.</summary>
+    public const string MfaSetUpRefused = "auth.mfa_set_up_refused";
+
     public const string RecoveryCodeUsed = "auth.recovery_code_used";
 
     public const string RecoveryCodesRegenerated = "auth.recovery_codes_regenerated";

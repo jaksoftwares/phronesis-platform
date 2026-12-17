@@ -49,7 +49,7 @@ public sealed class RateLimitSettings
     [Range(1, 100_000)]
     public int AuthPerMinute { get; init; } = 10;
 
-    /// <summary>Backstop for every request, per IP (Caddy has its own limit in front).</summary>
+    /// <summary>Backstop for every request, per IP. The web server passes on its visitor's address, so they don't share one allowance.</summary>
     [Range(1, 1_000_000)]
     public int GlobalPerMinute { get; init; } = 300;
 
@@ -146,7 +146,7 @@ internal static class EdgeSecurity
                 });
             };
 
-            // Backstop for every request, per client IP (Caddy has its own limit in front).
+            // Backstop for every request, per client IP.
             o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
                 RateLimitPartition.GetFixedWindowLimiter(ClientIp(ctx), _ => new FixedWindowRateLimiterOptions
                 {
@@ -190,6 +190,13 @@ internal static class EdgeSecurity
                 h["Cross-Origin-Opener-Policy"] = "same-origin";
                 h["Cross-Origin-Resource-Policy"] = "same-site";
                 var path = ctx.Request.Path;
+
+                // Answers are private unless an endpoint says otherwise: no browser or proxy keeps a copy.
+                if (path.StartsWithSegments("/api") && h.CacheControl.Count == 0)
+                {
+                    h.CacheControl = "no-store";
+                }
+
                 h.ContentSecurityPolicy = path.StartsWithSegments("/scalar") || path.StartsWithSegments("/admin/jobs")
                     ? "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
                     : "default-src 'none'; frame-ancestors 'none'";

@@ -153,7 +153,7 @@ public static class AuthorizationMatrix
         Public("POST", "/api/v1/auth/mfa/setup", body: new { challengeToken = "" }),
         Public("POST", "/api/v1/auth/mfa/setup/confirm", body: new { challengeToken = "", code = "" }),
         SignedIn("GET", "/api/v1/me/mfa/", "/api/v1/me/mfa"),
-        SignedIn("POST", "/api/v1/me/mfa/setup"),
+        SignedIn("POST", "/api/v1/me/mfa/setup", body: new { currentPassword = "" }),
         SignedIn("POST", "/api/v1/me/mfa/setup/confirm", body: new { code = "" }),
         SignedIn("POST", "/api/v1/me/mfa/recovery-codes", body: new { code = "" }),
         SignedIn("POST", "/api/v1/me/mfa/disable", body: new { code = "" }),

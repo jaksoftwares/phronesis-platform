@@ -73,7 +73,6 @@ internal sealed class SignInHandler(
             return AuthOutcome.Refused(lockedNow ? AuthErrors.AccountLocked : AuthErrors.InvalidCredentials);
         }
 
-        credential.RecordSuccess(now);
         if (check == PasswordCheck.SucceededNeedsRehash)
         {
             credential.Rehash(hasher.Hash(command.Password));
@@ -103,10 +102,14 @@ internal sealed class SignInHandler(
             var token = RefreshTokens.Generate();
             var challenge = MfaChallenge.Issue(user.Id, step, RefreshTokens.Hash(token), now);
             mfa.Add(challenge);
+
+            // The failure count is kept until the second step passes. Clearing it here would let someone who knows the
+            // password start over after every few wrong codes and never be locked out.
             Record(SecurityEventTypes.MfaChallengeIssued, user.Id, now, detail: step.ToString());
             return AuthOutcome.SecondStep(new IssuedMfaChallenge(token, step, challenge.ExpiresAt));
         }
 
+        credential.RecordSuccess(now);
         return AuthOutcome.Granted(await issuer.CompleteSignInAsync(user, mfaVerified: false, now, cancellationToken));
     }
 

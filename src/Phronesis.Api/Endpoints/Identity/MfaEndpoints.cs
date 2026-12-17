@@ -13,6 +13,8 @@ public sealed record MfaChallengeRequest(string ChallengeToken);
 
 public sealed record MfaCodeRequest(string Code);
 
+public sealed record MfaSetupRequest(string CurrentPassword);
+
 /// <summary>Sign-in completed by setting up two-step verification: the access token and the recovery codes (shown once).</summary>
 public sealed record EnrolledSignInResponse(string AccessToken, DateTimeOffset ExpiresAt, IReadOnlyList<string> RecoveryCodes);
 
@@ -71,11 +73,13 @@ internal sealed class MfaEndpoints : IEndpointModule
             .WithSummary("Whether two-step verification is on, recovery codes left, and whether it is required")
             .Produces<MfaStatusResponse>();
 
-        me.MapPost("/setup", async (ICommandHandler<StartMfaSetUp, MfaSetupResponse> handler, CancellationToken ct) =>
-                (await handler.Handle(new StartMfaSetUp(), ct)).ToOk())
+        me.MapPost("/setup", async (MfaSetupRequest body, ICommandHandler<StartMfaSetUp, MfaOutcome<MfaSetupResponse>> handler, CancellationToken ct) =>
+                Unwrap(await handler.Handle(new StartMfaSetUp(body.CurrentPassword), ct)))
+            .RequireRateLimiting(RateLimits.Auth)
             .WithName("StartMfaSetUp")
-            .WithSummary("Begin setting up an authenticator app")
+            .WithSummary("Begin setting up an authenticator app (asks for the password again)")
             .Produces<MfaSetupResponse>()
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         me.MapPost("/setup/confirm", async (MfaCodeRequest body, ICommandHandler<ConfirmMfaSetUp, MfaOutcome<RecoveryCodesResponse>> handler, CancellationToken ct) =>

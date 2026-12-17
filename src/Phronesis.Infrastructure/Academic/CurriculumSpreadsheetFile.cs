@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -17,6 +18,10 @@ internal sealed class ClosedXmlCurriculumSpreadsheet : ICurriculumSpreadsheet
 {
     private const string ReadMe = "Read me";
 
+    private const long MaxUnpackedBytes = 100 * 1024 * 1024;
+
+    private const int MaxParts = 1_000;
+
     private static readonly ValidationError NotASpreadsheet = new(new Dictionary<string, string[]>
     {
         ["file"] = ["This isn't an Excel workbook (.xlsx). Start from the template, or save the file as .xlsx."],
@@ -27,6 +32,11 @@ internal sealed class ClosedXmlCurriculumSpreadsheet : ICurriculumSpreadsheet
         XLWorkbook workbook;
         try
         {
+            if (UnpacksTooLarge(content))
+            {
+                return Problem("The workbook is too large once opened. Start from the template, or import fewer rows at a time.");
+            }
+
             workbook = new XLWorkbook(content);
         }
         catch (Exception e) when (e is InvalidDataException or ArgumentException or InvalidOperationException or IOException or FormatException or NotSupportedException)
@@ -77,6 +87,40 @@ internal sealed class ClosedXmlCurriculumSpreadsheet : ICurriculumSpreadsheet
 
             return rows;
         }
+    }
+
+    /// <summary>
+    /// An .xlsx is a zip file, so a small upload can unpack to gigabytes. Counts the real unpacked bytes (the sizes a zip
+    /// declares can lie) and stops at the limit, before the workbook is loaded into memory.
+    /// </summary>
+    private static bool UnpacksTooLarge(Stream content)
+    {
+        using (var zip = new ZipArchive(content, ZipArchiveMode.Read, leaveOpen: true))
+        {
+            if (zip.Entries.Count > MaxParts)
+            {
+                return true;
+            }
+
+            var left = MaxUnpackedBytes;
+            var buffer = new byte[81920];
+            foreach (var entry in zip.Entries)
+            {
+                using var part = entry.Open();
+                int read;
+                while ((read = part.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    left -= read;
+                    if (left < 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        content.Position = 0;
+        return false;
     }
 
     public byte[] Write(IReadOnlyList<CurriculumRow> rows, string title)

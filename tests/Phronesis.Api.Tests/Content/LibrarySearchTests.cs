@@ -77,6 +77,16 @@ public sealed class LibrarySearchTests(IdentityFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task Odd_requests_are_answered_not_errors()
+    {
+        var client = factory.CreateClient();
+
+        // A page far past the end, and a zero byte, which PostgreSQL cannot store or compare.
+        (await client.GetAsync($"{Library}/search?page={int.MaxValue}&size=100", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.GetAsync($"{Library}/search?q=a%00b", Ct)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Words_find_resources_by_title_description_and_tag_even_when_misspelt()
     {
         var (manager, _) = await factory.SignInAsAsync(Roles.ContentManager);

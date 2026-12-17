@@ -50,6 +50,8 @@ internal sealed partial class GlobalExceptionHandler(IProblemDetailsService prob
             BadHttpRequestException bad => (bad.StatusCode, ErrorCodes.BadRequest, "The request could not be read."),
             OperationCanceledException when httpContext.RequestAborted.IsCancellationRequested =>
                 (499, ErrorCodes.Unexpected, "The client closed the request."),
+            // Text PostgreSQL can't store (a zero byte): the sender's mistake, not ours.
+            _ when HasUnstorableText(exception) => (StatusCodes.Status400BadRequest, ErrorCodes.BadRequest, "The request contains characters that can't be used."),
             _ => (StatusCodes.Status500InternalServerError, ErrorCodes.Unexpected, "An unexpected error occurred."),
         };
 
@@ -70,6 +72,19 @@ internal sealed partial class GlobalExceptionHandler(IProblemDetailsService prob
                 Extensions = { ["code"] = code },
             },
         });
+    }
+
+    private static bool HasUnstorableText(Exception? exception)
+    {
+        for (var e = exception; e is not null; e = e.InnerException)
+        {
+            if (e is System.Data.Common.DbException { SqlState: "22021" or "22P05" })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception for {Method} {Path}")]

@@ -43,6 +43,17 @@ public sealed class PasswordPolicyTests
     public async Task The_email_address_and_name_are_not_passwords(string password) =>
         (await Check(password)).ShouldBe(PasswordPolicy.PersonalMessage);
 
+    [Theory]
+    [InlineData("phronesishomeschool")]
+    [InlineData("Phronesis2026!")]
+    [InlineData("Homeschool-Kenya-1")]
+    public async Task The_schools_own_words_are_not_passwords(string password) =>
+        (await Check(password)).ShouldBe(PasswordPolicy.BrandMessage);
+
+    [Fact]
+    public async Task Those_words_are_fine_inside_a_longer_phrase() =>
+        (await Check("my homeschool has nine goats")).ShouldBeNull();
+
     [Fact]
     public async Task Breached_passwords_fail() =>
         (await Check("a perfectly good sentence", breached: true)).ShouldBe(PasswordPolicy.BreachedMessage);

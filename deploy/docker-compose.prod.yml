@@ -81,6 +81,8 @@ services:
     environment:
       NODE_ENV: production
       API_ORIGIN: "https://api.${DOMAIN}"
+      # The web server reaches the API directly, passing on each visitor's address for the API's limits.
+      API_INTERNAL_ORIGIN: "http://prod-api:8080"
       SITE_ORIGIN: "https://${DOMAIN}"
     networks:
       edge:

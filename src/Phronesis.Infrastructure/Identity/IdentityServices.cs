@@ -48,7 +48,11 @@ internal sealed class EfIdentityRepository(PhronesisDbContext db) : IIdentityRep
 /// <summary>ASP.NET Core Identity's PBKDF2 hasher (HMAC-SHA512, per-password salt, versioned format).</summary>
 internal sealed class AspNetPasswordHasher : Application.Identity.IPasswordHasher
 {
-    private static readonly IdentityPasswordHasher Inner = new();
+    /// <summary>OWASP's minimum for PBKDF2-HMAC-SHA512 (the framework default is 100,000). Older hashes are upgraded at the next sign-in.</summary>
+    internal const int Iterations = 210_000;
+
+    private static readonly IdentityPasswordHasher Inner =
+        new(Microsoft.Extensions.Options.Options.Create(new Microsoft.AspNetCore.Identity.PasswordHasherOptions { IterationCount = Iterations }));
 
     // Hashed once per process from random input; only ever compared against, to equalise timing.
     private static readonly Lazy<string> DummyHash = new(() => Inner.HashPassword(null!, Guid.NewGuid().ToString("N")));

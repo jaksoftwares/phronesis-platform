@@ -422,7 +422,7 @@ How it is enforced:
 - [x] P11.1.3 Performance budgets met on simulated 4G.
 
 **P11.2 Hardening**
-- [ ] P11.2.1 Security review against OWASP ASVS L2 checklist; OWASP ZAP baseline scan; fix all high/medium findings.
+- [x] P11.2.1 Security review against OWASP ASVS L2 checklist; OWASP ZAP baseline scan; fix all high/medium findings.
 - [ ] P11.2.2 Load test (k6) at 3× expected launch traffic on staging-sized resources; tune PostgreSQL and caching.
 - [ ] P11.2.3 Accessibility audit (WCAG 2.2 AA) of the five core journeys.
 - [ ] P11.2.4 Backup restore drill from production-like data; disaster recovery runbook with RPO 24 h / RTO 4 h.
