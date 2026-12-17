@@ -399,11 +399,35 @@ public sealed class RegistrationTests(IdentityFactory factory) : IClassFixture<I
         var terms = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/v1/legal/terms", Ct);
         terms.GetProperty("version").GetInt32().ShouldBe(1);
         terms.GetProperty("body").GetString().ShouldStartWith("## 1. Using Phronesis");
-        (await factory.CreateClient().GetAsync("/api/v1/legal/cookies", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await factory.CreateClient().GetAsync("/api/v1/legal/unknown", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         var list = await _superAdmin.GetFromJsonAsync<JsonElement[]>("/api/v1/admin/legal-documents", Ct);
         list!.Length.ShouldBe(2);
         (await InDb(db => db.AuditEntries.CountAsync(e => e.Action == "legal.publish" && e.TargetId == "terms/v1", Ct))).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Policies_are_listed_once_published_and_no_one_is_asked_to_accept_them()
+    {
+        var anyone = factory.CreateClient();
+        (await anyone.GetFromJsonAsync<JsonElement[]>("/api/v1/legal", Ct))!.ShouldBeEmpty();
+        await PublishBoth();
+        foreach (var (kind, slug) in new[] { ("Refunds", "refunds"), ("Safeguarding", "safeguarding"), ("ExamLicence", "exam-licence"), ("Cookies", "cookies") })
+        {
+            (await anyone.GetAsync($"/api/v1/legal/{slug}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await Publish(kind, kind, $"Text of {slug}.")).StatusCode.ShouldBe(HttpStatusCode.Created);
+            (await anyone.GetFromJsonAsync<JsonElement>($"/api/v1/legal/{slug}", Ct)).GetProperty("body").GetString().ShouldBe($"Text of {slug}.");
+        }
+
+        (await Publish("Refunds", "Refund policy", "New text.", "Clearer dates.")).StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var listed = await anyone.GetFromJsonAsync<JsonElement[]>("/api/v1/legal", Ct);
+        listed!.Select(d => (d.GetProperty("kind").GetString(), d.GetProperty("version").GetInt32()))
+            .ShouldBe([("Terms", 1), ("Privacy", 1), ("Refunds", 2), ("Safeguarding", 1), ("ExamLicence", 1), ("Cookies", 1)]);
+        listed!.Any(d => d.TryGetProperty("body", out _)).ShouldBeFalse();
+
+        var pending = (await _superAdmin.GetFromJsonAsync<JsonElement>("/api/v1/auth/me", Ct)).GetProperty("pendingAgreements");
+        pending.EnumerateArray().Select(p => p.GetProperty("kind").GetString()).ShouldBe(["Terms", "Privacy"]);
     }
 
     [Fact]

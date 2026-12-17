@@ -10,6 +10,18 @@ public enum LegalDocumentKind
 
     /// <summary>Conduct, safeguarding and the content licence. Accepted by approved teachers during onboarding.</summary>
     TeacherAgreement,
+
+    /// <summary>When money is returned. Published for everyone to read; no one is asked to accept it.</summary>
+    Refunds,
+
+    /// <summary>How Phronesis keeps learners safe. Published to read only.</summary>
+    Safeguarding,
+
+    /// <summary>What a buyer may do with an exam paper. Published to read only.</summary>
+    ExamLicence,
+
+    /// <summary>What the website stores on a visitor's device. Published to read only.</summary>
+    Cookies,
 }
 
 public static class LegalDocumentKinds
@@ -22,7 +34,7 @@ public static class LegalDocumentKinds
 
 /// <summary>
 /// One published version of a legal document (terms of use, privacy notice). Versions are immutable:
-/// a change is a new version, which everyone is asked to accept on their next visit. The text is
+/// a change is a new version, which those who accept that document are asked to accept again. The text is
 /// written by Phronesis (and its lawyer), never by the developers, so nothing exists until published.
 /// </summary>
 public sealed class LegalDocument : AggregateRoot
@@ -91,7 +103,7 @@ public sealed class LegalDocument : AggregateRoot
 
         if (current is not null && changeSummary is null)
         {
-            errors["changeSummary"] = ["Say what changed, so people know what they are agreeing to."];
+            errors["changeSummary"] = ["Say what changed since the last version."];
         }
         else if (changeSummary is { Length: > MaxSummaryLength })
         {

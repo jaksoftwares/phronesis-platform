@@ -56,7 +56,7 @@ Which applies to each endpoint is enforced by the authorization matrix test (`te
 | `learners.view_progress` | See any learner's progress: mastery by subject and topic, assessment results and their learning timeline. | ✓ | ✓ | | ✓ | | | | | | | |
 | `learning.attempt` | Take assessments you may open: start or resume an attempt, save answers, submit, and see your results. | | | | | | | | | ✓ | | |
 | `learning.workspace` | Use your learning workspace: dashboard, bookmarks, history and progress in your subjects. Only totals are kept: what you opened, finished and roughly how long you spent. | | | | | | | | | ✓ | | |
-| `legal.publish` | Publish a new version of the terms of use or the privacy notice. | ✓ | | | | | | | | | | |
+| `legal.publish` | Publish a new version of a legal document, such as the terms of use, the privacy notice or the refund policy. | ✓ | | | | | | | | | | |
 | `notifications.templates` | Change the wording of the notices and emails the platform sends, and go back to the built-in wording. | ✓ | ✓ | | | | | | | | | |
 | `orders.view` | See orders and their invoices: who bought what, for whom, and whether it is paid. Download invoices. | ✓ | | ✓ | | | | | | | | |
 | `payments.confirm` | Check reported M-PESA payments against the Paybill statement and confirm or reject them. Told by email of every payment reported. Never for your own orders. | ✓ | | ✓ | | | | | | | | |

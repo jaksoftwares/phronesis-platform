@@ -16,6 +16,9 @@ public interface ILegalDocumentRepository
 
     Task<IReadOnlyList<LegalDocument>> CurrentOfEachKindAsync(CancellationToken cancellationToken);
 
+    /// <summary>The current version of each published kind, in the order of the kinds, without reading the texts.</summary>
+    Task<IReadOnlyList<LegalDocumentSummary>> CurrentSummariesAsync(CancellationToken cancellationToken);
+
     Task<IReadOnlyList<LegalDocument>> ListAsync(CancellationToken cancellationToken);
 
     /// <summary>IDs of the documents (exact versions) the person has accepted.</summary>
@@ -26,7 +29,7 @@ public interface ILegalDocumentRepository
     void Add(AgreementAcceptance acceptance);
 }
 
-/// <summary>URL slugs for document kinds: <c>terms</c>, <c>privacy</c>, <c>teacher-agreement</c>.</summary>
+/// <summary>URL slugs for document kinds, e.g. <c>terms</c> or <c>teacher-agreement</c>.</summary>
 public static class LegalDocumentSlugs
 {
     public static string Of(LegalDocumentKind kind) => kind switch
@@ -34,6 +37,10 @@ public static class LegalDocumentSlugs
         LegalDocumentKind.Terms => "terms",
         LegalDocumentKind.Privacy => "privacy",
         LegalDocumentKind.TeacherAgreement => "teacher-agreement",
+        LegalDocumentKind.Refunds => "refunds",
+        LegalDocumentKind.Safeguarding => "safeguarding",
+        LegalDocumentKind.ExamLicence => "exam-licence",
+        LegalDocumentKind.Cookies => "cookies",
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 
@@ -42,6 +49,10 @@ public static class LegalDocumentSlugs
         "terms" => LegalDocumentKind.Terms,
         "privacy" => LegalDocumentKind.Privacy,
         "teacher-agreement" => LegalDocumentKind.TeacherAgreement,
+        "refunds" => LegalDocumentKind.Refunds,
+        "safeguarding" => LegalDocumentKind.Safeguarding,
+        "exam-licence" => LegalDocumentKind.ExamLicence,
+        "cookies" => LegalDocumentKind.Cookies,
         _ => null,
     };
 }
@@ -68,6 +79,16 @@ public static class LegalErrors
     {
         ["agreements"] = ["This document has just been updated. Please read the current version and accept it."],
     });
+}
+
+/// <summary>Public: the documents published so far at their current version, without their text, so pages link only to those that exist.</summary>
+public sealed record ListPublishedLegalDocuments : IQuery<IReadOnlyList<LegalDocumentSummary>>;
+
+internal sealed class ListPublishedLegalDocumentsHandler(ILegalDocumentRepository documents)
+    : IQueryHandler<ListPublishedLegalDocuments, IReadOnlyList<LegalDocumentSummary>>
+{
+    public async Task<Result<IReadOnlyList<LegalDocumentSummary>>> Handle(ListPublishedLegalDocuments query, CancellationToken cancellationToken) =>
+        Result.Success(await documents.CurrentSummariesAsync(cancellationToken));
 }
 
 /// <summary>Public: the current version of a document, for the legal pages and the sign-up form.</summary>
@@ -236,7 +257,7 @@ public sealed class AgreementStatus(ILegalDocumentRepository documents)
         return null;
     }
 
-    // Only the terms and privacy notice are everyone's; the teacher agreement is accepted at onboarding.
+    // Only the terms and privacy notice are everyone's; the teacher agreement is accepted at onboarding, the rest by no one.
     private async Task<IReadOnlyList<LegalDocument>> ForEveryoneAsync(CancellationToken cancellationToken) =>
         (await documents.CurrentOfEachKindAsync(cancellationToken)).Where(d => LegalDocumentKinds.IsForEveryone(d.Kind)).ToList();
 }

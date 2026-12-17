@@ -13,6 +13,14 @@ internal sealed class LegalEndpoints : IEndpointModule
 {
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
+        api.MapGet("/legal", async (IQueryHandler<ListPublishedLegalDocuments, IReadOnlyList<LegalDocumentSummary>> handler, CancellationToken ct) =>
+                (await handler.Handle(new ListPublishedLegalDocuments(), ct)).ToOk())
+            .AllowAnonymous()
+            .WithTags("Legal")
+            .WithName("ListPublishedLegalDocuments")
+            .WithSummary("The legal documents published so far, at their current version, without their text")
+            .Produces<IReadOnlyList<LegalDocumentSummary>>();
+
         api.MapGet("/legal/{kind}", async (string kind, IQueryHandler<GetCurrentLegalDocument, LegalDocumentResponse> handler, CancellationToken ct) =>
                 LegalDocumentSlugs.Parse(kind) is { } k
                     ? (await handler.Handle(new GetCurrentLegalDocument(k), ct)).ToOk()
@@ -20,7 +28,7 @@ internal sealed class LegalEndpoints : IEndpointModule
             .AllowAnonymous()
             .WithTags("Legal")
             .WithName("GetLegalDocument")
-            .WithSummary("The current terms of use (terms) or privacy notice (privacy)")
+            .WithSummary("The current version of a legal document: terms, privacy, teacher-agreement, refunds, safeguarding, exam-licence or cookies")
             .Produces<LegalDocumentResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -31,7 +39,7 @@ internal sealed class LegalEndpoints : IEndpointModule
             .AllowAnonymous()
             .WithTags("Legal")
             .WithName("GetLegalDocumentVersion")
-            .WithSummary("One published version of the terms or privacy notice, current or not")
+            .WithSummary("One published version of a legal document, current or not")
             .Produces<LegalDocumentResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -63,7 +71,7 @@ internal sealed class LegalEndpoints : IEndpointModule
         admin.MapPost("/", async (PublishLegalDocument body, ICommandHandler<PublishLegalDocument, LegalDocumentResponse> handler, CancellationToken ct) =>
                 (await handler.Handle(body, ct)).ToCreated(d => $"/api/v1/legal/{LegalDocumentSlugs.Of(d.Kind)}"))
             .WithName("PublishLegalDocument")
-            .WithSummary("Publish a new version (everyone is asked to accept it; audited)")
+            .WithSummary("Publish a new version (everyone is asked to accept new terms and privacy notices; audited)")
             .Produces<LegalDocumentResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
     }

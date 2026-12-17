@@ -248,7 +248,7 @@ public static class Permissions
 
     public static class Legal
     {
-        [Description("Publish a new version of the terms of use or the privacy notice.")]
+        [Description("Publish a new version of a legal document, such as the terms of use, the privacy notice or the refund policy.")]
         public const string Publish = "legal.publish";
     }
 

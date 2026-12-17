@@ -1,11 +1,11 @@
 {
-  "overallPercent": 89.4,
+  "overallPercent": 90,
   "totalWeeks": 44,
   "totals": {
-    "done": 138,
+    "done": 139,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 14
+    "todo": 13
   },
   "currentPhase": 0,
   "phases": [
@@ -943,20 +943,20 @@
       "title": "Public website, hardening & launch",
       "weeks": 3,
       "counts": {
-        "done": 0,
+        "done": 1,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 12
+        "todo": 11
       },
       "total": 12,
-      "percent": 0,
+      "percent": 8.3,
       "exited": false,
-      "state": "Not started",
+      "state": "In progress",
       "items": [
         {
           "id": "P11.1.1",
           "title": "Home, About (mission, values, Christ-centred education), How it works (learners, guardians, teachers), Subjects & grades (from taxonomy, with resource previews), Exam papers store entry points, Pricing (from plans), Live classes, Apply to teach, FAQ, Contact, Legal (terms, privacy, refund, safeguarding, exam-paper licence terms, cookie notice).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P11.1.2",

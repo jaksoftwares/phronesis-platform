@@ -177,6 +177,13 @@ internal sealed class EfLegalDocumentRepository(PhronesisDbContext db) : ILegalD
         return result;
     }
 
+    public async Task<IReadOnlyList<LegalDocumentSummary>> CurrentSummariesAsync(CancellationToken cancellationToken) =>
+        (await db.Set<LegalDocument>()
+            .Where(d => !db.Set<LegalDocument>().Any(later => later.Kind == d.Kind && later.Version > d.Version))
+            .Select(d => new LegalDocumentSummary(d.Kind, d.Version, d.Title, d.ChangeSummary, d.PublishedAt))
+            .ToListAsync(cancellationToken))
+            .OrderBy(d => d.Kind).ToList();
+
     public async Task<IReadOnlyList<LegalDocument>> ListAsync(CancellationToken cancellationToken) =>
         await db.Set<LegalDocument>().AsNoTracking().ToListAsync(cancellationToken);
 

@@ -417,7 +417,7 @@ How it is enforced:
 **Gates:** O-13 (legal texts), O-14.
 
 **P11.1 Public website**
-- [ ] P11.1.1 Home, About (mission, values, Christ-centred education), How it works (learners, guardians, teachers), Subjects & grades (from taxonomy, with resource previews), **Exam papers store** entry points, Pricing (from plans), Live classes, Apply to teach, FAQ, Contact, Legal (terms, privacy, refund, safeguarding, exam-paper licence terms, cookie notice).
+- [x] P11.1.1 Home, About (mission, values, Christ-centred education), How it works (learners, guardians, teachers), Subjects & grades (from taxonomy, with resource previews), **Exam papers store** entry points, Pricing (from plans), Live classes, Apply to teach, FAQ, Contact, Legal (terms, privacy, refund, safeguarding, exam-paper licence terms, cookie notice).
 - [ ] P11.1.2 SEO: metadata, Open Graph images in the new brand, sitemap, robots, structured data (EducationalOrganization).
 - [ ] P11.1.3 Performance budgets met on simulated 4G.
 

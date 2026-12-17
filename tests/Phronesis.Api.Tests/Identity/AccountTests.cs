@@ -325,6 +325,6 @@ public sealed class AccountTests(IdentityFactory factory) : IClassFixture<Identi
         var old = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/v1/legal/terms/versions/1", Ct);
         old.GetProperty("body").GetString().ShouldBe("First terms.");
         (await factory.CreateClient().GetAsync("/api/v1/legal/terms/versions/9", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        (await factory.CreateClient().GetAsync("/api/v1/legal/cookies/versions/1", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await factory.CreateClient().GetAsync("/api/v1/legal/unknown/versions/1", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 }

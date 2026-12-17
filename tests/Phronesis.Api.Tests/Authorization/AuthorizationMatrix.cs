@@ -178,6 +178,7 @@ public static class AuthorizationMatrix
         Public("POST", "/api/v1/auth/email/undo", body: new { token = "" }),
 
         // Legal documents and agreements
+        Public("GET", "/api/v1/legal"),
         Public("GET", "/api/v1/legal/{kind}", "/api/v1/legal/terms"),
         Public("GET", "/api/v1/legal/{kind}/versions/{version:int}", "/api/v1/legal/terms/versions/1"),
         SignedIn("GET", "/api/v1/me/agreements"),

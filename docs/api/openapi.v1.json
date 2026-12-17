@@ -5264,12 +5264,36 @@
         }
       }
     },
+    "/api/v1/legal": {
+      "get": {
+        "tags": [
+          "Legal"
+        ],
+        "summary": "The legal documents published so far, at their current version, without their text",
+        "operationId": "ListPublishedLegalDocuments",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegalDocumentSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/legal/{kind}": {
       "get": {
         "tags": [
           "Legal"
         ],
-        "summary": "The current terms of use (terms) or privacy notice (privacy)",
+        "summary": "The current version of a legal document: terms, privacy, teacher-agreement, refunds, safeguarding, exam-licence or cookies",
         "operationId": "GetLegalDocument",
         "parameters": [
           {
@@ -5310,7 +5334,7 @@
         "tags": [
           "Legal"
         ],
-        "summary": "One published version of the terms or privacy notice, current or not",
+        "summary": "One published version of a legal document, current or not",
         "operationId": "GetLegalDocumentVersion",
         "parameters": [
           {
@@ -14540,7 +14564,7 @@
         "tags": [
           "Legal"
         ],
-        "summary": "Publish a new version (everyone is asked to accept it; audited)",
+        "summary": "Publish a new version (everyone is asked to accept new terms and privacy notices; audited)",
         "operationId": "PublishLegalDocument",
         "requestBody": {
           "content": {
@@ -31588,7 +31612,11 @@
         "enum": [
           "Terms",
           "Privacy",
-          "TeacherAgreement"
+          "TeacherAgreement",
+          "Refunds",
+          "Safeguarding",
+          "ExamLicence",
+          "Cookies"
         ]
       },
       "LegalDocumentResponse": {
