@@ -418,8 +418,8 @@ How it is enforced:
 
 **P11.1 Public website**
 - [x] P11.1.1 Home, About (mission, values, Christ-centred education), How it works (learners, guardians, teachers), Subjects & grades (from taxonomy, with resource previews), **Exam papers store** entry points, Pricing (from plans), Live classes, Apply to teach, FAQ, Contact, Legal (terms, privacy, refund, safeguarding, exam-paper licence terms, cookie notice).
-- [ ] P11.1.2 SEO: metadata, Open Graph images in the new brand, sitemap, robots, structured data (EducationalOrganization).
-- [ ] P11.1.3 Performance budgets met on simulated 4G.
+- [x] P11.1.2 SEO: metadata, Open Graph images in the new brand, sitemap, robots, structured data (EducationalOrganization).
+- [x] P11.1.3 Performance budgets met on simulated 4G.
 
 **P11.2 Hardening**
 - [ ] P11.2.1 Security review against OWASP ASVS L2 checklist; OWASP ZAP baseline scan; fix all high/medium findings.

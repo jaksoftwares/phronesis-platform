@@ -1,11 +1,11 @@
 {
-  "overallPercent": 90,
+  "overallPercent": 91.1,
   "totalWeeks": 44,
   "totals": {
-    "done": 139,
+    "done": 141,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 13
+    "todo": 11
   },
   "currentPhase": 0,
   "phases": [
@@ -943,13 +943,13 @@
       "title": "Public website, hardening & launch",
       "weeks": 3,
       "counts": {
-        "done": 1,
+        "done": 3,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 11
+        "todo": 9
       },
       "total": 12,
-      "percent": 8.3,
+      "percent": 25,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -961,12 +961,12 @@
         {
           "id": "P11.1.2",
           "title": "SEO: metadata, Open Graph images in the new brand, sitemap, robots, structured data (EducationalOrganization).",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P11.1.3",
           "title": "Performance budgets met on simulated 4G.",
-          "status": "todo"
+          "status": "done"
         },
         {
           "id": "P11.2.1",
