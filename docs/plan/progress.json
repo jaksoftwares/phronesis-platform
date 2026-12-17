@@ -1,11 +1,11 @@
 {
-  "overallPercent": 93,
+  "overallPercent": 93.6,
   "totalWeeks": 44,
   "totals": {
-    "done": 143,
+    "done": 144,
     "in-progress": 0,
     "blocked": 7,
-    "todo": 9
+    "todo": 8
   },
   "currentPhase": 0,
   "phases": [
@@ -943,13 +943,13 @@
       "title": "Public website, hardening & launch",
       "weeks": 3,
       "counts": {
-        "done": 4,
+        "done": 5,
         "in-progress": 0,
         "blocked": 0,
-        "todo": 8
+        "todo": 7
       },
       "total": 12,
-      "percent": 33.3,
+      "percent": 41.7,
       "exited": false,
       "state": "In progress",
       "items": [
@@ -975,8 +975,8 @@
         },
         {
           "id": "P11.2.2",
-          "title": "Load test (k6) at 3× expected launch traffic on staging-sized resources; tune PostgreSQL and caching.",
-          "status": "todo"
+          "title": "Load test (k6) at 3× expected launch traffic on staging-sized resources; tune PostgreSQL and caching. ([results](reviews/phase-11-load-test.md): 1× passes; 3× stays up but slow, decision for Phronesis)",
+          "status": "done"
         },
         {
           "id": "P11.2.3",

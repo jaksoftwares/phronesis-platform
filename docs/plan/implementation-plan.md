@@ -423,7 +423,7 @@ How it is enforced:
 
 **P11.2 Hardening**
 - [x] P11.2.1 Security review against OWASP ASVS L2 checklist; OWASP ZAP baseline scan; fix all high/medium findings.
-- [ ] P11.2.2 Load test (k6) at 3× expected launch traffic on staging-sized resources; tune PostgreSQL and caching.
+- [x] P11.2.2 Load test (k6) at 3× expected launch traffic on staging-sized resources; tune PostgreSQL and caching. ([results](reviews/phase-11-load-test.md): 1× passes; 3× stays up but slow, decision for Phronesis)
 - [ ] P11.2.3 Accessibility audit (WCAG 2.2 AA) of the five core journeys.
 - [ ] P11.2.4 Backup restore drill from production-like data; disaster recovery runbook with RPO 24 h / RTO 4 h.
 - [ ] P11.2.5 Alert routing tested end to end.

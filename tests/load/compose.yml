@@ -1,0 +1,64 @@
+# A copy of production on one computer, held to the size of the Hostinger KVM 2 (2 vCPU, 8 GB): the API,
+# website, PostgreSQL and Caddy share CPUs 0 and 1, with production's memory limits and PostgreSQL settings.
+# k6 runs outside those two CPUs so it doesn't take their time. See README.md.
+name: phronesis-load
+
+x-app: &app
+  cpuset: "0,1"
+  restart: unless-stopped
+  networks: [net]
+
+services:
+  postgres:
+    <<: *app
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: load-local, POSTGRES_DB: phronesis }
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    volumes: ["../../deploy/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro"]
+    mem_limit: 2560m
+    shm_size: 256m
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 2s, retries: 30 }
+
+  mail:
+    image: axllent/mailpit:v1.27
+    cpuset: "2"
+    networks: [net]
+    environment: { MP_MAX_MESSAGES: 5000 }
+
+  api:
+    <<: *app
+    image: ${API_IMAGE:-phronesis-api:load}
+    env_file: .work/api.env
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: ["files:/data/files"]
+    mem_limit: 1g
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: { net: { aliases: [prod-api] } }
+
+  web:
+    <<: *app
+    image: ${WEB_IMAGE:-phronesis-web:load}
+    read_only: true
+    tmpfs: [/tmp, "/app/.next/cache:uid=1000,gid=1000"]
+    mem_limit: 768m
+    environment:
+      NODE_ENV: production
+      API_ORIGIN: https://api.phronesis.test
+      API_INTERNAL_ORIGIN: http://prod-api:8080
+      SITE_ORIGIN: https://phronesis.test
+    networks: { net: { aliases: [prod-web] } }
+
+  caddy:
+    <<: *app
+    image: caddy:2.10-alpine
+    environment: { DOMAIN: phronesis.test, STAGING_BASIC_AUTH_USER: s, STAGING_BASIC_AUTH_HASH: "$$2a$$14$$Zkx19XLiW6VYouLHR5NmfOFU0z2GTNmpkT/5qqR7hx4IjWJPDhjvG" }
+    volumes: ["./.work/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    mem_limit: 512m
+    networks: { net: { aliases: [phronesis.test, api.phronesis.test] } }
+
+networks:
+  net: { name: phronesis-load, ipam: { config: [{ subnet: 172.31.9.0/24 }] } }
+
+volumes:
+  files: {}

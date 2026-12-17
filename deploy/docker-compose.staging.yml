@@ -14,7 +14,7 @@ services:
     env_file: api.staging.env
     environment:
       ASPNETCORE_ENVIRONMENT: Staging
-      Database__ConnectionString: "Host=postgres;Port=5432;Database=phronesis_staging;Username=phronesis_staging;Password=${STAGING_DB_PASSWORD:?};Maximum Pool Size=10"
+      Database__ConnectionString: "Host=postgres;Port=5432;Database=phronesis_staging;Username=phronesis_staging;Password=${STAGING_DB_PASSWORD:?};Maximum Pool Size=10;Max Auto Prepare=100;Auto Prepare Min Usages=2;No Reset On Close=true"
       Storage__RootPath: /data/files
       Jobs__WorkerCount: "1"
     volumes:

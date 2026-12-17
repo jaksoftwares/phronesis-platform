@@ -68,25 +68,25 @@ internal sealed class LibraryIndex(PhronesisDbContext db) : ILibraryIndex
         return (rows.Select(r => r.ToRow()).ToList(), rows.FirstOrDefault()?.Total ?? await CountAsync(filter, includeStaffOnly, cancellationToken));
     }
 
+    /// <summary>
+    /// All four counts from one pass over the matching resources (one statement, not four searches: the
+    /// load test showed the search and its counts were most of the library's database time).
+    /// </summary>
     public async Task<LibraryFacets> FacetsAsync(LibraryFilter filter, bool includeStaffOnly, CancellationToken cancellationToken)
     {
-        async Task<IReadOnlyList<FacetCount>> Facet(string value, string from)
-        {
-            var (where, parameters) = Where(filter, includeStaffOnly);
-            var sql = $"""
-                {Live}
-                SELECT {value} AS value, count(*)::int AS count FROM {from} WHERE {where}
-                GROUP BY 1 ORDER BY 2 DESC, 1
-                """;
-            return (await db.Database.SqlQueryRaw<Facet>(sql, [.. parameters]).ToListAsync(cancellationToken))
-                .Select(f => new FacetCount(f.Value, f.Count)).ToList();
-        }
-
-        return new LibraryFacets(
-            await Facet("type", "live"),
-            await Facet("g::text", "live, unnest(grades) g"),
-            await Facet("s", "live, unnest(subject_codes) s"),
-            await Facet("access", "live"));
+        var (where, parameters) = Where(filter, includeStaffOnly);
+        var sql = $"""
+            {Live}, hit AS MATERIALIZED (SELECT type, grades, subject_codes, access FROM live WHERE {where})
+            SELECT 'type' AS kind, type AS value, count(*)::int AS count FROM hit GROUP BY type
+            UNION ALL SELECT 'grade', g::text, count(*)::int FROM hit, unnest(grades) g GROUP BY g
+            UNION ALL SELECT 'subject', s, count(*)::int FROM hit, unnest(subject_codes) s GROUP BY s
+            UNION ALL SELECT 'access', access, count(*)::int FROM hit GROUP BY access
+            ORDER BY kind, count DESC, value
+            """;
+        var rows = await db.Database.SqlQueryRaw<Facet>(sql, [.. parameters]).ToListAsync(cancellationToken);
+        IReadOnlyList<FacetCount> Of(string kind) =>
+            rows.Where(r => r.Kind == kind).Select(r => new FacetCount(r.Value, r.Count)).ToList();
+        return new LibraryFacets(Of("type"), Of("grade"), Of("subject"), Of("access"));
     }
 
     public async Task<IReadOnlyList<LibraryRow>> ListAsync(LibraryList list, int? grade, string? subject, int limit, bool includeStaffOnly, CancellationToken cancellationToken)
@@ -203,6 +203,8 @@ internal sealed class LibraryIndex(PhronesisDbContext db) : ILibraryIndex
 
     private sealed class Facet
     {
+        public string Kind { get; set; } = string.Empty;
+
         public string Value { get; set; } = string.Empty;
 
         public int Count { get; set; }

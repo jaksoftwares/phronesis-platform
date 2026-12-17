@@ -15,6 +15,8 @@ Deploy jobs are switched off until the repository variable `DEPLOY_ENABLED` is `
 
 Every deploy runs [`deploy/scripts/deploy.sh`](../../deploy/scripts/deploy.sh) on the server. It records the current tag, pulls the new image, runs `migrate` as a one-off container, restarts the API and waits for `/health/ready`. If the health check fails, it **rolls back automatically** to the previous tag.
 
+The API prepares statements it runs often (`Max Auto Prepare` in the connection string; it halved the database's work in the load test). While `migrate` runs, the old API is still serving. Adding tables or columns is harmless to it, but a migration that drops or changes the type of a column the old API reads can fail its requests for the few seconds until it restarts. Ship such a change in two releases: first stop reading the column, then remove it.
+
 ## First-time server setup (once)
 
 1. **DNS (O-10).** Point A (and AAAA, if the server has IPv6) records for the domain at the VPS: `@`, `www`, `api`, `staging`, `api.staging`.

@@ -11,7 +11,7 @@ name: phronesis-prod
 
 x-api-environment: &api-environment
   ASPNETCORE_ENVIRONMENT: Production
-  Database__ConnectionString: "Host=postgres;Port=5432;Database=phronesis_prod;Username=phronesis_prod;Password=${PROD_DB_PASSWORD:?};Maximum Pool Size=40"
+  Database__ConnectionString: "Host=postgres;Port=5432;Database=phronesis_prod;Username=phronesis_prod;Password=${PROD_DB_PASSWORD:?};Maximum Pool Size=40;Max Auto Prepare=100;Auto Prepare Min Usages=2;No Reset On Close=true"
   Storage__RootPath: /data/files
 
 services:
@@ -32,7 +32,8 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     networks: [edge]
-    mem_limit: 128m
+    # 128m ran out with 900 people online in the load test (encrypted connections cost memory each).
+    mem_limit: 512m
 
   postgres:
     image: postgres:17-alpine
