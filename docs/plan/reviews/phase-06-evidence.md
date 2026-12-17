@@ -20,7 +20,7 @@
 ## Work items
 - Done: 6 of 7. P6.2 to P6.7 are ticked.
 - **P6.7 ticked with one change:** grading is done in the Staff Console Marking queue by Academic Reviewers (D-032), not in a Teacher Arena grading inbox. Teachers join the same queue once they can be active (Phase 7).
-- **P6.1 left open:** the learner's home has continue learning, assigned work, recent activity, subjects, bookmarks, recently viewed and learning history. Upcoming classes need live classes, which arrive in Phase 8. To decide at the review: tick P6.1 with classes moved to Phase 8, or keep it open until then.
+- **P6.1:** the learner's home has continue learning, assigned work, recent activity, subjects, bookmarks, recently viewed and learning history. Upcoming classes were added on 17 December 2026, once live classes existed (Phase 8).
 - **Assigned work (part of P6.1):** a teacher sets a published resource for learners assigned to them in a subject (D-033), with an optional due date and note. A learner counts as done when they finish the resource or have an attempt at its assessment marked, and their best score is shown. This rule was chosen during the build; confirm it at the review.
 
 ## Quality (local runs, 2026-12-05)
